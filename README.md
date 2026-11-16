@@ -1,0 +1,299 @@
+# FSM Hub — API
+
+Backend de la plateforme de la Faculté des Sciences de Monastir : réseau social (annonces, ressources),
+classroom, salles libres/occupées, emplois du temps.
+
+**État actuel** : module **Identity** (inscription, vérification étudiant FSM, connexion JWT +
+refresh tokens, rôles, mot de passe oublié, invitations), module **Groups** (classes EduPage) et
+module **Timetable** (synchronisation nocturne des classes depuis fsm.edupage.org ; emplois du temps
+et salles libres à l'étape suivante).
+
+## Stack
+
+| Besoin | Choix |
+|---|---|
+| API | ASP.NET Core **.NET 10 LTS**, Minimal APIs, ProblemDetails (RFC 9457) |
+| Données | PostgreSQL 17 + EF Core 10 (Npgsql), un schéma et un historique de migrations par module |
+| Cache / anti-abus | Redis 7 (StackExchange.Redis) |
+| Fichiers | S3-compatible via AWSSDK.S3 — RustFS en local, Cloudflare R2 en prod (prévu, pas encore utilisé) |
+| E-mails | MailKit (SMTP) — Mailpit en local |
+| Temps réel | SignalR (enregistré, aucun hub pour l'instant ; futurs hubs sous `/hubs/*`) |
+| Validation | FluentValidation (messages en français) |
+| Doc | OpenAPI natif .NET 10 (`/openapi/v1.json`) + Swagger UI (`/swagger`) |
+| Tests | xUnit v3, Testcontainers (PostgreSQL + Redis), NetArchTest |
+
+## Structure
+
+```
+src/
+  Host/FsmHub.Api/                 point d'entrée : Program.cs, OpenAPI, CORS, rate limiting, health checks
+  BuildingBlocks/
+    FsmHub.SharedKernel/           Result/Error, noms des claims, policies et rôles, abstractions
+    FsmHub.Infrastructure/         e-mail (file + MailKit), Redis, S3, clé d'API, validation HTTP
+  Modules/
+    Identity/FsmHub.Modules.Identity/            Domain/ Application/ Infrastructure/ Api/
+    Identity/FsmHub.Modules.Identity.Contracts/  IUserDirectory (pour les futurs modules)
+    Groups/FsmHub.Modules.Groups/                Domain/ Application/ Infrastructure/ Api/
+    Groups/FsmHub.Modules.Groups.Contracts/      IGroupLookup (Identity), IGroupImporter (Timetable)
+    Timetable/FsmHub.Modules.Timetable/          client EduPage, synchronisation nocturne
+tests/
+  fixtures/edupage/          réponses EduPage brutes (voir son README)
+  FsmHub.UnitTests/          parseur de classes (sur les 199 vrais noms), règles de compte, codes,
+                             sessions, client EduPage, planification
+  FsmHub.IntegrationTests/   parcours complets sur vrais PostgreSQL + Redis, garde-fou EduPage, Redis en panne
+  FsmHub.ArchitectureTests/  frontières entre couches et modules
+```
+
+Règles d'architecture (vérifiées par les tests) : `Domain` ne dépend de rien de technique,
+`Application` ne dépend ni de l'infrastructure ni de l'API, un module ne voit d'un autre que son
+projet `.Contracts`. Chaque module a son `DbContext` et son schéma (`identity`, `groups`) ; la clé
+étrangère `identity.users.group_id → groups.student_groups.id` est quand même posée en base.
+
+## Lancer en local
+
+Prérequis : **.NET SDK 10** (`dotnet --version` ≥ 10.0.404) et **Docker**.
+
+### Option A — tout dans Docker
+
+```bash
+cp .env.example .env          # adapter les secrets
+docker compose up -d --build
+```
+
+| Service | URL |
+|---|---|
+| API / Swagger | http://localhost:8080/swagger |
+| Mailpit (e-mails reçus) | http://localhost:8025 |
+| Console S3 (RustFS) | http://localhost:9001 (identifiants `S3_ACCESS_KEY` / `S3_SECRET_KEY`) |
+| Santé | http://localhost:8080/health |
+
+### Option B — API avec `dotnet run`, dépendances dans Docker
+
+```bash
+docker compose up -d postgres redis s3 s3-init mailpit
+dotnet run --project src/Host/FsmHub.Api        # http://localhost:5080/swagger
+```
+
+`appsettings.Development.json` pointe vers ces services et contient des **valeurs de dev
+uniquement** (aucun secret réel). Les migrations sont appliquées au démarrage
+(`Database__MigrateOnStartup=true`) et un admin initial est créé :
+`admin@fsmhub.local` / `Admin-dev-123`.
+
+Pour importer les vraies classes depuis EduPage (la synchronisation nocturne est désactivée en local) :
+connectez-vous en admin dans Swagger, changez le mot de passe (`POST /api/auth/password/change`),
+puis appelez `POST /api/admin/edupage/sync`.
+
+### Premier admin (Bootstrap)
+
+Au premier démarrage, s'il n'existe aucun admin, `Bootstrap__AdminEmail` / `Bootstrap__AdminPassword`
+créent un compte admin **obligé de changer son mot de passe** : tant que ce n'est pas fait, seuls
+`/api/auth/me`, `/api/auth/password/change` et les déconnexions répondent (403 ailleurs).
+
+> **Après la première connexion, retirez les variables `Bootstrap__*`** de l'environnement (ou du
+> `.env`) et redémarrez : elles ne servent plus à rien et le mot de passe initial ne doit pas rester
+> stocké. (Elles sont sans effet tant qu'un admin existe, mais ne les laissez pas traîner.)
+
+### Image Docker multi-architecture
+
+```bash
+docker buildx build --platform linux/amd64,linux/arm64 -t <registre>/fsmhub-api:<tag> --push .
+```
+
+Le SDK compile nativement pour l'architecture cible (`-a $TARGETARCH`), sans émulation.
+Image finale : `mcr.microsoft.com/dotnet/aspnet:10.0`, utilisateur non-root, port 8080.
+
+## Tests
+
+```bash
+dotnet test --solution FsmHub.slnx                       # tout (Docker requis pour l'intégration)
+dotnet test --project tests/FsmHub.UnitTests             # unitaires seulement
+```
+
+Les tests d'intégration démarrent PostgreSQL et Redis avec Testcontainers, lancent l'API complète
+(`WebApplicationFactory`) et capturent les e-mails pour y lire les codes. Ils couvrent :
+inscription → vérification → connexion → refresh (rotation et détection de rejeu) → logout ;
+message identique e-mail inconnu / mauvais mot de passe ; blocage après 5 échecs ; mot de passe
+oublié via l'adresse universitaire ; **un délégué ne peut ni voir ni valider un étudiant d'une autre
+classe** ; changement de classe avec nouveaux tokens ; blocage « nouvelle année universitaire ».
+
+## Migrations
+
+```bash
+dotnet tool restore
+# Groups
+dotnet ef migrations add <Nom> --project src/Modules/Groups/FsmHub.Modules.Groups \
+  --startup-project src/Modules/Groups/FsmHub.Modules.Groups --context GroupsDbContext --output-dir Infrastructure/Migrations
+# Identity
+dotnet ef migrations add <Nom> --project src/Modules/Identity/FsmHub.Modules.Identity \
+  --startup-project src/Modules/Identity/FsmHub.Modules.Identity --context IdentityDbContext --output-dir Infrastructure/Persistence/Migrations
+```
+
+Ordre d'application : Groups puis Identity (fait automatiquement au démarrage si activé).
+En production, préférer un script SQL relu : `dotnet ef migrations script --idempotent ...`.
+
+## Variables d'environnement
+
+Format ASP.NET Core : `Section__Clé`. Les secrets ne sont jamais dans le code ; les options
+obligatoires sont validées au démarrage (l'API refuse de démarrer si elles manquent).
+
+| Variable | Obligatoire | Description |
+|---|---|---|
+| `ConnectionStrings__Postgres` | oui | Chaîne Npgsql |
+| `ConnectionStrings__Redis` | oui | ex : `redis:6379,password=...` |
+| `Jwt__SigningKey` | oui | Secret HMAC-SHA256, ≥ 32 caractères |
+| `Jwt__Issuer` / `Jwt__Audience` | non | défaut `fsmhub-api` / `fsmhub` |
+| `Security__CodeHashKey` | oui | Clé HMAC des codes à 6 chiffres, ≥ 32 caractères |
+| `Auth__AccessTokenMinutes` | non | défaut 15 |
+| `Auth__RefreshTokenDays` | non | durée glissante d'une session, défaut 30 |
+| `Auth__SessionMaxDays` | non | durée de vie absolue d'une session, défaut 90 |
+| `Auth__RefreshCookie__Domain` | prod | ex : `.fsmhub.tn` (partagé entre `fsmhub.tn` et `api.fsmhub.tn`) |
+| `Auth__RefreshCookie__Secure` | non | défaut `true` (mettre `false` uniquement en http local) |
+| `Auth__RefreshCookie__Name` / `__Path` | non | défaut `fsmhub_refresh` / `/api/auth` |
+| `Cors__AllowedOrigins__0`, `__1`… | prod | origines du frontend, ex : `https://fsmhub.tn` |
+| `Frontend__BaseUrl` | oui | utilisé dans les liens d'invitation |
+| `Smtp__Host`, `Smtp__Port` | oui | serveur SMTP |
+| `Smtp__Security` | non | `None`, `StartTls` (défaut), `SslOnConnect`… |
+| `Smtp__Username`, `Smtp__Password` | selon SMTP | |
+| `Smtp__FromAddress`, `Smtp__FromName` | oui / non | expéditeur |
+| `Storage__ServiceUrl` | quand utilisé | ex : `https://<compte>.r2.cloudflarestorage.com` |
+| `Storage__AccessKey`, `Storage__SecretKey`, `Storage__Bucket` | quand utilisé | |
+| `Storage__Region`, `Storage__ForcePathStyle` | non | R2 : `auto` / `false` ; local : `us-east-1` / `true` |
+| `ApiKeys__Keys__GroupSync` | pour le scraper | **SHA-256 (hex)** de la clé : `printf '%s' 'cle' \| sha256sum` |
+| `LoginThrottle__MaxFailuresPerEmail` / `__MaxFailuresPerIp` / `__WindowMinutes` | non | défaut 5 / 30 / 15 |
+| `RateLimiting__Auth__PermitLimit` / `__WindowSeconds` | non | requêtes par IP sur les routes d'auth, défaut 60 / 60 s |
+| `ForwardedHeaders__Enabled` | derrière un proxy | `true` pour lire l'IP réelle (`X-Forwarded-For`) |
+| `ForwardedHeaders__KnownProxies__0` | recommandé | IP du reverse proxy de confiance |
+| `Database__MigrateOnStartup` | non | applique les migrations au démarrage |
+| `OpenApi__Enabled` | non | expose `/openapi/v1.json` et `/swagger` (défaut : en Development) |
+| `Bootstrap__AdminEmail`, `Bootstrap__AdminPassword` | 1er démarrage | crée le premier admin s'il n'en existe aucun — **à retirer ensuite** |
+| `EduPage__BaseUrl` | non | défaut `https://fsm.edupage.org/` |
+| `EduPage__UserAgent` | non | défaut `FsmHub-Sync/1.0 (+https://fsmhub.tn)` |
+| `EduPage__TimeoutSeconds` | non | délai d'une requête EduPage, défaut 60 |
+| `EduPage__Sync__Enabled` | non | synchronisation nocturne, défaut `true` (`false` en Development et dans le compose local) |
+| `EduPage__Sync__DailyAt` / `__TimeZone` | non | défaut `03:30` / `Africa/Tunis` |
+| `EduPage__Sync__Attempts` / `__RetryDelaySeconds` | non | défaut 3 essais espacés de 600 s |
+
+## Endpoints
+
+Erreurs au format ProblemDetails avec un champ `code` stable (ex : `invalid_credentials`,
+`group_change_too_soon`), destiné au frontend. Toute route non marquée « public » exige un access
+token (`Authorization: Bearer …`) ; c'est le comportement par défaut (fallback policy).
+
+| Méthode | Route | Accès | Description |
+|---|---|---|---|
+| POST | `/api/auth/register` | public | Inscription étudiant (non vérifié) ; connecte directement |
+| POST | `/api/auth/login` | public | Connexion ; pose le cookie de refresh |
+| POST | `/api/auth/refresh` | cookie | Nouvel access token, rotation du refresh token |
+| POST | `/api/auth/logout` | cookie | Déconnecte l'appareil courant |
+| POST | `/api/auth/logout-all` | connecté* | Déconnecte tous les appareils |
+| GET | `/api/auth/me` | connecté* | Profil courant (classe, vérification, prochain changement de classe possible) |
+| POST | `/api/auth/password/forgot` | public | Code par e-mail (1 h) ; e-mail perso ou universitaire vérifié ; toujours 202 |
+| POST | `/api/auth/password/reset` | public | Nouveau mot de passe ; révoque toutes les sessions |
+| POST | `/api/auth/password/change` | connecté* | Change le mot de passe ; déconnecte les autres appareils, nouveaux tokens |
+| POST | `/api/verification/university-email` | connecté | Envoie / renvoie le code (15 min, 5 essais, 60 s entre deux envois) |
+| POST | `/api/verification/university-email/confirm` | connecté | Valide le code ; renvoie de nouveaux tokens |
+| PUT | `/api/me/group` | connecté* | Change de classe ; renvoie de nouveaux tokens |
+| POST | `/api/invitations/accept` | public | Active un compte Enseignant / Admin (choix du mot de passe) |
+| GET | `/api/groups/tree` | public | Classes actives : filière → niveau → TD → TP |
+| POST | `/api/admin/groups/sync` | admin ou `X-Api-Key` | Import manuel d'une liste complète (garde-fou : 409) |
+| POST | `/api/admin/edupage/sync` | admin | Récupère tout de suite les classes sur EduPage (409 garde-fou / en cours, 502 EduPage injoignable) |
+| GET | `/api/admin/groups/sync-status` | admin | Dernière synchronisation et dernière réussie (date, résultat, compteurs) |
+| GET | `/api/admin/groups/sync-runs?limit=` | admin | Historique des synchronisations |
+| GET | `/api/delegate/students?verified=` | délégué vérifié | Étudiants de **sa** classe (filtrée côté serveur) |
+| POST | `/api/delegate/students/{id}/verify` | délégué vérifié | Valide un étudiant de **sa** classe (404 sinon) |
+| GET | `/api/admin/users` | admin | Recherche paginée (`search`, `role`, `status`, `verified`, `groupId`, `page`, `pageSize`) |
+| POST | `/api/admin/users` | admin | Crée un Enseignant / Admin + lien d'invitation (7 jours) |
+| POST | `/api/admin/users/{id}/invitation` | admin | Renvoie l'invitation |
+| PUT | `/api/admin/users/{id}/role` | admin | Etudiant ↔ Delegue |
+| POST | `/api/admin/users/{id}/verify` | admin | Valide manuellement n'importe quel étudiant |
+| POST | `/api/admin/users/{id}/suspend` / `reactivate` | admin | Suspend (révoque les sessions) / réactive |
+| POST | `/api/admin/academic-year/reset-groups` | admin | Nouvelle année : tous les étudiants doivent rechoisir leur classe |
+| GET | `/health` | public | PostgreSQL + Redis |
+
+\* accessible même avec un compte incomplet (`mustReselectGroup` ou `mustChangePassword` vrai).
+Toutes les autres routes authentifiées renvoient alors 403.
+
+### Règles de compte
+
+- L'e-mail de connexion (inscription, compte créé par l'admin) ne peut pas être une adresse
+  `@fsm.u-monastir.tn` : elle sert uniquement à la vérification du statut d'étudiant.
+- Un délégué qui change de classe repasse **Etudiant** (l'admin peut le renommer délégué).
+  Reconfirmer la même classe ne change rien.
+
+### Policies d'autorisation
+
+| Policy | Règle |
+|---|---|
+| `Authenticated` (défaut et fallback) | connecté **et** compte complet (classe à jour, mot de passe changé) |
+| `AllowIncompleteAccount` | connecté (pour `/me`, choix de classe, changement de mot de passe, logout) |
+| `VerifiedUser` | + compte vérifié — à utiliser pour publier, commenter, partager |
+| `Delegate` | + vérifié + rôle Delegue |
+| `TeacherOrAdmin` | + rôle Enseignant ou Admin |
+| `Admin` | + rôle Admin |
+| `GroupSync` | rôle Admin **ou** clé d'API `GroupSync` |
+
+## Choix de sécurité
+
+- **Mots de passe** : `PasswordHasher` d'ASP.NET Core Identity (PBKDF2-SHA512, 100 000 itérations),
+  rehash automatique si l'algorithme évolue. Vérification factice si l'e-mail est inconnu (même durée de réponse).
+- **Codes à 6 chiffres** : HMAC-SHA256 avec une clé serveur (`Security__CodeHashKey`), liés à
+  l'utilisateur et à l'usage. Un simple SHA-256 de 1 000 000 valeurs se casse instantanément si la base fuit.
+- **Refresh tokens** : 256 bits aléatoires, stockés en SHA-256, une ligne par appareil (`sessions`)
+  et un historique de rotation (`refresh_tokens`). Rejouer un token déjà utilisé révoque la session.
+  Cookie `HttpOnly`, `Secure`, `SameSite=Lax`, limité au chemin `/api/auth`.
+- **Révocation immédiate** : l'access token porte l'id de session (`sid`). Logout, suspension et
+  reset ajoutent la session à une liste Redis vérifiée à chaque requête.
+- **Redis indisponible = fail-open** : vérification de révocation, compteurs anti force brute,
+  délai anti-spam des codes et verrou de synchronisation sont ignorés, avec un avertissement
+  `Redis indisponible (…)` dans les logs ; l'application reste utilisable. Ce qui reste garanti
+  sans Redis : sessions révoquées en base (le refresh est refusé), codes hashés avec 5 essais
+  comptés en base, rate limiter ASP.NET Core (en mémoire), expiration des access tokens (15 min).
+  Les délais Redis sont plafonnés à 1 s pour ne pas ralentir les requêtes. `/health` passe à 503.
+- **Anti force brute** : 5 échecs / 15 min par e-mail, 30 par IP (NAT du Wi-Fi de la fac), dans Redis,
+  plus le rate limiter ASP.NET Core par IP sur les routes d'auth. Envoi de codes : 60 s minimum
+  entre deux envois et 10 envois / 24 h par usage (sinon, renvoyer un code remettrait à zéro les 5 essais).
+- **Anti-énumération** : même erreur pour e-mail inconnu / mauvais mot de passe, `forgot` toujours 202,
+  reset avec message générique.
+
+## Synchronisation des classes depuis EduPage
+
+La page https://fsm.edupage.org/timetable/ est une application React qui charge ses données en
+JSON. Le module Timetable appelle directement ces endpoints publics avec `HttpClient` (pas de
+parsing HTML, pas de navigateur headless) :
+
+| Endpoint | Rôle |
+|---|---|
+| `POST /timetable/server/ttviewer.js?__func=getTTViewerData` — `{"__args":[null,<année>],"__gsh":"00000000"}` | liste des emplois du temps publiés (un par semestre, les anciens `hidden`) |
+| `POST /timetable/server/regulartt.js?__func=regularttGetData` — `{"__args":[null,"<n°>"],"__gsh":"00000000"}` | contenu d'un emploi du temps : tables `classes`, `classrooms`, `subjects`, `teachers`, `lessons`, `cards`, `periods`, `days`… |
+
+Fonctionnement :
+
+1. Un service d'arrière-plan s'exécute **une fois par nuit** (`EduPage__Sync__DailyAt`, fuseau
+   `Africa/Tunis`), jamais sur une requête utilisateur. Verrou Redis : une seule instance à la fois.
+2. Il choisit l'emploi du temps visible en vigueur, récupère la table `classes` (id, nom court,
+   nom long) : timeout 60 s, 3 essais espacés, User-Agent identifiable.
+3. Il appelle **directement** le service d'import du module Groups (`IGroupImporter`, sans HTTP).
+4. **Garde-fou** : si la récupération échoue, ou renvoie 0 classe, ou moins de 50 % du nombre de
+   classes actives, **rien n'est modifié** (aucune désactivation), une erreur est loggée et l'échec
+   est tracé. Le garde-fou s'applique aussi à `POST /api/admin/groups/sync`.
+5. Chaque exécution (réussie ou non) est enregistrée dans `groups.sync_runs` et consultable via
+   `GET /api/admin/groups/sync-status` et `/sync-runs`.
+
+**Identifiants EduPage** : stables d'un semestre à l'autre dans une même année (160/168 entre S1
+et S2 2025-2026), mais **tous recréés à chaque nouvelle année** (base EduPage annuelle). La clé de
+synchronisation est donc `(année EduPage, id)` ; à la rentrée, les classes de l'année précédente
+sont désactivées et celles de la nouvelle année créées.
+
+**Formats de noms rencontrés** (emploi du temps n° 20, novembre 2026, 199 classes) :
+
+| Type | Nb | Exemples | Découpage |
+|---|---|---|---|
+| Licence TD+TP | 75 | `LCEE2TD1TP1`, `LPE3 TD1TP2`, `LEEA1BTD5TP09` | filière, niveau, TD, TP |
+| Licence avec section | 77 | `LEEA1ATD1TP1`, `LGLSI3-A-TD1TP1`, `LBDAD1-ATD1TP3` | + section A/B/C |
+| Master avec TD/TP | 12 | `MPISI1-TD1-TP1`, `MRSPCM1-TD1TP2` | MP = professionnel, MR = recherche |
+| Master sans TD/TP | 17 | `MPITC1`, `MRMA2`, `MRSRAIA1` | filière, niveau |
+| Cycle préparatoire | 15 | `MP1-G1`, `PC2-G2` | groupe Gn rangé dans TD |
+| **Hors format** | 3 | `MPSD1-pinfo`, `MPSD1-pmaths`, `RECHERCHE` | stockés sans découpage, listés à part |
+
+Les espaces, tirets et la casse sont ignorés. Le nom long (ex : « 1ère Année Mastère Professionnel
+– Ingénierie des Systèmes d'Informations ») est conservé dans `display_name`.

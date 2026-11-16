@@ -1,0 +1,108 @@
+using System.Reflection;
+using NetArchTest.Rules;
+
+namespace FsmHub.ArchitectureTests;
+
+/// <summary>Fait respecter le découpage du monolithe modulaire.</summary>
+public sealed class ModuleBoundaryTests
+{
+    private static readonly Assembly Identity = typeof(FsmHub.Modules.Identity.IdentityModule).Assembly;
+    private static readonly Assembly Groups = typeof(FsmHub.Modules.Groups.GroupsModule).Assembly;
+    private static readonly Assembly Timetable = typeof(FsmHub.Modules.Timetable.TimetableModule).Assembly;
+
+    public static TheoryData<string, string> Modules => new()
+    {
+        { "Identity", "FsmHub.Modules.Identity" },
+        { "Groups", "FsmHub.Modules.Groups" },
+        { "Timetable", "FsmHub.Modules.Timetable" },
+    };
+
+    private static Assembly AssemblyOf(string module) => module switch
+    {
+        "Identity" => Identity,
+        "Groups" => Groups,
+        _ => Timetable,
+    };
+
+    [Theory]
+    [MemberData(nameof(Modules))]
+    public void Domain_depends_on_nothing_technical(string module, string root)
+    {
+        var result = Types.InAssembly(AssemblyOf(module))
+            .That().ResideInNamespace($"{root}.Domain")
+            .ShouldNot().HaveDependencyOnAny(
+                "Microsoft.EntityFrameworkCore",
+                "Microsoft.AspNetCore",
+                "StackExchange.Redis",
+                "FsmHub.Infrastructure",
+                $"{root}.Application",
+                $"{root}.Infrastructure",
+                $"{root}.Api")
+            .GetResult();
+
+        Assert.True(result.IsSuccessful, Describe(result));
+    }
+
+    [Theory]
+    [MemberData(nameof(Modules))]
+    public void Application_does_not_depend_on_infrastructure_or_api(string module, string root)
+    {
+        var result = Types.InAssembly(AssemblyOf(module))
+            .That().ResideInNamespace($"{root}.Application")
+            .ShouldNot().HaveDependencyOnAny(
+                "Microsoft.AspNetCore",
+                "StackExchange.Redis",
+                "Npgsql",
+                "FsmHub.Infrastructure",
+                $"{root}.Infrastructure",
+                $"{root}.Api")
+            .GetResult();
+
+        Assert.True(result.IsSuccessful, Describe(result));
+    }
+
+    [Fact]
+    public void Identity_only_uses_the_public_contracts_of_Groups()
+    {
+        var result = Types.InAssembly(Identity)
+            .ShouldNot().HaveDependencyOnAny(
+                "FsmHub.Modules.Groups.Domain",
+                "FsmHub.Modules.Groups.Application",
+                "FsmHub.Modules.Groups.Infrastructure",
+                "FsmHub.Modules.Groups.Api")
+            .GetResult();
+
+        Assert.True(result.IsSuccessful, Describe(result));
+    }
+
+    [Fact]
+    public void Groups_does_not_depend_on_Identity()
+    {
+        var result = Types.InAssembly(Groups)
+            .ShouldNot().HaveDependencyOn("FsmHub.Modules.Identity")
+            .GetResult();
+
+        Assert.True(result.IsSuccessful, Describe(result));
+    }
+
+    private static string Describe(NetArchTest.Rules.TestResult result) =>
+        "Types en infraction : " + string.Join(", ", result.FailingTypeNames ?? []);
+}
+
+public sealed class TimetableBoundaryTests
+{
+    [Fact]
+    public void Timetable_only_uses_the_public_contracts_of_other_modules()
+    {
+        var result = Types.InAssembly(typeof(FsmHub.Modules.Timetable.TimetableModule).Assembly)
+            .ShouldNot().HaveDependencyOnAny(
+                "FsmHub.Modules.Groups.Domain",
+                "FsmHub.Modules.Groups.Application",
+                "FsmHub.Modules.Groups.Infrastructure",
+                "FsmHub.Modules.Groups.Api",
+                "FsmHub.Modules.Identity")
+            .GetResult();
+
+        Assert.True(result.IsSuccessful, "Types en infraction : " + string.Join(", ", result.FailingTypeNames ?? []));
+    }
+}

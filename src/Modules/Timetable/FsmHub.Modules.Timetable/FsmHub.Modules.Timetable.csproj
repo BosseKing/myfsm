@@ -1,0 +1,16 @@
+<Project Sdk="Microsoft.NET.Sdk">
+  <ItemGroup>
+    <FrameworkReference Include="Microsoft.AspNetCore.App" />
+  </ItemGroup>
+  <ItemGroup>
+    <PackageReference Include="StackExchange.Redis" />
+  </ItemGroup>
+  <ItemGroup>
+    <ProjectReference Include="..\..\..\BuildingBlocks\FsmHub.Infrastructure\FsmHub.Infrastructure.csproj" />
+    <ProjectReference Include="..\..\Groups\FsmHub.Modules.Groups.Contracts\FsmHub.Modules.Groups.Contracts.csproj" />
+  </ItemGroup>
+  <ItemGroup>
+    <InternalsVisibleTo Include="FsmHub.UnitTests" />
+    <InternalsVisibleTo Include="FsmHub.IntegrationTests" />
+  </ItemGroup>
+</Project>

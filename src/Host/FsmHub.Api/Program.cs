@@ -1,0 +1,138 @@
+using System.Net;
+using System.Text.Json.Serialization;
+using System.Threading.RateLimiting;
+using FsmHub.Api.HealthChecks;
+using FsmHub.Api.OpenApi;
+using FsmHub.Infrastructure;
+using FsmHub.Infrastructure.Security;
+using FsmHub.Modules.Groups;
+using FsmHub.Modules.Identity;
+using FsmHub.Modules.Timetable;
+using FsmHub.SharedKernel.Security;
+using Microsoft.AspNetCore.Authentication;
+using Microsoft.AspNetCore.HttpOverrides;
+
+var builder = WebApplication.CreateBuilder(args);
+var config = builder.Configuration;
+
+// ---------- Modules ----------
+builder.Services.AddFsmHubInfrastructure(config);
+builder.Services.AddGroupsModule(config);
+builder.Services.AddIdentityModule(config);
+builder.Services.AddTimetableModule(config);
+// Futurs modules : Annonces, Ressources, Classroom (Timetable accueillera emplois du temps et salles).
+
+builder.Services.AddAuthentication()
+    .AddScheme<AuthenticationSchemeOptions, ApiKeyAuthenticationHandler>(ApiKeyAuthenticationHandler.SchemeName, null);
+
+// ---------- HTTP ----------
+builder.Services.ConfigureHttpJsonOptions(o => o.SerializerOptions.Converters.Add(new JsonStringEnumConverter()));
+builder.Services.AddProblemDetails();
+builder.Services.AddFsmHubOpenApi();
+
+// SignalR : prévu pour le temps réel (annonces, salles). Aucun hub pour l'instant ;
+// les hubs seront mappés sous /hubs/* (le JWT y est accepté en query string).
+builder.Services.AddSignalR();
+
+// CORS : le frontend (ex : https://fsmhub.tn) appelle l'API (https://api.fsmhub.tn) avec cookies.
+var allowedOrigins = config.GetSection("Cors:AllowedOrigins").Get<string[]>() ?? [];
+builder.Services.AddCors(o => o.AddDefaultPolicy(policy => policy
+    .WithOrigins(allowedOrigins)
+    .AllowAnyHeader()
+    .AllowAnyMethod()
+    .AllowCredentials()));
+
+// Rate limiting des routes d'authentification, par IP (complète le blocage Redis par e-mail / IP).
+builder.Services.AddRateLimiter(o =>
+{
+    var permitLimit = config.GetValue("RateLimiting:Auth:PermitLimit", 60);
+    var window = TimeSpan.FromSeconds(config.GetValue("RateLimiting:Auth:WindowSeconds", 60));
+
+    o.RejectionStatusCode = StatusCodes.Status429TooManyRequests;
+    o.AddPolicy(RateLimitPolicies.Auth, http => RateLimitPartition.GetFixedWindowLimiter(
+        http.Connection.RemoteIpAddress?.ToString() ?? "unknown",
+        _ => new FixedWindowRateLimiterOptions { PermitLimit = permitLimit, Window = window, QueueLimit = 0 }));
+    o.OnRejected = async (ctx, ct) =>
+    {
+        if (ctx.Lease.TryGetMetadata(MetadataName.RetryAfter, out var retryAfter))
+        {
+            ctx.HttpContext.Response.Headers.RetryAfter = ((int)retryAfter.TotalSeconds).ToString();
+        }
+
+        await TypedResults.Problem(
+                title: "rate_limited",
+                detail: "Trop de requêtes. Réessayez dans quelques instants.",
+                statusCode: StatusCodes.Status429TooManyRequests,
+                extensions: new Dictionary<string, object?> { ["code"] = "rate_limited" })
+            .ExecuteAsync(ctx.HttpContext);
+    };
+});
+
+// Derrière un reverse proxy (Caddy / Nginx / Traefik) : IP réelle du client pour le blocage par IP.
+if (config.GetValue("ForwardedHeaders:Enabled", false))
+{
+    builder.Services.Configure<ForwardedHeadersOptions>(o =>
+    {
+        o.ForwardedHeaders = ForwardedHeaders.XForwardedFor | ForwardedHeaders.XForwardedProto;
+        o.KnownIPNetworks.Clear();
+        o.KnownProxies.Clear();
+        foreach (var proxy in config.GetSection("ForwardedHeaders:KnownProxies").Get<string[]>() ?? [])
+        {
+            o.KnownProxies.Add(IPAddress.Parse(proxy));
+        }
+    });
+}
+
+builder.Services.AddHealthChecks()
+    .AddCheck<PostgresHealthCheck>("postgres")
+    .AddCheck<RedisHealthCheck>("redis");
+
+var app = builder.Build();
+
+// ---------- Base de données ----------
+if (config.GetValue("Database:MigrateOnStartup", false))
+{
+    await using var scope = app.Services.CreateAsyncScope();
+    await scope.ServiceProvider.MigrateGroupsDatabaseAsync();   // en premier : users.group_id → groups.student_groups
+    await scope.ServiceProvider.MigrateIdentityDatabaseAsync();
+}
+
+await using (var scope = app.Services.CreateAsyncScope())
+{
+    await scope.ServiceProvider.SeedBootstrapAdminAsync();
+}
+
+// ---------- Pipeline ----------
+if (config.GetValue("ForwardedHeaders:Enabled", false))
+{
+    app.UseForwardedHeaders();
+}
+
+app.UseExceptionHandler();
+app.UseStatusCodePages();
+
+if (config.GetValue("OpenApi:Enabled", app.Environment.IsDevelopment()))
+{
+    app.MapOpenApi().AllowAnonymous();
+    app.UseSwaggerUI(o =>
+    {
+        o.SwaggerEndpoint("/openapi/v1.json", "FSM Hub API v1");
+        o.RoutePrefix = "swagger";
+        o.DocumentTitle = "FSM Hub API";
+    });
+}
+
+app.UseCors();
+app.UseAuthentication();
+app.UseAuthorization();
+app.UseRateLimiter();
+
+app.MapGroupsModule();
+app.MapIdentityModule();
+app.MapTimetableModule();
+app.MapHealthChecks("/health").AllowAnonymous();
+
+app.Run();
+
+/// <summary>Exposé pour WebApplicationFactory (tests d'intégration).</summary>
+public partial class Program;

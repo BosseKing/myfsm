@@ -1,0 +1,18 @@
+<Project Sdk="Microsoft.NET.Sdk.Web">
+  <PropertyGroup>
+    <UserSecretsId>fsmhub-api</UserSecretsId>
+    <!-- Exposé à WebApplicationFactory dans les tests d'intégration. -->
+    <InternalsVisibleTo>FsmHub.IntegrationTests</InternalsVisibleTo>
+  </PropertyGroup>
+  <ItemGroup>
+    <PackageReference Include="Microsoft.AspNetCore.OpenApi" />
+    <PackageReference Include="Swashbuckle.AspNetCore.SwaggerUI" />
+    <PackageReference Include="Microsoft.EntityFrameworkCore.Design" PrivateAssets="all" />
+  </ItemGroup>
+  <ItemGroup>
+    <ProjectReference Include="..\..\BuildingBlocks\FsmHub.Infrastructure\FsmHub.Infrastructure.csproj" />
+    <ProjectReference Include="..\..\Modules\Identity\FsmHub.Modules.Identity\FsmHub.Modules.Identity.csproj" />
+    <ProjectReference Include="..\..\Modules\Groups\FsmHub.Modules.Groups\FsmHub.Modules.Groups.csproj" />
+    <ProjectReference Include="..\..\Modules\Timetable\FsmHub.Modules.Timetable\FsmHub.Modules.Timetable.csproj" />
+  </ItemGroup>
+</Project>

@@ -1,0 +1,16 @@
+<Project Sdk="Microsoft.NET.Sdk">
+  <PropertyGroup>
+    <IsPackable>false</IsPackable>
+    <OutputType>Exe</OutputType>
+  </PropertyGroup>
+  <ItemGroup>
+    <PackageReference Include="Microsoft.NET.Test.Sdk" />
+    <PackageReference Include="xunit.v3" />
+    <PackageReference Include="xunit.runner.visualstudio" PrivateAssets="all" />
+  </ItemGroup>
+  <ItemGroup>
+    <ProjectReference Include="..\..\src\Modules\Identity\FsmHub.Modules.Identity\FsmHub.Modules.Identity.csproj" />
+    <ProjectReference Include="..\..\src\Modules\Groups\FsmHub.Modules.Groups\FsmHub.Modules.Groups.csproj" />
+    <ProjectReference Include="..\..\src\Modules\Timetable\FsmHub.Modules.Timetable\FsmHub.Modules.Timetable.csproj" />
+  </ItemGroup>
+</Project>

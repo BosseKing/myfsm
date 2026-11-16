@@ -1,0 +1,27 @@
+<Solution>
+  <Folder Name="/src/" />
+  <Folder Name="/src/BuildingBlocks/">
+    <Project Path="src/BuildingBlocks/FsmHub.Infrastructure/FsmHub.Infrastructure.csproj" />
+    <Project Path="src/BuildingBlocks/FsmHub.SharedKernel/FsmHub.SharedKernel.csproj" />
+  </Folder>
+  <Folder Name="/src/Host/">
+    <Project Path="src/Host/FsmHub.Api/FsmHub.Api.csproj" />
+  </Folder>
+  <Folder Name="/src/Modules/" />
+  <Folder Name="/src/Modules/Groups/">
+    <Project Path="src/Modules/Groups/FsmHub.Modules.Groups.Contracts/FsmHub.Modules.Groups.Contracts.csproj" />
+    <Project Path="src/Modules/Groups/FsmHub.Modules.Groups/FsmHub.Modules.Groups.csproj" />
+  </Folder>
+  <Folder Name="/src/Modules/Identity/">
+    <Project Path="src/Modules/Identity/FsmHub.Modules.Identity.Contracts/FsmHub.Modules.Identity.Contracts.csproj" />
+    <Project Path="src/Modules/Identity/FsmHub.Modules.Identity/FsmHub.Modules.Identity.csproj" />
+  </Folder>
+  <Folder Name="/src/Modules/Timetable/">
+    <Project Path="src/Modules/Timetable/FsmHub.Modules.Timetable/FsmHub.Modules.Timetable.csproj" />
+  </Folder>
+  <Folder Name="/tests/">
+    <Project Path="tests/FsmHub.ArchitectureTests/FsmHub.ArchitectureTests.csproj" />
+    <Project Path="tests/FsmHub.IntegrationTests/FsmHub.IntegrationTests.csproj" />
+    <Project Path="tests/FsmHub.UnitTests/FsmHub.UnitTests.csproj" />
+  </Folder>
+</Solution>

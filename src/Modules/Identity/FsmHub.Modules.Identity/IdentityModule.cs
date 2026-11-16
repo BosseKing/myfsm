@@ -45,6 +45,7 @@ public static class IdentityModule
         services.AddSingleton<IRevokedSessionStore, RedisRevokedSessionStore>();
         services.AddSingleton<IIdentityEmails, IdentityEmails>();
         services.AddScoped<IUserDirectory, UserDirectory>();
+        services.AddScoped<FsmHub.Modules.Groups.Contracts.IGroupMembershipHandler, GroupMembershipHandler>();
 
         // Application
         services.AddScoped<SessionService>();

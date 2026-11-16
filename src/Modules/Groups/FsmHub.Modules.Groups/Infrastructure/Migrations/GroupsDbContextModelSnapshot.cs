@@ -30,6 +30,10 @@ namespace FsmHub.Modules.Groups.Infrastructure.Migrations
                         .HasColumnType("uuid")
                         .HasColumnName("id");
 
+                    b.Property<bool>("AcademicYearChanged")
+                        .HasColumnType("boolean")
+                        .HasColumnName("academic_year_changed");
+
                     b.Property<int>("ActiveBefore")
                         .HasColumnType("integer")
                         .HasColumnName("active_before");
@@ -59,6 +63,10 @@ namespace FsmHub.Modules.Groups.Infrastructure.Migrations
                         .HasColumnType("boolean")
                         .HasColumnName("guard_triggered");
 
+                    b.Property<int?>("PreviousEdupageYear")
+                        .HasColumnType("integer")
+                        .HasColumnName("previous_edupage_year");
+
                     b.Property<int>("Reactivated")
                         .HasColumnType("integer")
                         .HasColumnName("reactivated");
@@ -76,6 +84,10 @@ namespace FsmHub.Modules.Groups.Infrastructure.Migrations
                     b.Property<DateTimeOffset>("StartedAt")
                         .HasColumnType("timestamp with time zone")
                         .HasColumnName("started_at");
+
+                    b.Property<int>("StudentsFlaggedForReselection")
+                        .HasColumnType("integer")
+                        .HasColumnName("students_flagged_for_reselection");
 
                     b.Property<bool>("Succeeded")
                         .HasColumnType("boolean")

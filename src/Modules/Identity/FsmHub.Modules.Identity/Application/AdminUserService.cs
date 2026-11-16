@@ -121,12 +121,7 @@ internal sealed class AdminUserService(
     /// <summary>Nouvelle année universitaire : tous les étudiants doivent rechoisir leur classe.</summary>
     public async Task<AcademicYearResetResponse> StartNewAcademicYearAsync(CancellationToken cancellationToken)
     {
-        var now = clock.GetUtcNow();
-        var affected = await db.Users
-            .Where(u => u.Role == UserRole.Etudiant || u.Role == UserRole.Delegue)
-            .ExecuteUpdateAsync(
-                s => s.SetProperty(u => u.MustReselectGroup, true).SetProperty(u => u.UpdatedAt, now),
-                cancellationToken);
+        var affected = await db.FlagAllStudentsForReselectionAsync(clock.GetUtcNow(), cancellationToken);
         return new AcademicYearResetResponse(affected);
     }
 }

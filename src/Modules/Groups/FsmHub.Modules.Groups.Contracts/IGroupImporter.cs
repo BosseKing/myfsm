@@ -34,6 +34,12 @@ public sealed record GroupImportCommand(
     int? EdupageYear = null,
     string? TimetableId = null);
 
+/// <summary>
+/// Résultat d'une synchronisation. <c>AcademicYearChanged</c> : une année EduPage plus récente que
+/// l'actuelle (<c>PreviousEdupageYear</c>) a été détectée et « nouvelle année universitaire » déclenchée.
+/// <c>StudentsFlaggedForReselection</c> : étudiants obligés de rechoisir leur classe suite à cet import.
+/// <c>Error</c> : raison de l'échec, ou erreur survenue lors de la mise à jour des étudiants.
+/// </summary>
 public sealed record GroupImportResult(
     Guid RunId,
     bool Succeeded,
@@ -47,7 +53,10 @@ public sealed record GroupImportResult(
     int Deactivated,
     int Unchanged,
     IReadOnlyList<string> UnparsedNames,
-    DateTimeOffset FinishedAt);
+    DateTimeOffset FinishedAt,
+    bool AcademicYearChanged = false,
+    int? PreviousEdupageYear = null,
+    int StudentsFlaggedForReselection = 0);
 
 /// <summary>Import / synchronisation des classes, appelable par les autres modules (sans HTTP).</summary>
 public interface IGroupImporter

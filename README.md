@@ -285,6 +285,12 @@ et S2 2025-2026), mais **tous recréés à chaque nouvelle année** (base EduPag
 synchronisation est donc `(année EduPage, id)` ; à la rentrée, les classes de l'année précédente
 sont désactivées et celles de la nouvelle année créées.
 
+**Nouvelle année universitaire automatique** : si une synchronisation qui a passé le garde-fou
+apporte une année EduPage plus récente que celle des classes actives, « nouvelle année » est
+déclenchée automatiquement (tous les étudiants doivent rechoisir leur classe). C'est loggé en
+avertissement (`NOUVELLE ANNÉE UNIVERSITAIRE EduPage détectée (2026 → 2027)…`) et visible dans
+`sync-status` (`academicYearChanged`, `previousEdupageYear`, `studentsFlaggedForReselection`).
+
 **Formats de noms rencontrés** (emploi du temps n° 20, novembre 2026, 199 classes) :
 
 | Type | Nb | Exemples | Découpage |

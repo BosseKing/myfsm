@@ -32,6 +32,28 @@ public sealed class GroupSyncRun
     public int Unchanged { get; private set; }
     public List<string> UnparsedNames { get; private set; } = [];
 
+    /// <summary>Année EduPage plus récente détectée : « nouvelle année universitaire » déclenchée.</summary>
+    public bool AcademicYearChanged { get; private set; }
+
+    public int? PreviousEdupageYear { get; private set; }
+
+    /// <summary>Étudiants obligés de rechoisir leur classe suite à cet import.</summary>
+    public int StudentsFlaggedForReselection { get; private set; }
+
+    public void RecordAcademicYearChange(int previousYear, int studentsFlagged)
+    {
+        AcademicYearChanged = true;
+        PreviousEdupageYear = previousYear;
+        StudentsFlaggedForReselection += studentsFlagged;
+    }
+
+    /// <summary>Les classes sont à jour mais la mise à jour des étudiants a échoué.</summary>
+    public void RecordMembershipError(string error)
+    {
+        var message = $"Mise à jour des étudiants en échec : {error}";
+        Error = message.Length > 2000 ? message[..2000] : message;
+    }
+
     public static GroupSyncRun Success(
         GroupImportCommand command, DateTimeOffset startedAt, DateTimeOffset finishedAt, int activeBefore,
         int created, int updated, int reactivated, int deactivated, int unchanged, List<string> unparsed) =>
@@ -75,5 +97,6 @@ public sealed class GroupSyncRun
         };
 
     public GroupImportResult ToResult() =>
-        new(Id, Succeeded, GuardTriggered, Error, Received, ActiveBefore, Created, Updated, Reactivated, Deactivated, Unchanged, UnparsedNames, FinishedAt);
+        new(Id, Succeeded, GuardTriggered, Error, Received, ActiveBefore, Created, Updated, Reactivated, Deactivated, Unchanged,
+            UnparsedNames, FinishedAt, AcademicYearChanged, PreviousEdupageYear, StudentsFlaggedForReselection);
 }

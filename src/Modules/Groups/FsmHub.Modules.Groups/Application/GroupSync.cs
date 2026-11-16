@@ -45,6 +45,7 @@ internal sealed class GroupSyncRequestValidator : AbstractValidator<GroupSyncReq
 internal sealed partial class GroupImporter(
     IGroupsDbContext db,
     TimeProvider clock,
+    IEnumerable<IGroupMembershipHandler> membershipHandlers,
     ILogger<GroupImporter> logger) : IGroupImporter
 {
     public const double MinimumRatioOfActiveGroups = 0.5;
@@ -66,6 +67,11 @@ internal sealed partial class GroupImporter(
         }
 
         var year = command.EdupageYear;
+
+        // Année EduPage en vigueur avant l'import (la plus récente parmi les classes actives).
+        var currentYear = await db.Groups.Where(g => g.IsActive && g.EdupageYear != null).MaxAsync(g => g.EdupageYear, cancellationToken);
+        var newAcademicYear = year is { } incoming && currentYear is { } current && incoming > current;
+
         var existing = await db.Groups.Where(g => g.EdupageYear == year).ToDictionaryAsync(g => g.EdupageId, StringComparer.Ordinal, cancellationToken);
         var now = clock.GetUtcNow();
 
@@ -120,10 +126,35 @@ internal sealed partial class GroupImporter(
             }
         }
 
-        var run = GroupSyncRun.Success(command, startedAt, clock.GetUtcNow(), activeBefore, created, updated, reactivated, deactivated, unchanged, unparsed);
-        var result = await SaveRunAsync(run, cancellationToken);
+        // 1. Les classes d'abord : les étudiants pourront ensuite être rattachés aux nouvelles classes.
+        await db.SaveChangesAsync(cancellationToken);
         LogSyncCompleted(command.Source, created, updated, reactivated, deactivated);
-        return result;
+
+        var run = GroupSyncRun.Success(command, startedAt, clock.GetUtcNow(), activeBefore, created, updated, reactivated, deactivated, unchanged, unparsed);
+
+        // 2. Les étudiants (module Identity, via le contrat IGroupMembershipHandler).
+        //    On n'arrive ici que si le garde-fou des 50 % est passé.
+        try
+        {
+            if (newAcademicYear)
+            {
+                var flagged = 0;
+                foreach (var handler in membershipHandlers)
+                {
+                    flagged += await handler.StartNewAcademicYearAsync(currentYear!.Value, year!.Value, cancellationToken);
+                }
+
+                run.RecordAcademicYearChange(currentYear!.Value, flagged);
+                LogNewAcademicYear(currentYear.Value, year!.Value, flagged);
+            }
+        }
+        catch (Exception ex) when (ex is not OperationCanceledException)
+        {
+            LogMembershipFailed(ex);
+            run.RecordMembershipError(ex.Message);
+        }
+
+        return await SaveRunAsync(run, cancellationToken);
     }
 
     public async Task<GroupImportResult> RecordFailureAsync(
@@ -166,6 +197,12 @@ internal sealed partial class GroupImporter(
 
     [LoggerMessage(Level = LogLevel.Error, Message = "Synchronisation des classes ({Source}) bloquée par le garde-fou : {Received} classe(s) reçue(s) pour {ActiveBefore} active(s). État précédent conservé.")]
     private partial void LogGuardTriggered(GroupSyncSource source, int received, int activeBefore);
+
+    [LoggerMessage(Level = LogLevel.Warning, Message = "NOUVELLE ANNÉE UNIVERSITAIRE EduPage détectée ({PreviousYear} → {NewYear}) : « nouvelle année » déclenchée automatiquement, {Students} étudiant(s) doivent rechoisir leur classe.")]
+    private partial void LogNewAcademicYear(int previousYear, int newYear, int students);
+
+    [LoggerMessage(Level = LogLevel.Error, Message = "Classes synchronisées, mais la mise à jour des étudiants a échoué.")]
+    private partial void LogMembershipFailed(Exception ex);
 
     [LoggerMessage(Level = LogLevel.Error, Message = "Synchronisation des classes ({Source}) en échec : {Error}. État précédent conservé.")]
     private partial void LogSyncFailed(GroupSyncSource source, string error);

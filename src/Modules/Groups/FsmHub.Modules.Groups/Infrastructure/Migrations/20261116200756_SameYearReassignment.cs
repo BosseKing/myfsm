@@ -16,14 +16,16 @@ namespace FsmHub.Modules.Groups.Infrastructure.Migrations
                 schema: "groups",
                 table: "sync_runs",
                 type: "text[]",
-                nullable: false);
+                nullable: false,
+                defaultValueSql: "'{}'::text[]"); // lignes existantes : tableau vide
 
             migrationBuilder.AddColumn<List<string>>(
                 name: "reassigned_groups",
                 schema: "groups",
                 table: "sync_runs",
                 type: "text[]",
-                nullable: false);
+                nullable: false,
+                defaultValueSql: "'{}'::text[]"); // lignes existantes : tableau vide
 
             migrationBuilder.AddColumn<int>(
                 name: "students_reassigned",

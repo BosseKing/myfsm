@@ -59,6 +59,8 @@ public abstract class ApiFactoryBase : WebApplicationFactory<Program>, IAsyncLif
 
     public IReadOnlyDictionary<string, Guid> GroupIds { get; private set; } = new Dictionary<string, Guid>();
 
+    public string PostgresConnectionString => _postgres.GetConnectionString();
+
     public async ValueTask InitializeAsync()
     {
         if (UseRedis)

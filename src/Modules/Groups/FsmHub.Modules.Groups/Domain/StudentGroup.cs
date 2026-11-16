@@ -30,7 +30,7 @@ public sealed class StudentGroup
 
     public int? Level { get; private set; }
 
-    /// <summary>Section (A, B, C…) quand une promotion est découpée, sinon null.</summary>
+    /// <summary>Section (A, B, C…) ou parcours (info, maths) ; sinon null.</summary>
     public string? Section { get; private set; }
 
     public int? Td { get; private set; }

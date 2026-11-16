@@ -20,6 +20,7 @@ public static class GroupsModule
             sp.GetRequiredService<IConfiguration>().GetConnectionString("Postgres")
             ?? throw new InvalidOperationException("ConnectionStrings:Postgres manquant.")));
         services.AddScoped<IGroupsDbContext>(sp => sp.GetRequiredService<GroupsDbContext>());
+        services.AddOptions<GroupsOptions>().BindConfiguration(GroupsOptions.Section);
         services.AddScoped<IGroupLookup, GroupLookup>();
         services.AddScoped<GroupImporter>();
         services.AddScoped<IGroupImporter>(sp => sp.GetRequiredService<GroupImporter>());

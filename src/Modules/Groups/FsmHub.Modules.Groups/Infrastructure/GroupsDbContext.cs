@@ -43,7 +43,7 @@ internal sealed class StudentGroupConfiguration : IEntityTypeConfiguration<Stude
         builder.Property(g => g.FullName).HasMaxLength(64).IsRequired();
         builder.Property(g => g.DisplayName).HasMaxLength(256);
         builder.Property(g => g.Program).HasMaxLength(16);
-        builder.Property(g => g.Section).HasMaxLength(4);
+        builder.Property(g => g.Section).HasMaxLength(16);
         builder.Property(g => g.Level).HasColumnType("smallint");
         builder.Property(g => g.Td).HasColumnType("smallint");
         builder.Property(g => g.Tp).HasColumnType("smallint");

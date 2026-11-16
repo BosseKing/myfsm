@@ -1,15 +1,20 @@
+using FsmHub.Modules.Groups.Application;
 using FsmHub.Modules.Groups.Contracts;
 using Microsoft.EntityFrameworkCore;
+using Microsoft.Extensions.Options;
 
 namespace FsmHub.Modules.Groups.Infrastructure;
 
-internal sealed class GroupLookup(GroupsDbContext db) : IGroupLookup
+internal sealed class GroupLookup(GroupsDbContext db, IOptions<GroupsOptions> options) : IGroupLookup
 {
-    public Task<GroupInfo?> FindAsync(Guid groupId, CancellationToken cancellationToken = default) =>
-        db.Groups.AsNoTracking()
+    public async Task<GroupInfo?> FindAsync(Guid groupId, CancellationToken cancellationToken = default)
+    {
+        var group = await db.Groups.AsNoTracking()
             .Where(g => g.Id == groupId)
-            .Select(g => new GroupInfo(g.Id, g.FullName, g.IsActive))
+            .Select(g => new { g.Id, g.FullName, g.IsActive })
             .FirstOrDefaultAsync(cancellationToken);
+        return group is null ? null : ToInfo(group.Id, group.FullName, group.IsActive);
+    }
 
     public async Task<IReadOnlyDictionary<Guid, GroupInfo>> FindManyAsync(IEnumerable<Guid> groupIds, CancellationToken cancellationToken = default)
     {
@@ -19,9 +24,13 @@ internal sealed class GroupLookup(GroupsDbContext db) : IGroupLookup
             return new Dictionary<Guid, GroupInfo>();
         }
 
-        return await db.Groups.AsNoTracking()
+        var groups = await db.Groups.AsNoTracking()
             .Where(g => ids.Contains(g.Id))
-            .Select(g => new GroupInfo(g.Id, g.FullName, g.IsActive))
-            .ToDictionaryAsync(g => g.Id, cancellationToken);
+            .Select(g => new { g.Id, g.FullName, g.IsActive })
+            .ToListAsync(cancellationToken);
+        return groups.ToDictionary(g => g.Id, g => ToInfo(g.Id, g.FullName, g.IsActive));
     }
+
+    private GroupInfo ToInfo(Guid id, string fullName, bool isActive) =>
+        new(id, fullName, isActive, isActive && !options.Value.IsExcluded(fullName));
 }

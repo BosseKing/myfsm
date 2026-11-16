@@ -166,6 +166,7 @@ obligatoires sont validées au démarrage (l'API refuse de démarrer si elles ma
 | `Database__MigrateOnStartup` | non | applique les migrations au démarrage |
 | `OpenApi__Enabled` | non | expose `/openapi/v1.json` et `/swagger` (défaut : en Development) |
 | `Bootstrap__AdminEmail`, `Bootstrap__AdminPassword` | 1er démarrage | crée le premier admin s'il n'en existe aucun — **à retirer ensuite** |
+| `Groups__ExcludedNames__0`, `__1`… | non | classes exclues de `/api/groups/tree` et non sélectionnables (défaut : `RECHERCHE`) |
 | `EduPage__BaseUrl` | non | défaut `https://fsm.edupage.org/` |
 | `EduPage__UserAgent` | non | défaut `FsmHub-Sync/1.0 (+https://fsmhub.tn)` |
 | `EduPage__TimeoutSeconds` | non | délai d'une requête EduPage, défaut 60 |
@@ -293,7 +294,8 @@ sont désactivées et celles de la nouvelle année créées.
 | Master avec TD/TP | 12 | `MPISI1-TD1-TP1`, `MRSPCM1-TD1TP2` | MP = professionnel, MR = recherche |
 | Master sans TD/TP | 17 | `MPITC1`, `MRMA2`, `MRSRAIA1` | filière, niveau |
 | Cycle préparatoire | 15 | `MP1-G1`, `PC2-G2` | groupe Gn rangé dans TD |
-| **Hors format** | 3 | `MPSD1-pinfo`, `MPSD1-pmaths`, `RECHERCHE` | stockés sans découpage, listés à part |
+| Master avec parcours | 2 | `MPSD1-pinfo`, `MPSD1-pmaths` | parcours rangé dans section (`info`, `maths`) |
+| **Hors format** | 1 | `RECHERCHE` | stockée sans découpage ; pas une classe d'étudiants : exclue de l'arbre et non sélectionnable (`Groups__ExcludedNames`) |
 
 Les espaces, tirets et la casse sont ignorés. Le nom long (ex : « 1ère Année Mastère Professionnel
 – Ingénierie des Systèmes d'Informations ») est conservé dans `display_name`.

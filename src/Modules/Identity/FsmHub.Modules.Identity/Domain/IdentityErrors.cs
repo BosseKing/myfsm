@@ -27,7 +27,7 @@ public static class IdentityErrors
         Error.Validation("invalid_current_password", "Mot de passe actuel incorrect.");
 
     public static readonly Error InvalidGroup =
-        Error.Validation("invalid_group", "Cette classe n'existe pas ou n'est plus active.");
+        Error.Validation("invalid_group", "Cette classe n'existe pas, n'est plus active ou n'est pas une classe d'étudiants.");
 
     public static readonly Error UserNotFound =
         Error.NotFound("user_not_found", "Utilisateur introuvable.");

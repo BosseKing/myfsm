@@ -167,8 +167,8 @@ namespace FsmHub.Modules.Groups.Infrastructure.Migrations
                         .HasColumnName("program");
 
                     b.Property<string>("Section")
-                        .HasMaxLength(4)
-                        .HasColumnType("character varying(4)")
+                        .HasMaxLength(16)
+                        .HasColumnType("character varying(16)")
                         .HasColumnName("section");
 
                     b.Property<short?>("Td")

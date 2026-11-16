@@ -1,5 +1,6 @@
 using FsmHub.Modules.Groups.Domain;
 using Microsoft.EntityFrameworkCore;
+using Microsoft.Extensions.Options;
 
 namespace FsmHub.Modules.Groups.Application;
 
@@ -11,7 +12,7 @@ public sealed record GroupTreeProgram(string Program, IReadOnlyList<GroupTreeLev
 public sealed record GroupTreeLevel(int Level, IReadOnlyList<GroupTreeTd> Tds);
 
 /// <summary>
-/// Td est null pour une classe sans TD (ex : MPITC1). Section (A, B, C…) est indicative :
+/// Td est null pour une classe sans TD (ex : MPITC1). Section : A, B, C… ou parcours (info, maths) ;
 /// les numéros de TD sont uniques au sein d'un niveau, toutes sections confondues.
 /// </summary>
 public sealed record GroupTreeTd(int? Td, string? Section, IReadOnlyList<GroupTreeTp> Tps);
@@ -22,17 +23,19 @@ public sealed record GroupTreeTp(int? Tp, Guid GroupId, string FullName, string?
 /// <summary>Classe dont le nom ne respecte pas le format : proposée à part.</summary>
 public sealed record GroupTreeLeaf(Guid GroupId, string FullName, string? DisplayName);
 
-internal sealed class GroupTreeService(IGroupsDbContext db)
+internal sealed class GroupTreeService(IGroupsDbContext db, IOptions<GroupsOptions> options)
 {
     public async Task<GroupTreeResponse> GetTreeAsync(CancellationToken cancellationToken)
     {
         var groups = await db.Groups.AsNoTracking().Where(g => g.IsActive).ToListAsync(cancellationToken);
-        return Build(groups);
+        return Build(groups, options.Value.IsExcluded);
     }
 
-    internal static GroupTreeResponse Build(IEnumerable<StudentGroup> groups)
+    /// <param name="groups">Classes actives.</param>
+    /// <param name="isExcluded">Noms exclus (ex : RECHERCHE) : pas des classes d'étudiants.</param>
+    internal static GroupTreeResponse Build(IEnumerable<StudentGroup> groups, Func<string, bool>? isExcluded = null)
     {
-        var list = groups.ToList();
+        var list = groups.Where(g => isExcluded is null || !isExcluded(g.FullName)).ToList();
 
         var programs = list
             .Where(g => g.IsParsed)
@@ -42,9 +45,12 @@ internal sealed class GroupTreeService(IGroupsDbContext db)
                 p.Key,
                 p.GroupBy(g => g.Level!.Value).OrderBy(l => l.Key).Select(l => new GroupTreeLevel(
                     l.Key,
-                    l.GroupBy(g => g.Td).OrderBy(t => t.Key ?? -1).Select(t => new GroupTreeTd(
-                        t.Key,
-                        t.Select(g => g.Section).FirstOrDefault(s => s is not null),
+                    // Un nœud par (TD, section) : sépare les parcours sans TD (MPSD1 info / maths).
+                    l.GroupBy(g => (g.Td, g.Section))
+                    .OrderBy(t => t.Key.Td ?? -1).ThenBy(t => t.Key.Section, StringComparer.Ordinal)
+                    .Select(t => new GroupTreeTd(
+                        t.Key.Td,
+                        t.Key.Section,
                         t.OrderBy(g => g.Tp ?? -1).ThenBy(g => g.FullName, StringComparer.Ordinal)
                             .Select(g => new GroupTreeTp(g.Tp, g.Id, g.FullName, g.DisplayName)).ToList()))
                     .ToList()))

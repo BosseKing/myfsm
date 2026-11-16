@@ -120,6 +120,7 @@ services:
       Storage__ForcePathStyle: "true"
       ApiKeys__Keys__GroupSync: ${GROUP_SYNC_API_KEY_SHA256:-}
       EduPage__Sync__Enabled: ${EDUPAGE_SYNC_ENABLED:-false}
+      Timetable__RoomOccupancy__Enabled: ${ROOM_OCCUPANCY_ENABLED:-false}
       EduPage__Sync__DailyAt: ${EDUPAGE_SYNC_DAILY_AT:-03:30}
       Bootstrap__AdminEmail: ${BOOTSTRAP_ADMIN_EMAIL:-}
       Bootstrap__AdminPassword: ${BOOTSTRAP_ADMIN_PASSWORD:-}

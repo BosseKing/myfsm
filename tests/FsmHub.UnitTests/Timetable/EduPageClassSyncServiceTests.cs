@@ -13,6 +13,8 @@ public sealed class EduPageClassSyncServiceTests
         new(client,
             importer,
             Options.Create(new EduPageOptions { Sync = new EduPageSyncOptions { RetryDelaySeconds = 0 } }),
+            new StaticOptionsMonitor<RoomOccupancyOptions>(new RoomOccupancyOptions()),
+            new NoRoomStore(),
             TimeProvider.System,
             NullLogger<EduPageClassSyncService>.Instance);
 
@@ -112,4 +114,27 @@ public sealed class EduPageClassSyncServiceTests
         private static GroupImportResult Result(bool ok, string? error) =>
             new(Guid.NewGuid(), ok, false, error, 0, 0, 0, 0, 0, 0, 0, [], DateTimeOffset.UtcNow);
     }
+}
+
+internal sealed class StaticOptionsMonitor<T>(T value) : IOptionsMonitor<T>
+{
+    public T CurrentValue => value;
+
+    public T Get(string? name) => value;
+
+    public IDisposable? OnChange(Action<T, string?> listener) => null;
+}
+
+internal sealed class NoRoomStore : IRoomOccupancyStore
+{
+    public List<FsmHub.Modules.Timetable.Domain.RoomOccupancySnapshot> Saved { get; } = [];
+
+    public Task SaveAsync(FsmHub.Modules.Timetable.Domain.RoomOccupancySnapshot snapshot, CancellationToken cancellationToken)
+    {
+        Saved.Add(snapshot);
+        return Task.CompletedTask;
+    }
+
+    public Task<FsmHub.Modules.Timetable.Domain.RoomOccupancySnapshot?> GetLatestAsync(CancellationToken cancellationToken) =>
+        Task.FromResult(Saved.LastOrDefault());
 }

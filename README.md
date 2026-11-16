@@ -167,6 +167,7 @@ obligatoires sont validées au démarrage (l'API refuse de démarrer si elles ma
 | `OpenApi__Enabled` | non | expose `/openapi/v1.json` et `/swagger` (défaut : en Development) |
 | `Bootstrap__AdminEmail`, `Bootstrap__AdminPassword` | 1er démarrage | crée le premier admin s'il n'en existe aucun — **à retirer ensuite** |
 | `Groups__ExcludedNames__0`, `__1`… | non | classes exclues de `/api/groups/tree` et non sélectionnables (défaut : `RECHERCHE`) |
+| `Timetable__RoomOccupancy__Enabled` | non | feature flag de l'occupation des salles, défaut `false` |
 | `EduPage__BaseUrl` | non | défaut `https://fsm.edupage.org/` |
 | `EduPage__UserAgent` | non | défaut `FsmHub-Sync/1.0 (+https://fsmhub.tn)` |
 | `EduPage__TimeoutSeconds` | non | délai d'une requête EduPage, défaut 60 |
@@ -313,3 +314,21 @@ avertissement (`NOUVELLE ANNÉE UNIVERSITAIRE EduPage détectée (2026 → 2027)
 
 Les espaces, tirets et la casse sont ignorés. Le nom long (ex : « 1ère Année Mastère Professionnel
 – Ingénierie des Systèmes d'Informations ») est conservé dans `display_name`.
+
+## Occupation des salles (feature flag, désactivé)
+
+En attente de l'accord de la faculté (EduPage ne publie pas la vue par salle :
+`rights.classrooms = false`). Activation : `Timetable__RoomOccupancy__Enabled=true`.
+
+- **Désactivé (défaut)** : aucune donnée de salle n'est stockée ; `/api/rooms/*` répond
+  `404 feature_disabled` (les routes restent dans OpenAPI pour que le client TypeScript soit stable).
+- **Activé** : à chaque synchronisation EduPage (même réponse, aucune requête en plus), l'occupation
+  est extraite des tables `classrooms`, `periods`, `days`, `weeks`, `cards` et `lessons` (cours de
+  2 périodes dédoublés, semaines A/B) et stockée en jsonb dans `timetable.room_occupancy_snapshots`
+  (10 derniers conservés, le plus récent en cache mémoire). Si EduPage renvoie 0 salle ou 0 créneau,
+  l'instantané précédent est conservé. Un échec ici n'affecte pas la synchronisation des classes.
+
+| Méthode | Route | Accès | Description |
+|---|---|---|---|
+| GET | `/api/rooms` | connecté (même non vérifié) | Salles, périodes horaires, jours, semaines A/B |
+| GET | `/api/rooms/free?day=&period=&week=` | connecté (même non vérifié) | Salles libres ; `day` 0 = lundi, `period` 1 = 08:30, `week` 0 = A / 1 = B (absent = libre les deux semaines) |

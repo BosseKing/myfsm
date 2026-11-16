@@ -42,7 +42,7 @@ public sealed class EduPageClientParsingTests
         Assert.True(data.HasTable(EduPageTables.Classrooms));
         Assert.True(data.HasTable(EduPageTables.Periods));
         Assert.Equal(6, data.GetRows<JsonElement>(EduPageTables.Periods).Count);
-        Assert.Empty(data.GetRows<JsonElement>(EduPageTables.Cards)); // retirée de la fixture
+        Assert.Equal(2121, data.GetRows<JsonElement>(EduPageTables.Cards).Count);
     }
 
     [Theory]

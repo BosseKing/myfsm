@@ -45,6 +45,9 @@ public abstract class ApiFactoryBase : WebApplicationFactory<Program>, IAsyncLif
     protected virtual bool UseRedis => true;
     protected virtual bool SeedGroups => true;
 
+    /// <summary>Paramètres de configuration propres à un environnement de test.</summary>
+    protected virtual IReadOnlyDictionary<string, string> ExtraSettings { get; } = new Dictionary<string, string>();
+
     public FakeEmailSender Emails { get; } = new();
     public FakeEduPageClient EduPage { get; } = new();
     public TestLogSink Logs { get; } = new();
@@ -147,6 +150,10 @@ public abstract class ApiFactoryBase : WebApplicationFactory<Program>, IAsyncLif
         // (le blocage par e-mail reste actif et testé).
         builder.UseSetting("RateLimiting:Auth:PermitLimit", "10000");
         builder.UseSetting("LoginThrottle:MaxFailuresPerIp", "10000");
+        foreach (var (key, value) in ExtraSettings)
+        {
+            builder.UseSetting(key, value);
+        }
 
         builder.ConfigureLogging(logging => logging.AddProvider(Logs));
         builder.ConfigureTestServices(services =>
@@ -202,4 +209,19 @@ public sealed class EduPageCollection : ICollectionFixture<EduPageApiFactory>
 public sealed class RedisDownCollection : ICollectionFixture<RedisDownApiFactory>
 {
     public const string Name = "redis-down";
+}
+
+/// <summary>Feature flag « occupation des salles » activé.</summary>
+public sealed class RoomOccupancyApiFactory : ApiFactoryBase
+{
+    protected override bool SeedGroups => false;
+
+    protected override IReadOnlyDictionary<string, string> ExtraSettings { get; } =
+        new Dictionary<string, string> { ["Timetable:RoomOccupancy:Enabled"] = "true" };
+}
+
+[CollectionDefinition(Name)]
+public sealed class RoomOccupancyCollection : ICollectionFixture<RoomOccupancyApiFactory>
+{
+    public const string Name = "room-occupancy";
 }

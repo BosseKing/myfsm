@@ -14,6 +14,8 @@ internal sealed partial class EduPageClassSyncService(
     IEduPageClient client,
     IGroupImporter importer,
     IOptions<EduPageOptions> options,
+    IOptionsMonitor<RoomOccupancyOptions> roomOptions,
+    IRoomOccupancyStore roomStore,
     TimeProvider clock,
     ILogger<EduPageClassSyncService> logger)
 {
@@ -34,9 +36,12 @@ internal sealed partial class EduPageClassSyncService(
                     .ToList();
 
                 LogFetched(items.Count, timetable.Number, timetable.Text);
-                return await importer.ImportAsync(
+                var result = await importer.ImportAsync(
                     new GroupImportCommand(items, GroupSyncSource.EduPage, trigger, data.Year ?? timetable.Year, timetable.Number),
                     cancellationToken);
+
+                await SaveRoomOccupancyAsync(data, cancellationToken);
+                return result;
             }
             catch (Exception ex) when (ex is not OperationCanceledException || !cancellationToken.IsCancellationRequested)
             {
@@ -70,6 +75,44 @@ internal sealed partial class EduPageClassSyncService(
 
         return (current, data);
     }
+
+    /// <summary>
+    /// Feature flag Timetable:RoomOccupancy:Enabled : même réponse EduPage, aucune requête en plus.
+    /// Un échec ici n'affecte pas la synchronisation des classes.
+    /// </summary>
+    private async Task SaveRoomOccupancyAsync(EduPageTimetableData data, CancellationToken cancellationToken)
+    {
+        if (!roomOptions.CurrentValue.Enabled)
+        {
+            return;
+        }
+
+        try
+        {
+            var snapshot = RoomOccupancyBuilder.Build(data, clock.GetUtcNow());
+            if (snapshot.Rooms.Count == 0 || snapshot.Slots.Count == 0)
+            {
+                LogRoomDataMissing(snapshot.Rooms.Count, snapshot.Slots.Count);
+                return; // on garde l'instantané précédent
+            }
+
+            await roomStore.SaveAsync(snapshot, cancellationToken);
+            LogRoomOccupancySaved(snapshot.Rooms.Count, snapshot.Slots.Count);
+        }
+        catch (Exception ex) when (ex is not OperationCanceledException)
+        {
+            LogRoomOccupancyFailed(ex);
+        }
+    }
+
+    [LoggerMessage(Level = LogLevel.Information, Message = "Occupation des salles enregistrée : {Rooms} salles, {Slots} créneaux occupés.")]
+    private partial void LogRoomOccupancySaved(int rooms, int slots);
+
+    [LoggerMessage(Level = LogLevel.Error, Message = "Données de salles EduPage incomplètes ({Rooms} salles, {Slots} créneaux) : instantané précédent conservé.")]
+    private partial void LogRoomDataMissing(int rooms, int slots);
+
+    [LoggerMessage(Level = LogLevel.Error, Message = "Enregistrement de l'occupation des salles en échec (classes non affectées).")]
+    private partial void LogRoomOccupancyFailed(Exception ex);
 
     private static string? CollapseSpaces(string? value) =>
         string.IsNullOrWhiteSpace(value) ? null : string.Join(' ', value.Split(' ', StringSplitOptions.RemoveEmptyEntries));

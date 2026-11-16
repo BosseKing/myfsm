@@ -95,6 +95,7 @@ if (config.GetValue("Database:MigrateOnStartup", false))
     await using var scope = app.Services.CreateAsyncScope();
     await scope.ServiceProvider.MigrateGroupsDatabaseAsync();   // en premier : users.group_id → groups.student_groups
     await scope.ServiceProvider.MigrateIdentityDatabaseAsync();
+    await scope.ServiceProvider.MigrateTimetableDatabaseAsync();
 }
 
 await using (var scope = app.Services.CreateAsyncScope())

@@ -68,6 +68,8 @@ internal sealed class GroupSyncRunConfiguration : IEntityTypeConfiguration<Group
         builder.Property(r => r.Error).HasMaxLength(2000);
         builder.Property(r => r.TimetableId).HasMaxLength(32);
         builder.Property(r => r.UnparsedNames).HasColumnType("text[]");
+        builder.Property(r => r.ReassignedGroups).HasColumnType("text[]");
+        builder.Property(r => r.GroupsWithoutReplacement).HasColumnType("text[]");
         builder.HasIndex(r => r.FinishedAt);
     }
 }

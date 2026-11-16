@@ -40,6 +40,23 @@ public sealed class GroupSyncRun
     /// <summary>Étudiants obligés de rechoisir leur classe suite à cet import.</summary>
     public int StudentsFlaggedForReselection { get; private set; }
 
+    /// <summary>Même année : étudiants rattachés automatiquement à la nouvelle classe de même nom.</summary>
+    public int StudentsReassigned { get; private set; }
+
+    /// <summary>« ANCIEN (id) → NOUVEAU (id) ».</summary>
+    public List<string> ReassignedGroups { get; private set; } = [];
+
+    /// <summary>Classes disparues sans remplaçant (leurs étudiants doivent rechoisir).</summary>
+    public List<string> GroupsWithoutReplacement { get; private set; } = [];
+
+    public void RecordGroupChanges(IEnumerable<string> reassigned, IEnumerable<string> withoutReplacement, int studentsReassigned, int studentsFlagged)
+    {
+        ReassignedGroups = reassigned.ToList();
+        GroupsWithoutReplacement = withoutReplacement.ToList();
+        StudentsReassigned = studentsReassigned;
+        StudentsFlaggedForReselection += studentsFlagged;
+    }
+
     public void RecordAcademicYearChange(int previousYear, int studentsFlagged)
     {
         AcademicYearChanged = true;
@@ -98,5 +115,6 @@ public sealed class GroupSyncRun
 
     public GroupImportResult ToResult() =>
         new(Id, Succeeded, GuardTriggered, Error, Received, ActiveBefore, Created, Updated, Reactivated, Deactivated, Unchanged,
-            UnparsedNames, FinishedAt, AcademicYearChanged, PreviousEdupageYear, StudentsFlaggedForReselection);
+            UnparsedNames, FinishedAt, AcademicYearChanged, PreviousEdupageYear, StudentsFlaggedForReselection,
+            StudentsReassigned, ReassignedGroups, GroupsWithoutReplacement);
 }

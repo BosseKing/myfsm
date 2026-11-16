@@ -285,6 +285,14 @@ et S2 2025-2026), mais **tous recréés à chaque nouvelle année** (base EduPag
 synchronisation est donc `(année EduPage, id)` ; à la rentrée, les classes de l'année précédente
 sont désactivées et celles de la nouvelle année créées.
 
+**Même année (ex : passage S1 → S2)** : si une classe disparaît et qu'une **nouvelle** classe active
+porte exactement le même nom normalisé (casse, espaces, tirets ignorés — un seul candidat), ses
+étudiants y sont rattachés automatiquement (sans consommer leur changement mensuel ; un délégué
+reste délégué). Sans correspondance (ou plusieurs candidats), seuls les étudiants de cette classe
+doivent rechoisir (`must_reselect_group`). Chaque rattachement est loggé (`Rattachement
+automatique : …`, avec les identifiants des étudiants) et résumé dans `sync-status`
+(`studentsReassigned`, `reassignedGroups`, `groupsWithoutReplacement`).
+
 **Nouvelle année universitaire automatique** : si une synchronisation qui a passé le garde-fou
 apporte une année EduPage plus récente que celle des classes actives, « nouvelle année » est
 déclenchée automatiquement (tous les étudiants doivent rechoisir leur classe). C'est loggé en

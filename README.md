@@ -116,6 +116,17 @@ message identique e-mail inconnu / mauvais mot de passe ; blocage après 5 éche
 oublié via l'adresse universitaire ; **un délégué ne peut ni voir ni valider un étudiant d'une autre
 classe** ; changement de classe avec nouveaux tokens ; blocage « nouvelle année universitaire ».
 
+### Tests manuels
+
+Guide pas à pas (Swagger + Mailpit, corps JSON prêts à copier, résultats attendus) :
+[`docs/TESTS-MANUELS.md`](docs/TESTS-MANUELS.md). Requêtes dans l'ordre : [`api.http`](api.http)
+(VS Code REST Client) et [`api.rider.http`](api.rider.http) (Rider, généré par `scripts/generate-rider-http.ps1`).
+
+```powershell
+powershell -ExecutionPolicy Bypass -File scripts/reset-local.ps1          # base locale, Redis et Mailpit à zéro
+powershell -ExecutionPolicy Bypass -File scripts/seed-test-accounts.ps1   # classes + comptes de test
+```
+
 ## Migrations
 
 ```bash

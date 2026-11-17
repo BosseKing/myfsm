@@ -14,6 +14,8 @@ import { LoginPage } from "./pages/LoginPage";
 import { ProfilePage } from "./pages/ProfilePage";
 import { RegisterPage } from "./pages/RegisterPage";
 import { VerificationPage } from "./pages/VerificationPage";
+import { TodayPage } from "./timetable/TodayPage";
+import { WeekPage } from "./timetable/WeekPage";
 
 const router = createBrowserRouter([
   {
@@ -32,7 +34,9 @@ const router = createBrowserRouter([
       {
         element: <AppLayout />,
         children: [
-          { path: "/", element: <ProfilePage /> },
+          { path: "/", element: <TodayPage /> },
+          { path: "/emploi-du-temps", element: <WeekPage /> },
+          { path: "/profil", element: <ProfilePage /> },
           { path: "/verification", element: <VerificationPage /> },
           { path: "/classe", element: <ChangeGroupPage /> },
           { path: "/mot-de-passe", element: <ChangePasswordPage /> },

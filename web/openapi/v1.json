@@ -117,6 +117,42 @@
         ]
       }
     },
+    "/api/timetable/me": {
+      "get": {
+        "tags": [
+          "Timetable"
+        ],
+        "summary": "Emploi du temps de ma classe pour une semaine (week = une date de la semaine, défaut : aujourd'hui). status : available, not_synced, no_group, not_applicable (enseignant, admin), out_of_period, no_sessions.",
+        "operationId": "GetMyTimetable",
+        "parameters": [
+          {
+            "name": "week",
+            "in": "query",
+            "schema": {
+              "type": "string",
+              "format": "date"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "OK",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/MyTimetableResponse"
+                }
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "Bearer": []
+          }
+        ]
+      }
+    },
     "/api/groups/tree": {
       "get": {
         "tags": [
@@ -1032,6 +1068,105 @@
               "application/json": {
                 "schema": {
                   "$ref": "#/components/schemas/AcademicYearResetResponse"
+                }
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "Bearer": []
+          }
+        ]
+      }
+    },
+    "/api/admin/timetable/status": {
+      "get": {
+        "tags": [
+          "Timetable"
+        ],
+        "summary": "Emploi du temps en vigueur et dernier import bloqué par le garde-fou (séances avant / après).",
+        "operationId": "GetTimetableStatus",
+        "responses": {
+          "200": {
+            "description": "OK",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/TimetableAdminStatusResponse"
+                }
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "Bearer": []
+          }
+        ]
+      }
+    },
+    "/api/admin/timetable/week-parity": {
+      "post": {
+        "tags": [
+          "Timetable"
+        ],
+        "summary": "Inverse (ou non) l'alternance des semaines A / B de l'emploi du temps en vigueur.",
+        "operationId": "SetTimetableWeekParity",
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/SetWeekParityRequest"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "description": "OK",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/TimetableAdminStatusResponse"
+                }
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "Bearer": []
+          }
+        ]
+      }
+    },
+    "/api/admin/timetable/versions/{versionId}/apply": {
+      "post": {
+        "tags": [
+          "Timetable"
+        ],
+        "summary": "Applique de force un import bloqué par le garde-fou.",
+        "operationId": "ForceApplyTimetable",
+        "parameters": [
+          {
+            "name": "versionId",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "OK",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/TimetableAdminStatusResponse"
                 }
               }
             }
@@ -2018,6 +2153,76 @@
           }
         }
       },
+      "MyTimetableResponse": {
+        "required": [
+          "status",
+          "group",
+          "timetable",
+          "week",
+          "periods",
+          "days"
+        ],
+        "type": "object",
+        "properties": {
+          "status": {
+            "$ref": "#/components/schemas/MyTimetableStatus"
+          },
+          "group": {
+            "oneOf": [
+              {
+                "type": "null"
+              },
+              {
+                "$ref": "#/components/schemas/TimetableGroupDto"
+              }
+            ]
+          },
+          "timetable": {
+            "oneOf": [
+              {
+                "type": "null"
+              },
+              {
+                "$ref": "#/components/schemas/TimetableInfoDto"
+              }
+            ]
+          },
+          "week": {
+            "oneOf": [
+              {
+                "type": "null"
+              },
+              {
+                "$ref": "#/components/schemas/TimetableWeekDto"
+              }
+            ]
+          },
+          "periods": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/TimetablePeriodDto"
+            }
+          },
+          "days": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/TimetableDayDto"
+            }
+          }
+        },
+        "description": "Emploi du temps de la classe de l'utilisateur pour une semaine (lundi → samedi)."
+      },
+      "MyTimetableStatus": {
+        "enum": [
+          "available",
+          "not_synced",
+          "no_group",
+          "not_applicable",
+          "out_of_period",
+          "no_sessions"
+        ],
+        "description": "Ce que l'écran doit afficher."
+      },
       "PeriodInfo": {
         "required": [
           "number",
@@ -2208,6 +2413,18 @@
           }
         }
       },
+      "SetWeekParityRequest": {
+        "required": [
+          "inverted"
+        ],
+        "type": "object",
+        "properties": {
+          "inverted": {
+            "type": "boolean"
+          }
+        },
+        "description": "Inverted : true : la semaine de référence devient la semaine B."
+      },
       "StartUniversityVerificationRequest": {
         "required": [
           "universityEmail"
@@ -2218,6 +2435,333 @@
             "type": "string"
           }
         }
+      },
+      "TimetableAdminStatusResponse": {
+        "required": [
+          "current",
+          "rejected"
+        ],
+        "type": "object",
+        "properties": {
+          "current": {
+            "oneOf": [
+              {
+                "type": "null"
+              },
+              {
+                "$ref": "#/components/schemas/TimetableVersionDto"
+              }
+            ]
+          },
+          "rejected": {
+            "oneOf": [
+              {
+                "type": "null"
+              },
+              {
+                "$ref": "#/components/schemas/TimetableVersionDto"
+              }
+            ]
+          }
+        },
+        "description": "Current : Version affichée aux étudiants.<br />\nRejected : Dernier import bloqué par le garde-fou, s'il est plus récent que la version en vigueur."
+      },
+      "TimetableDayDto": {
+        "required": [
+          "date",
+          "dayOfWeek",
+          "inPeriod",
+          "sessions"
+        ],
+        "type": "object",
+        "properties": {
+          "date": {
+            "type": "string",
+            "format": "date"
+          },
+          "dayOfWeek": {
+            "type": "integer",
+            "format": "int32"
+          },
+          "inPeriod": {
+            "type": "boolean"
+          },
+          "sessions": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/TimetableSessionDto"
+            }
+          }
+        },
+        "description": "DayOfWeek : 1 = lundi … 6 = samedi."
+      },
+      "TimetableGroupDto": {
+        "required": [
+          "id",
+          "fullName"
+        ],
+        "type": "object",
+        "properties": {
+          "id": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "fullName": {
+            "type": "string"
+          }
+        }
+      },
+      "TimetableInfoDto": {
+        "required": [
+          "label",
+          "validFrom",
+          "validTo",
+          "syncedAt",
+          "firstWeek",
+          "lastWeek"
+        ],
+        "type": "object",
+        "properties": {
+          "label": {
+            "type": "string"
+          },
+          "validFrom": {
+            "type": [
+              "null",
+              "string"
+            ],
+            "format": "date"
+          },
+          "validTo": {
+            "type": [
+              "null",
+              "string"
+            ],
+            "format": "date"
+          },
+          "syncedAt": {
+            "type": "string",
+            "format": "date-time"
+          },
+          "firstWeek": {
+            "type": "string",
+            "format": "date"
+          },
+          "lastWeek": {
+            "type": [
+              "null",
+              "string"
+            ],
+            "format": "date"
+          }
+        },
+        "description": "FirstWeek : Lundi de la première semaine valide.<br />\nLastWeek : Lundi de la dernière semaine valide (null : fin non publiée)."
+      },
+      "TimetablePeriodDto": {
+        "required": [
+          "number",
+          "start",
+          "end"
+        ],
+        "type": "object",
+        "properties": {
+          "number": {
+            "type": "integer",
+            "format": "int32"
+          },
+          "start": {
+            "type": "string"
+          },
+          "end": {
+            "type": "string"
+          }
+        },
+        "description": "Start : Heure de début « HH:mm »."
+      },
+      "TimetableSessionDto": {
+        "required": [
+          "id",
+          "start",
+          "end",
+          "startPeriod",
+          "endPeriod",
+          "subject",
+          "kind",
+          "teachers",
+          "rooms",
+          "subgroup",
+          "sharedWithClasses",
+          "weeks"
+        ],
+        "type": "object",
+        "properties": {
+          "id": {
+            "type": "string"
+          },
+          "start": {
+            "type": "string"
+          },
+          "end": {
+            "type": "string"
+          },
+          "startPeriod": {
+            "type": "integer",
+            "format": "int32"
+          },
+          "endPeriod": {
+            "type": "integer",
+            "format": "int32"
+          },
+          "subject": {
+            "type": "string"
+          },
+          "kind": {
+            "type": [
+              "null",
+              "string"
+            ]
+          },
+          "teachers": {
+            "type": "array",
+            "items": {
+              "type": "string"
+            }
+          },
+          "rooms": {
+            "type": "array",
+            "items": {
+              "type": "string"
+            }
+          },
+          "subgroup": {
+            "type": [
+              "null",
+              "string"
+            ]
+          },
+          "sharedWithClasses": {
+            "type": "integer",
+            "format": "int32"
+          },
+          "weeks": {
+            "$ref": "#/components/schemas/WeekPattern"
+          }
+        },
+        "description": "Kind : CR, TD, TP ou null.<br />\nSubgroup : Null : toute la classe ; sinon « Groupe 1 »…<br />\nSharedWithClasses : Nombre de classes qui suivent cette séance ensemble (cours commun si &gt; 1)."
+      },
+      "TimetableVersionDto": {
+        "required": [
+          "id",
+          "edupageNumber",
+          "label",
+          "validFrom",
+          "validTo",
+          "fetchedAt",
+          "appliedAt",
+          "forcedByAdmin",
+          "sessionCount",
+          "classCount",
+          "previousSessionCount",
+          "rejectionReason",
+          "weekAnchor",
+          "parityInverted",
+          "currentWeekParity"
+        ],
+        "type": "object",
+        "properties": {
+          "id": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "edupageNumber": {
+            "type": "string"
+          },
+          "label": {
+            "type": "string"
+          },
+          "validFrom": {
+            "type": [
+              "null",
+              "string"
+            ],
+            "format": "date"
+          },
+          "validTo": {
+            "type": [
+              "null",
+              "string"
+            ],
+            "format": "date"
+          },
+          "fetchedAt": {
+            "type": "string",
+            "format": "date-time"
+          },
+          "appliedAt": {
+            "type": [
+              "null",
+              "string"
+            ],
+            "format": "date-time"
+          },
+          "forcedByAdmin": {
+            "type": "boolean"
+          },
+          "sessionCount": {
+            "type": "integer",
+            "format": "int32"
+          },
+          "classCount": {
+            "type": "integer",
+            "format": "int32"
+          },
+          "previousSessionCount": {
+            "type": [
+              "null",
+              "integer"
+            ],
+            "format": "int32"
+          },
+          "rejectionReason": {
+            "type": [
+              "null",
+              "string"
+            ]
+          },
+          "weekAnchor": {
+            "type": "string",
+            "format": "date"
+          },
+          "parityInverted": {
+            "type": "boolean"
+          },
+          "currentWeekParity": {
+            "$ref": "#/components/schemas/WeekLetter"
+          }
+        },
+        "description": "Emploi du temps importé, côté admin (avec les chiffres du garde-fou)."
+      },
+      "TimetableWeekDto": {
+        "required": [
+          "monday",
+          "parity",
+          "today"
+        ],
+        "type": "object",
+        "properties": {
+          "monday": {
+            "type": "string",
+            "format": "date"
+          },
+          "parity": {
+            "$ref": "#/components/schemas/WeekLetter"
+          },
+          "today": {
+            "type": "string",
+            "format": "date"
+          }
+        },
+        "description": "Monday : Lundi de la semaine affichée.<br />\nToday : Date du jour (fuseau de la faculté)."
       },
       "UserGroupResponse": {
         "required": [
@@ -2293,6 +2837,21 @@
           }
         },
         "description": "Semaine d'alternance : 0 = A, 1 = B."
+      },
+      "WeekLetter": {
+        "enum": [
+          "A",
+          "B"
+        ],
+        "description": "Lettre d'une semaine du calendrier dans l'alternance A / B."
+      },
+      "WeekPattern": {
+        "enum": [
+          "All",
+          "A",
+          "B"
+        ],
+        "description": "Semaines où une séance a lieu : toutes, ou seulement la semaine A ou B (alternance EduPage)."
       }
     },
     "securitySchemes": {
@@ -2319,6 +2878,9 @@
     },
     {
       "name": "EduPage"
+    },
+    {
+      "name": "Timetable"
     },
     {
       "name": "Groups"

@@ -118,7 +118,7 @@ export function VerificationPage() {
 
         <p className="small muted">
           Pas d'accès à votre messagerie universitaire ? Votre délégué de classe peut valider votre compte.{" "}
-          <Link to="/">Retour au profil</Link>
+          <Link to="/profil">Retour au profil</Link>
         </p>
       </div>
     </main>

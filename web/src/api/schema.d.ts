@@ -55,6 +55,23 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/timetable/me": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Emploi du temps de ma classe pour une semaine (week = une date de la semaine, défaut : aujourd'hui). status : available, not_synced, no_group, not_applicable (enseignant, admin), out_of_period, no_sessions. */
+        get: operations["GetMyTimetable"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/groups/tree": {
         parameters: {
             query?: never;
@@ -464,6 +481,57 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/admin/timetable/status": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Emploi du temps en vigueur et dernier import bloqué par le garde-fou (séances avant / après). */
+        get: operations["GetTimetableStatus"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/admin/timetable/week-parity": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** Inverse (ou non) l'alternance des semaines A / B de l'emploi du temps en vigueur. */
+        post: operations["SetTimetableWeekParity"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/admin/timetable/versions/{versionId}/apply": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** Applique de force un import bloqué par le garde-fou. */
+        post: operations["ForceApplyTimetable"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/rooms": {
         parameters: {
             query?: never;
@@ -774,6 +842,20 @@ export interface components {
             email: string;
             password: string;
         };
+        /** @description Emploi du temps de la classe de l'utilisateur pour une semaine (lundi → samedi). */
+        MyTimetableResponse: {
+            status: components["schemas"]["MyTimetableStatus"];
+            group: null | components["schemas"]["TimetableGroupDto"];
+            timetable: null | components["schemas"]["TimetableInfoDto"];
+            week: null | components["schemas"]["TimetableWeekDto"];
+            periods: components["schemas"]["TimetablePeriodDto"][];
+            days: components["schemas"]["TimetableDayDto"][];
+        };
+        /**
+         * @description Ce que l'écran doit afficher.
+         * @enum {unknown}
+         */
+        MyTimetableStatus: "available" | "not_synced" | "no_group" | "not_applicable" | "out_of_period" | "no_sessions";
         PeriodInfo: {
             /** Format: int32 */
             number: number;
@@ -825,8 +907,118 @@ export interface components {
             days: components["schemas"]["DayInfo"][];
             weeks: components["schemas"]["WeekInfo"][];
         };
+        /** @description Inverted : true : la semaine de référence devient la semaine B. */
+        SetWeekParityRequest: {
+            inverted: boolean;
+        };
         StartUniversityVerificationRequest: {
             universityEmail: string;
+        };
+        /**
+         * @description Current : Version affichée aux étudiants.<br />
+         *     Rejected : Dernier import bloqué par le garde-fou, s'il est plus récent que la version en vigueur.
+         */
+        TimetableAdminStatusResponse: {
+            current: null | components["schemas"]["TimetableVersionDto"];
+            rejected: null | components["schemas"]["TimetableVersionDto"];
+        };
+        /** @description DayOfWeek : 1 = lundi … 6 = samedi. */
+        TimetableDayDto: {
+            /** Format: date */
+            date: string;
+            /** Format: int32 */
+            dayOfWeek: number;
+            inPeriod: boolean;
+            sessions: components["schemas"]["TimetableSessionDto"][];
+        };
+        TimetableGroupDto: {
+            /** Format: uuid */
+            id: string;
+            fullName: string;
+        };
+        /**
+         * @description FirstWeek : Lundi de la première semaine valide.<br />
+         *     LastWeek : Lundi de la dernière semaine valide (null : fin non publiée).
+         */
+        TimetableInfoDto: {
+            label: string;
+            /** Format: date */
+            validFrom: null | string;
+            /** Format: date */
+            validTo: null | string;
+            /** Format: date-time */
+            syncedAt: string;
+            /** Format: date */
+            firstWeek: string;
+            /** Format: date */
+            lastWeek: null | string;
+        };
+        /** @description Start : Heure de début « HH:mm ». */
+        TimetablePeriodDto: {
+            /** Format: int32 */
+            number: number;
+            start: string;
+            end: string;
+        };
+        /**
+         * @description Kind : CR, TD, TP ou null.<br />
+         *     Subgroup : Null : toute la classe ; sinon « Groupe 1 »…<br />
+         *     SharedWithClasses : Nombre de classes qui suivent cette séance ensemble (cours commun si &gt; 1).
+         */
+        TimetableSessionDto: {
+            id: string;
+            start: string;
+            end: string;
+            /** Format: int32 */
+            startPeriod: number;
+            /** Format: int32 */
+            endPeriod: number;
+            subject: string;
+            kind: null | string;
+            teachers: string[];
+            rooms: string[];
+            subgroup: null | string;
+            /** Format: int32 */
+            sharedWithClasses: number;
+            weeks: components["schemas"]["WeekPattern"];
+        };
+        /** @description Emploi du temps importé, côté admin (avec les chiffres du garde-fou). */
+        TimetableVersionDto: {
+            /** Format: uuid */
+            id: string;
+            edupageNumber: string;
+            label: string;
+            /** Format: date */
+            validFrom: null | string;
+            /** Format: date */
+            validTo: null | string;
+            /** Format: date-time */
+            fetchedAt: string;
+            /** Format: date-time */
+            appliedAt: null | string;
+            forcedByAdmin: boolean;
+            /** Format: int32 */
+            sessionCount: number;
+            /** Format: int32 */
+            classCount: number;
+            /** Format: int32 */
+            previousSessionCount: null | number;
+            rejectionReason: null | string;
+            /** Format: date */
+            weekAnchor: string;
+            parityInverted: boolean;
+            currentWeekParity: components["schemas"]["WeekLetter"];
+        };
+        /**
+         * @description Monday : Lundi de la semaine affichée.<br />
+         *     Today : Date du jour (fuseau de la faculté).
+         */
+        TimetableWeekDto: {
+            /** Format: date */
+            monday: string;
+            parity: components["schemas"]["WeekLetter"];
+            /** Format: date */
+            today: string;
         };
         UserGroupResponse: {
             /** Format: uuid */
@@ -854,6 +1046,16 @@ export interface components {
             index: number;
             name: string;
         };
+        /**
+         * @description Lettre d'une semaine du calendrier dans l'alternance A / B.
+         * @enum {unknown}
+         */
+        WeekLetter: "A" | "B";
+        /**
+         * @description Semaines où une séance a lieu : toutes, ou seulement la semaine A ou B (alternance EduPage).
+         * @enum {unknown}
+         */
+        WeekPattern: "All" | "A" | "B";
     };
     responses: never;
     parameters: never;
@@ -943,6 +1145,28 @@ export interface operations {
                 };
                 content: {
                     "application/json": components["schemas"]["GroupImportResult"];
+                };
+            };
+        };
+    };
+    GetMyTimetable: {
+        parameters: {
+            query?: {
+                week?: string;
+            };
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["MyTimetableResponse"];
                 };
             };
         };
@@ -1599,6 +1823,72 @@ export interface operations {
                 };
                 content: {
                     "application/json": components["schemas"]["AcademicYearResetResponse"];
+                };
+            };
+        };
+    };
+    GetTimetableStatus: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["TimetableAdminStatusResponse"];
+                };
+            };
+        };
+    };
+    SetTimetableWeekParity: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["SetWeekParityRequest"];
+            };
+        };
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["TimetableAdminStatusResponse"];
+                };
+            };
+        };
+    };
+    ForceApplyTimetable: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                versionId: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["TimetableAdminStatusResponse"];
                 };
             };
         };

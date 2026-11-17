@@ -3,6 +3,7 @@ import { api, call, type Schemas } from "../../api/client";
 import { ApiError } from "../../api/errors";
 import { Alert, Button, ErrorAlert, Loading, PageHeader } from "../../components/ui";
 import { formatDateTime } from "../../format";
+import { AdminTimetableCard } from "./AdminTimetableCard";
 
 type Run = Schemas["GroupImportResult"];
 
@@ -18,6 +19,8 @@ export function AdminSyncPage() {
     void queryClient.invalidateQueries({ queryKey: ["admin", "sync"] });
     void queryClient.invalidateQueries({ queryKey: ["groups", "tree"] });
     void queryClient.invalidateQueries({ queryKey: ["admin", "users"] });
+    void queryClient.invalidateQueries({ queryKey: ["admin", "timetable"] });
+    void queryClient.invalidateQueries({ queryKey: ["timetable"] });
   };
 
   const sync = useMutation({
@@ -35,7 +38,7 @@ export function AdminSyncPage() {
   return (
     <main className="page">
       <PageHeader title="Synchronisation des classes">
-        La liste des classes est récupérée sur l'emploi du temps EduPage de la faculté, chaque nuit et à la demande.
+        Les classes et l'emploi du temps sont récupérés sur EduPage, chaque nuit et à la demande.
       </PageHeader>
 
       <div className="stack">
@@ -62,6 +65,8 @@ export function AdminSyncPage() {
           )}
           {!syncError && <ErrorAlert error={sync.error} />}
         </section>
+
+        <AdminTimetableCard />
 
         <div className="grid-2">
           <section className="card">

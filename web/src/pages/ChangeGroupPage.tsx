@@ -74,7 +74,7 @@ export function ChangeGroupPage() {
             disabled={!groupId || unchanged || (!forced && !user.canChangeGroup)}>
             {forced ? "Confirmer ma classe" : "Changer de classe"}
           </Button>
-          {!forced && <Link className="btn btn-secondary" to="/">Annuler</Link>}
+          {!forced && <Link className="btn btn-secondary" to="/profil">Annuler</Link>}
         </div>
       </form>
     </main>

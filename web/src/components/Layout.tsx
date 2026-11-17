@@ -20,7 +20,9 @@ export function AppLayout() {
         </Link>
         {!incomplete && (
           <nav className="main-nav" aria-label="Navigation principale">
-            <NavItem to="/" icon="👤" end>Profil</NavItem>
+            <NavItem to="/" icon="☀️" end>Aujourd'hui</NavItem>
+            <NavItem to="/emploi-du-temps" icon="🗓️">Semaine</NavItem>
+            <NavItem to="/profil" icon="👤">Profil</NavItem>
             {isDelegate && <NavItem to="/delegue" icon="🧑‍🏫">Ma classe</NavItem>}
             {isAdmin && <NavItem to="/admin/comptes" icon="👥">Comptes</NavItem>}
             {isAdmin && <NavItem to="/admin/invitations" icon="✉️">Invitations</NavItem>}

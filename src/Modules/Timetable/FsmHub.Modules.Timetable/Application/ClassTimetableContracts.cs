@@ -33,7 +33,8 @@ public sealed record MyTimetableResponse(
     TimetableWeekDto? Week,
     IReadOnlyList<TimetablePeriodDto> Periods,
     IReadOnlyList<TimetableDayDto> Days,
-    bool SyncInProgress = false);
+    bool SyncInProgress = false,
+    bool AutoFetchStopped = false);
 
 public sealed record TimetableGroupDto(Guid Id, string FullName);
 
@@ -101,7 +102,23 @@ public sealed record TimetableVersionDto(
 /// Current : Version affichée aux étudiants.<br/>
 /// Rejected : Dernier import bloqué par le garde-fou, s'il est plus récent que la version en vigueur.
 /// </summary>
-public sealed record TimetableAdminStatusResponse(TimetableVersionDto? Current, TimetableVersionDto? Rejected);
+public sealed record TimetableAdminStatusResponse(TimetableVersionDto? Current, TimetableVersionDto? Rejected, TimetableAutoFetchDto AutoFetch);
+
+/// <summary>
+/// Récupération automatique quand aucun emploi du temps n'existe. State : Idle (rien à faire), Retrying
+/// (échecs, nouveaux essais), Stopped (24 h d'échecs : en attente de la synchro nocturne ou admin).
+/// Enabled : option EduPage:Sync:FetchWhenMissing. Syncing : essai en cours.
+/// </summary>
+public sealed record TimetableAutoFetchDto(
+    bool Enabled,
+    AutoFetchState State,
+    bool Syncing,
+    int ConsecutiveFailures,
+    DateTimeOffset? FailingSince,
+    DateTimeOffset? LastAttemptAt,
+    DateTimeOffset? NextAttemptAt,
+    DateTimeOffset? StoppedAt,
+    string? LastError);
 
 /// <summary>
 /// Inverted : true : la semaine de référence devient la semaine B.

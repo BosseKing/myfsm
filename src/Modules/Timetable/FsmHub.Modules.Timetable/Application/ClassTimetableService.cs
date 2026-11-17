@@ -99,7 +99,14 @@ internal sealed partial class ClassTimetableService(
         {
             // Jamais de « reviens demain » : la récupération sur EduPage part tout de suite.
             catchUp.Request();
-            return Empty(MyTimetableStatus.NotSynced) with { Group = groupDto, SyncInProgress = catchUp.IsActive };
+            var auto = catchUp.Snapshot();
+            return Empty(MyTimetableStatus.NotSynced) with
+            {
+                Group = groupDto,
+                // Premier essai (pas encore d'échec) ou essai en cours : « récupération en cours… ».
+                SyncInProgress = catchUp.Enabled && (catchUp.IsSyncing || (auto.State == AutoFetchState.Idle)),
+                AutoFetchStopped = auto.State == AutoFetchState.Stopped,
+            };
         }
 
         var today = Today();
@@ -161,7 +168,12 @@ internal sealed partial class ClassTimetableService(
         var today = Today();
         var current = await store.GetCurrentAsync(cancellationToken);
         var rejected = await store.GetRejectedAsync(cancellationToken);
-        return new TimetableAdminStatusResponse(current is null ? null : ToDto(current, today), rejected is null ? null : ToDto(rejected, today));
+        var auto = catchUp.Snapshot();
+        return new TimetableAdminStatusResponse(
+            current is null ? null : ToDto(current, today),
+            rejected is null ? null : ToDto(rejected, today),
+            new TimetableAutoFetchDto(catchUp.Enabled, auto.State, catchUp.IsSyncing, auto.ConsecutiveFailures, auto.FailingSince,
+                auto.LastAttemptAt, auto.NextAttemptAt, auto.StoppedAt, auto.LastError));
     }
 
     /// <returns>false s'il n'y a aucun emploi du temps en vigueur.</returns>

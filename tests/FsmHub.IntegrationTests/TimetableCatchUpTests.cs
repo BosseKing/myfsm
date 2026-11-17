@@ -2,6 +2,7 @@ using System.Net.Http.Json;
 using FsmHub.IntegrationTests.Infrastructure;
 using FsmHub.Modules.Groups.Application;
 using FsmHub.Modules.Timetable.Application;
+using FsmHub.Modules.Timetable.Domain;
 
 namespace FsmHub.IntegrationTests;
 
@@ -36,6 +37,16 @@ public sealed class TimetableCatchUpTests(CatchUpApiFactory factory)
 
         Assert.NotEmpty(timetable.Days.SelectMany(d => d.Sessions));
         Assert.False(timetable.SyncInProgress);
+        Assert.False(timetable.AutoFetchStopped);
+
+        // Côté admin : récupération automatique active, au repos (emploi du temps présent), sans échec.
+        var admin = await _api.LoginAdminAsync();
+        var status = (await (await _api.SendAsync(HttpMethod.Get, "/api/admin/timetable/status", accessToken: admin.AccessToken))
+            .Content.ReadFromJsonAsync<TimetableAdminStatusResponse>(Json.Options))!;
+        Assert.True(status.AutoFetch.Enabled);
+        Assert.Equal(AutoFetchState.Idle, status.AutoFetch.State);
+        Assert.Equal(0, status.AutoFetch.ConsecutiveFailures);
+        Assert.NotNull(status.AutoFetch.LastAttemptAt);
     }
 
     private static async Task<T> EventuallyAsync<T>(Func<Task<T?>> probe) where T : class

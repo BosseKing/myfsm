@@ -1453,6 +1453,14 @@
         },
         "description": "Réponse de connexion. Le refresh token est envoyé dans un cookie HttpOnly, pas dans le corps."
       },
+      "AutoFetchState": {
+        "enum": [
+          "Idle",
+          "Retrying",
+          "Stopped"
+        ],
+        "description": "État de la récupération automatique de l'emploi du temps (quand la base n'en contient aucun)."
+      },
       "ChangeGroupRequest": {
         "required": [
           "groupId"
@@ -2212,6 +2220,10 @@
           "syncInProgress": {
             "type": "boolean",
             "default": false
+          },
+          "autoFetchStopped": {
+            "type": "boolean",
+            "default": false
           }
         },
         "description": "Emploi du temps de la classe de l'utilisateur pour une semaine (lundi → samedi)."
@@ -2443,7 +2455,8 @@
       "TimetableAdminStatusResponse": {
         "required": [
           "current",
-          "rejected"
+          "rejected",
+          "autoFetch"
         ],
         "type": "object",
         "properties": {
@@ -2466,9 +2479,76 @@
                 "$ref": "#/components/schemas/TimetableVersionDto"
               }
             ]
+          },
+          "autoFetch": {
+            "$ref": "#/components/schemas/TimetableAutoFetchDto"
           }
         },
         "description": "Current : Version affichée aux étudiants.<br />\nRejected : Dernier import bloqué par le garde-fou, s'il est plus récent que la version en vigueur."
+      },
+      "TimetableAutoFetchDto": {
+        "required": [
+          "enabled",
+          "state",
+          "syncing",
+          "consecutiveFailures",
+          "failingSince",
+          "lastAttemptAt",
+          "nextAttemptAt",
+          "stoppedAt",
+          "lastError"
+        ],
+        "type": "object",
+        "properties": {
+          "enabled": {
+            "type": "boolean"
+          },
+          "state": {
+            "$ref": "#/components/schemas/AutoFetchState"
+          },
+          "syncing": {
+            "type": "boolean"
+          },
+          "consecutiveFailures": {
+            "type": "integer",
+            "format": "int32"
+          },
+          "failingSince": {
+            "type": [
+              "null",
+              "string"
+            ],
+            "format": "date-time"
+          },
+          "lastAttemptAt": {
+            "type": [
+              "null",
+              "string"
+            ],
+            "format": "date-time"
+          },
+          "nextAttemptAt": {
+            "type": [
+              "null",
+              "string"
+            ],
+            "format": "date-time"
+          },
+          "stoppedAt": {
+            "type": [
+              "null",
+              "string"
+            ],
+            "format": "date-time"
+          },
+          "lastError": {
+            "type": [
+              "null",
+              "string"
+            ]
+          }
+        },
+        "description": "Récupération automatique quand aucun emploi du temps n'existe. State : Idle (rien à faire), Retrying\n(échecs, nouveaux essais), Stopped (24 h d'échecs : en attente de la synchro nocturne ou admin).\nEnabled : option EduPage:Sync:FetchWhenMissing. Syncing : essai en cours."
       },
       "TimetableDayDto": {
         "required": [

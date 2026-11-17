@@ -28,7 +28,7 @@ export function AdminTimetableCard() {
 
   if (status.isPending) return <section className="card"><h2>Emploi du temps</h2><Loading /></section>;
   if (status.isError) return <section className="card"><h2>Emploi du temps</h2><ErrorAlert error={status.error} /></section>;
-  const { current, rejected } = status.data;
+  const { current, rejected, autoFetch } = status.data;
 
   return (
     <section className="card">
@@ -56,8 +56,10 @@ export function AdminTimetableCard() {
         </Alert>
       )}
 
+      {!current && <AutoFetchStatus autoFetch={autoFetch} />}
+
       {!current ? (
-        <p className="muted">Aucun emploi du temps importé pour l'instant : lancez une synchronisation.</p>
+        <p className="muted">Aucun emploi du temps importé pour l'instant.</p>
       ) : (
         <CurrentVersion version={current} onInvert={() => {
           const next = !current.parityInverted;
@@ -98,6 +100,36 @@ function CurrentVersion({ version, onInvert, inverting, error }: { version: Vers
       </div>
     </div>
   );
+}
+
+/** Récupération automatique quand aucun emploi du temps n'existe (essais, arrêt après 24 h d'échecs). */
+function AutoFetchStatus({ autoFetch }: { autoFetch: Schemas["TimetableAutoFetchDto"] }) {
+  if (!autoFetch.enabled) {
+    return <Alert kind="info">Récupération automatique désactivée (EduPage:Sync:FetchWhenMissing).</Alert>;
+  }
+
+  if (autoFetch.state === "Stopped") {
+    return (
+      <Alert kind="error">
+        <strong>Récupération automatique arrêtée</strong> après 24 h d'échecs ({autoFetch.consecutiveFailures} essais depuis le{" "}
+        {formatDateTime(autoFetch.failingSince)}). L'emploi du temps sera récupéré par la synchro nocturne, ou maintenant
+        avec le bouton « Synchroniser depuis EduPage ».
+        {autoFetch.lastError && <p className="small">Dernière erreur : {autoFetch.lastError}</p>}
+      </Alert>
+    );
+  }
+
+  if (autoFetch.state === "Retrying") {
+    return (
+      <Alert kind="info">
+        <strong>EduPage ne répond pas.</strong> {autoFetch.consecutiveFailures} échec(s) depuis le {formatDateTime(autoFetch.failingSince)}.
+        Prochain essai automatique : {formatDateTime(autoFetch.nextAttemptAt)}. Arrêt des essais après 24 h d'échecs.
+        {autoFetch.lastError && <p className="small">Dernière erreur : {autoFetch.lastError}</p>}
+      </Alert>
+    );
+  }
+
+  return autoFetch.syncing ? <Alert kind="info">Récupération de l'emploi du temps en cours…</Alert> : null;
 }
 
 function Stat({ label, value }: { label: string; value: number }) {

@@ -59,10 +59,18 @@ internal interface IClassTimetableImporter
 /// <summary>Récupération immédiate de l'emploi du temps quand il n'y en a encore aucun.</summary>
 internal interface ITimetableCatchUp
 {
-    /// <summary>Récupération en cours (ou programmée dans les secondes qui viennent).</summary>
-    bool IsActive { get; }
+    /// <summary>Option EduPage:Sync:FetchWhenMissing.</summary>
+    bool Enabled { get; }
 
-    /// <summary>Demande un essai tout de suite (sans attendre la fin du délai entre deux essais). Ne bloque pas.</summary>
+    /// <summary>Un essai de récupération est en cours.</summary>
+    bool IsSyncing { get; }
+
+    AutoFetchSnapshot Snapshot();
+
+    /// <summary>
+    /// Visite d'un étudiant sans emploi du temps en base : essai immédiat, sauf si un essai a eu lieu il y a
+    /// moins de 5 minutes ou si les essais automatiques sont arrêtés (24 h d'échecs). Ne bloque pas.
+    /// </summary>
     void Request();
 }
 

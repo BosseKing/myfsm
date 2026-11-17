@@ -615,6 +615,11 @@ export interface components {
             accessTokenExpiresAt: string;
             user: components["schemas"]["CurrentUserResponse"];
         };
+        /**
+         * @description État de la récupération automatique de l'emploi du temps (quand la base n'en contient aucun).
+         * @enum {unknown}
+         */
+        AutoFetchState: "Idle" | "Retrying" | "Stopped";
         ChangeGroupRequest: {
             /** Format: uuid */
             groupId: string;
@@ -852,6 +857,8 @@ export interface components {
             days: components["schemas"]["TimetableDayDto"][];
             /** @default false */
             syncInProgress: boolean;
+            /** @default false */
+            autoFetchStopped: boolean;
         };
         /**
          * @description Ce que l'écran doit afficher.
@@ -923,6 +930,28 @@ export interface components {
         TimetableAdminStatusResponse: {
             current: null | components["schemas"]["TimetableVersionDto"];
             rejected: null | components["schemas"]["TimetableVersionDto"];
+            autoFetch: components["schemas"]["TimetableAutoFetchDto"];
+        };
+        /**
+         * @description Récupération automatique quand aucun emploi du temps n'existe. State : Idle (rien à faire), Retrying
+         *     (échecs, nouveaux essais), Stopped (24 h d'échecs : en attente de la synchro nocturne ou admin).
+         *     Enabled : option EduPage:Sync:FetchWhenMissing. Syncing : essai en cours.
+         */
+        TimetableAutoFetchDto: {
+            enabled: boolean;
+            state: components["schemas"]["AutoFetchState"];
+            syncing: boolean;
+            /** Format: int32 */
+            consecutiveFailures: number;
+            /** Format: date-time */
+            failingSince: null | string;
+            /** Format: date-time */
+            lastAttemptAt: null | string;
+            /** Format: date-time */
+            nextAttemptAt: null | string;
+            /** Format: date-time */
+            stoppedAt: null | string;
+            lastError: null | string;
         };
         /** @description DayOfWeek : 1 = lundi … 6 = samedi. */
         TimetableDayDto: {

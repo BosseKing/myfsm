@@ -16,7 +16,7 @@ export function AppLayout() {
     <div className={incomplete ? "" : "has-bottom-nav"}>
       <header className="app-header">
         <Link to="/" className="brand">
-          <img src="/icon.svg" alt="" /> FSM Hub
+          <img src="/icon.svg" alt="" /> myFsm
         </Link>
         {!incomplete && (
           <nav className="main-nav" aria-label="Navigation principale">
@@ -52,9 +52,9 @@ export function AuthLayout({ children, subtitle }: { children: ReactNode; subtit
   return (
     <main className="auth-shell">
       <div className="auth-brand">
-        <Link to="/accueil" aria-label="Accueil FSM Hub">
+        <Link to="/accueil" aria-label="Accueil myFsm">
           <img src="/icon.svg" alt="" />
-          <strong>FSM Hub</strong>
+          <strong>myFsm</strong>
         </Link>
         <span>{subtitle ?? "Faculté des Sciences de Monastir"}</span>
       </div>

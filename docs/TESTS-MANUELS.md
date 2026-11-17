@@ -1,4 +1,4 @@
-# Tests manuels — FSM Hub
+# Tests manuels — myFsm
 
 Tout se teste dans l'application web : **http://localhost:3000**. Ce guide liste, pour chaque fonctionnalité,
 quoi faire et ce qui doit se passer.
@@ -76,7 +76,7 @@ Sans le seed, la base ne contient que l'admin initial et les classes déjà sync
 ## 3. Vérification de l'adresse universitaire
 
 1. Profil → **Vérifier mon compte** → saisir `prenom.nom` (le domaine est ajouté) → **Envoyer le code**.
-2. ✅ Boîte mail universitaire : e-mail « votre code de vérification » (expéditeur FSM Hub) ; la page affiche l'heure d'expiration (15 min).
+2. ✅ Boîte mail universitaire : e-mail « votre code de vérification » (expéditeur myFsm) ; la page affiche l'heure d'expiration (15 min).
 3. ✅ Le bouton **Renvoyer** affiche un compte à rebours de 60 s.
 4. Saisir un mauvais code → ✅ « Code incorrect », essais restants : 4.
 5. Saisir le bon code → ✅ retour au profil, « Compte vérifié », badge **Vérifié (adresse universitaire)**.
@@ -143,7 +143,7 @@ Sans le seed, la base ne contient que l'admin initial et les classes déjà sync
 1. Ouvrir http://localhost:3000 sur un téléphone du même réseau (http://IP-du-PC:3000) ou en mode
    responsive du navigateur (F12 → icône téléphone) → ✅ navigation en barre du bas, formulaires lisibles,
    aucun défilement horizontal.
-2. Chrome / Edge : icône **Installer l'application** dans la barre d'adresse → ✅ FSM Hub s'ouvre dans sa
+2. Chrome / Edge : icône **Installer l'application** dans la barre d'adresse → ✅ myFsm s'ouvre dans sa
    propre fenêtre, avec son icône.
 
 ## 10. Redis en panne (fail-open)

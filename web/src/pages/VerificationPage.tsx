@@ -51,7 +51,7 @@ export function VerificationPage() {
     onSuccess: (auth) => {
       verifiedHere.current = true;
       applyAuth(auth);
-      navigate("/", { replace: true, state: { notice: "Compte vérifié : bienvenue sur FSM Hub !" } });
+      navigate("/", { replace: true, state: { notice: "Compte vérifié : bienvenue sur myFsm !" } });
     },
   });
 

@@ -42,7 +42,7 @@ export function LandingPage() {
     <div className="lp">
       <header className="lp-nav">
         <Link to="/accueil" className="brand">
-          <img src="/icon.svg" alt="" /> FSM Hub
+          <img src="/icon.svg" alt="" /> myFsm
         </Link>
         <span className="header-spacer" />
         {connected ? (
@@ -121,7 +121,7 @@ export function LandingPage() {
       <section className="lp-section">
         <h2 className="lp-title">Côté administration</h2>
         <div className="lp-browser">
-          <div className="lp-browser-bar" aria-hidden><i /><i /><i /><span>fsmhub · Synchro</span></div>
+          <div className="lp-browser-bar" aria-hidden><i /><i /><i /><span>myfsm · Synchro</span></div>
           <img src={adminShot} alt="Synchronisation des classes avec EduPage" loading="lazy" decoding="async" />
         </div>
       </section>
@@ -134,7 +134,7 @@ export function LandingPage() {
       )}
 
       <footer className="lp-footer">
-        <span>FSM Hub</span>
+        <span>myFsm</span>
         <span>Fait à Monastir, pour les étudiants de la FSM.</span>
       </footer>
     </div>

@@ -16,5 +16,5 @@ public sealed class SmtpOptions
     public string? Password { get; set; }
 
     [Required, EmailAddress] public string FromAddress { get; set; } = string.Empty;
-    public string FromName { get; set; } = "FSM Hub";
+    public string FromName { get; set; } = "myFsm";
 }

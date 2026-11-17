@@ -42,7 +42,7 @@ export function ChangeGroupPage() {
       <form className="card form" onSubmit={submit} noValidate>
         {forced ? (
           <Alert kind="warning">
-            <strong>Nouvelle année universitaire.</strong> Indiquez votre classe pour continuer à utiliser FSM Hub.
+            <strong>Nouvelle année universitaire.</strong> Indiquez votre classe pour continuer à utiliser myFsm.
             {user.group && <> Votre classe précédente était {user.group.fullName}.</>}
           </Alert>
         ) : !user.canChangeGroup ? (

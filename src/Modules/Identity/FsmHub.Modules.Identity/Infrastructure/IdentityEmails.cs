@@ -11,7 +11,7 @@ internal sealed class IdentityEmails(IEmailQueue queue, IOptions<FrontendOptions
     public Task SendUniversityVerificationCodeAsync(string to, string firstName, string code, TimeSpan validity) =>
         SendCodeAsync(
             to,
-            "FSM Hub — votre code de vérification",
+            "myFsm — votre code de vérification",
             firstName,
             "Voici votre code pour confirmer votre statut d'étudiant à la Faculté des Sciences de Monastir :",
             code,
@@ -20,7 +20,7 @@ internal sealed class IdentityEmails(IEmailQueue queue, IOptions<FrontendOptions
     public Task SendPasswordResetCodeAsync(string to, string firstName, string code, TimeSpan validity) =>
         SendCodeAsync(
             to,
-            "FSM Hub — réinitialisation du mot de passe",
+            "myFsm — réinitialisation du mot de passe",
             firstName,
             "Voici votre code pour choisir un nouveau mot de passe. Si vous n'êtes pas à l'origine de cette demande, ignorez ce message.",
             code,
@@ -34,14 +34,14 @@ internal sealed class IdentityEmails(IEmailQueue queue, IOptions<FrontendOptions
 
         await queue.EnqueueAsync(new EmailMessage(
             to,
-            "FSM Hub — activez votre compte",
+            "myFsm — activez votre compte",
             $"""
              <p>Bonjour {name},</p>
-             <p>Un compte FSM Hub a été créé pour vous. Choisissez votre mot de passe en cliquant sur le lien ci-dessous :</p>
+             <p>Un compte myFsm a été créé pour vous. Choisissez votre mot de passe en cliquant sur le lien ci-dessous :</p>
              <p><a href="{WebUtility.HtmlEncode(link)}">Activer mon compte</a></p>
              <p>Ce lien est valable {days} jours.</p>
              """,
-            $"Bonjour {firstName},\n\nUn compte FSM Hub a été créé pour vous. Choisissez votre mot de passe ici :\n{link}\n\nCe lien est valable {days} jours."));
+            $"Bonjour {firstName},\n\nUn compte myFsm a été créé pour vous. Choisissez votre mot de passe ici :\n{link}\n\nCe lien est valable {days} jours."));
     }
 
     private async Task SendCodeAsync(string to, string subject, string firstName, string intro, string code, TimeSpan validity)

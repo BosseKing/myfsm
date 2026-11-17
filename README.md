@@ -1,4 +1,4 @@
-# FSM Hub — API
+# myFsm — API
 
 Backend de la plateforme de la Faculté des Sciences de Monastir : réseau social (annonces, ressources),
 classroom, salles libres/occupées, emplois du temps.

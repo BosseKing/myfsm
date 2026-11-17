@@ -1,7 +1,7 @@
 {
   "openapi": "3.1.1",
   "info": {
-    "title": "FSM Hub API",
+    "title": "myFsm API",
     "description": "API de la plateforme de la Faculté des Sciences de Monastir. Le refresh token est transmis dans un cookie HttpOnly (envoyer les requêtes /api/auth/* avec credentials).",
     "version": "v1"
   },

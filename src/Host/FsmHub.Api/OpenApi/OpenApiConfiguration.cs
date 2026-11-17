@@ -21,7 +21,7 @@ internal static class OpenApiConfiguration
             {
                 document.Info = new OpenApiInfo
                 {
-                    Title = "FSM Hub API",
+                    Title = "myFsm API",
                     Version = "v1",
                     Description = "API de la plateforme de la Faculté des Sciences de Monastir. "
                         + "Le refresh token est transmis dans un cookie HttpOnly (envoyer les requêtes /api/auth/* avec credentials).",

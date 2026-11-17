@@ -123,9 +123,9 @@ if (config.GetValue("OpenApi:Enabled", app.Environment.IsDevelopment()))
     app.MapOpenApi().AllowAnonymous();
     app.UseSwaggerUI(o =>
     {
-        o.SwaggerEndpoint("/openapi/v1.json", "FSM Hub API v1");
+        o.SwaggerEndpoint("/openapi/v1.json", "myFsm API v1");
         o.RoutePrefix = "swagger";
-        o.DocumentTitle = "FSM Hub API";
+        o.DocumentTitle = "myFsm API";
     });
 }
 

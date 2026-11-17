@@ -12,8 +12,8 @@ export default defineConfig({
       registerType: "autoUpdate",
       includeAssets: ["icon.svg", "apple-touch-icon.png"],
       manifest: {
-        name: "FSM Hub",
-        short_name: "FSM Hub",
+        name: "myFsm",
+        short_name: "myFsm",
         description: "L'espace des étudiants de la Faculté des Sciences de Monastir.",
         lang: "fr",
         start_url: "/",

@@ -20,7 +20,7 @@ export function ProfilePage() {
 
         {student && !user.isVerified && (
           <Alert kind="warning">
-            <strong>Compte non vérifié.</strong> Confirmez votre adresse @{UNIVERSITY_DOMAIN} pour accéder à tout FSM Hub
+            <strong>Compte non vérifié.</strong> Confirmez votre adresse @{UNIVERSITY_DOMAIN} pour accéder à tout myFsm
             (ou demandez à votre délégué de valider votre compte).
             <div className="actions">
               <Link className="btn btn-small" to="/verification">Vérifier mon compte</Link>

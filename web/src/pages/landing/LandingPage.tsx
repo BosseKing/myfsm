@@ -1,30 +1,25 @@
+import { useQuery } from "@tanstack/react-query";
 import { Link } from "react-router";
 import { useSession } from "../../auth/session";
-import { CascadeIllustration, HeroIllustration, SyncIllustration, VerifyIllustration } from "./Illustrations";
+import { groupTreeQuery } from "../../components/GroupPicker";
+import "./landing.css";
 
-const FEATURES = [
-  { icon: "🎓", title: "Ta classe en quelques clics", text: "Filière, niveau, TD puis TP : tu choisis ta classe parmi celles de l'emploi du temps officiel, avec les noms complets des filières." },
-  { icon: "✅", title: "Compte vérifié", text: "Un code à 6 chiffres sur ton adresse universitaire, ou la validation par ton délégué de classe." },
-  { icon: "🔄", title: "Toujours à jour", text: "Les classes sont synchronisées chaque nuit avec EduPage. Si ta classe est renommée, tu y es rattaché automatiquement." },
-  { icon: "🧑‍🏫", title: "Espace délégué", text: "Le délégué voit les étudiants de sa classe et valide ceux qui n'ont pas accès à leur messagerie universitaire." },
-  { icon: "🔒", title: "Sécurisé", text: "Mot de passe oublié par code e-mail, déconnexion de tous les appareils, comptes suspendus par l'administration." },
-  { icon: "📱", title: "Sur ton téléphone", text: "Installe FSM Hub sur ton écran d'accueil comme une vraie application : rapide, légère, en mode clair ou sombre." },
-];
-
-const STEPS = [
-  { title: "Crée ton compte", text: "Nom, e-mail personnel, mot de passe et ta classe.", Illus: CascadeIllustration },
-  { title: "Vérifie-le", text: "Reçois un code sur ton adresse universitaire.", Illus: VerifyIllustration },
-  { title: "C'est prêt", text: "Ta classe reste à jour toute l'année, automatiquement.", Illus: SyncIllustration },
-];
-
-/** Page d'accueil publique : présente FSM Hub et mène à l'inscription. */
+/** Page d'accueil publique : présente FSM Hub aux étudiants et mène à l'inscription. */
 export function LandingPage() {
   const session = useSession();
   const connected = session.status === "authenticated";
+  const tree = useQuery(groupTreeQuery);
+
+  // Chiffres et filières réels, lus dans l'arbre des classes synchronisé avec EduPage.
+  const programs = tree.data?.programs ?? [];
+  const classCount = programs.reduce(
+    (n, p) => n + p.levels.reduce((m, l) => m + l.tds.reduce((k, td) => k + td.tps.length, 0), 0),
+    0,
+  );
 
   return (
-    <div className="landing">
-      <header className="landing-header">
+    <div className="lp">
+      <header className="lp-nav">
         <Link to="/accueil" className="brand">
           <img src="/icon.svg" alt="" /> FSM Hub
         </Link>
@@ -33,84 +28,202 @@ export function LandingPage() {
           <Link className="btn btn-small" to="/">Mon espace</Link>
         ) : (
           <>
-            <Link className="btn btn-secondary btn-small" to="/connexion">Connexion</Link>
-            <Link className="btn btn-small hide-mobile" to="/inscription">Inscription</Link>
+            <Link className="lp-nav-link" to="/connexion">Connexion</Link>
+            <Link className="btn btn-small" to="/inscription">S'inscrire</Link>
           </>
         )}
       </header>
 
-      <section className="hero">
-        <div className="hero-text">
-          <span className="eyebrow">Faculté des Sciences de Monastir</span>
-          <h1>Toute ta vie à la fac, dans une seule application.</h1>
-          <p>
-            FSM Hub rassemble les étudiants, les délégués et les enseignants de la FSM autour de leurs classes,
-            synchronisées avec l'emploi du temps officiel.
+      {/* ---------- Ouverture ---------- */}
+      <section className="lp-hero">
+        <div className="lp-hero-copy">
+          <p className="lp-kicker"><span className="lp-sun" aria-hidden /> Faculté des Sciences de Monastir</p>
+          <h1>
+            La fac,{" "}
+            <em className="lp-underline">
+              entre nous.
+              <svg viewBox="0 0 240 14" preserveAspectRatio="none" aria-hidden>
+                <path d="M3 9.5C42 3 86 13 128 6.5S204 3.5 237 8" />
+              </svg>
+            </em>
+          </h1>
+          <p className="lp-lede">
+            Ta classe, tes camarades et ton délégué au même endroit, avec les vraies classes de l'emploi du
+            temps, remises à jour chaque nuit.
           </p>
-          <div className="hero-actions">
+          <div className="lp-actions">
             {connected ? (
-              <Link className="btn btn-large" to="/">Accéder à mon espace</Link>
+              <Link className="btn lp-btn" to="/">Accéder à mon espace →</Link>
             ) : (
               <>
-                <Link className="btn btn-large" to="/inscription">Créer mon compte</Link>
-                <Link className="btn btn-secondary btn-large" to="/connexion">J'ai déjà un compte</Link>
+                <Link className="btn lp-btn" to="/inscription">Créer mon compte →</Link>
+                <Link className="lp-link" to="/connexion">J'ai déjà un compte</Link>
               </>
             )}
           </div>
-          <p className="small muted">Gratuit · réservé aux étudiants et au personnel de la FSM</p>
+          {classCount > 0 && (
+            <p className="lp-proof">
+              <strong>{classCount}</strong> classes et <strong>{programs.length}</strong> filières déjà en ligne
+            </p>
+          )}
         </div>
-        <div className="hero-illus">
-          <HeroIllustration />
+
+        <div className="lp-collage" aria-hidden>
+          <div className="lp-card-id">
+            <div className="lp-card-id-band">
+              <span>FSM · Monastir</span>
+              <span>2026 – 2027</span>
+            </div>
+            <div className="lp-card-id-body">
+              <div className="lp-avatar">YB</div>
+              <div>
+                <b>Yasmine Ben Salah</b>
+                <span>Licence Sciences de l'Informatique</span>
+                <span className="lp-chip">LSI 2 · TD 3 · TP 5</span>
+              </div>
+            </div>
+            <div className="lp-barcode" />
+            <span className="lp-stamp">Vérifiée</span>
+          </div>
+
+          <div className="lp-note">
+            <span className="lp-note-dot" />
+            <div>
+              <b>Ton délégué a validé ton compte</b>
+              <span>Mohamed A. · il y a 2 min</span>
+            </div>
+          </div>
+
+          <div className="lp-code">
+            <span>Ton code</span>
+            <div>{"482913".split("").map((d, i) => <i key={i}>{d}</i>)}</div>
+          </div>
+
+          <svg className="lp-waves" viewBox="0 0 400 60" preserveAspectRatio="none">
+            <path d="M0 20c33-14 67-14 100 0s67 14 100 0 67-14 100 0 67 14 100 0" />
+            <path d="M0 42c33-14 67-14 100 0s67 14 100 0 67-14 100 0 67 14 100 0" />
+          </svg>
         </div>
       </section>
 
-      <section className="landing-section">
-        <h2>Ce que tu peux faire</h2>
-        <div className="feature-grid">
-          {FEATURES.map((f) => (
-            <article key={f.title} className="feature">
-              <span className="feature-icon" aria-hidden>{f.icon}</span>
-              <h3>{f.title}</h3>
-              <p>{f.text}</p>
-            </article>
-          ))}
+      {/* ---------- Les vraies filières, qui défilent ---------- */}
+      {programs.length > 0 && (
+        <div className="lp-marquee" aria-label="Filières disponibles">
+          <div className="lp-marquee-track">
+            {[0, 1].map((copy) => (
+              <ul key={copy} aria-hidden={copy === 1}>
+                {programs.map((p) => (
+                  <li key={p.program}><b>{p.program}</b> {p.name !== p.program ? p.name : ""}</li>
+                ))}
+              </ul>
+            ))}
+          </div>
+        </div>
+      )}
+
+      {/* ---------- Ce que ça change ---------- */}
+      <section className="lp-section">
+        <div className="lp-section-head">
+          <span className="lp-eyebrow">Au quotidien</span>
+          <h2>Pensé pour ta vie d'étudiant, pas pour un formulaire.</h2>
+        </div>
+
+        <div className="lp-bento">
+          <article className="lp-tile lp-tile-wide">
+            <h3>Ta classe, sans te tromper</h3>
+            <p>Filière, niveau, TD, TP : quatre choix guidés, avec les noms complets. Fini les « LGLSI2ATD2TP4 » à recopier.</p>
+            <div className="lp-cascade" aria-hidden>
+              <span>Licence Sciences de l'Informatique</span>
+              <span>2<sup>e</sup> année</span>
+              <span>TD 3</span>
+              <span className="on">TP 5 ✓</span>
+            </div>
+          </article>
+
+          <article className="lp-tile">
+            <h3>Vérifié en deux minutes</h3>
+            <p>Un code à 6 chiffres sur ton adresse <span className="nowrap">@fsm.u-monastir.tn</span>. Pas de messagerie ? Ton délégué s'en charge.</p>
+          </article>
+
+          <article className="lp-tile lp-tile-ink">
+            <span className="lp-big">03:30</span>
+            <h3>Pendant que tu dors</h3>
+            <p>Chaque nuit, les classes sont comparées à EduPage. Si la tienne change de nom, tu suis automatiquement.</p>
+          </article>
+
+          <article className="lp-tile lp-tile-wide">
+            <div className="lp-faces" aria-hidden>
+              <i>AK</i><i>SM</i><i>RB</i><i>+24</i>
+            </div>
+            <h3>Ton délégué, ton relais</h3>
+            <p>Il voit la liste de sa classe et valide les camarades qui n'ont pas encore accès à leur messagerie.</p>
+          </article>
+
+          <article className="lp-tile lp-tile-sea lp-tile-wide">
+            <h3>Dans ta poche, comme une vraie appli</h3>
+            <p>Ajoute FSM Hub à ton écran d'accueil : ça s'ouvre en plein écran, ça charge vite, même en 3G dans le bus.
+              Et le mode sombre suit celui de ton téléphone.</p>
+          </article>
+
+          <article className="lp-tile">
+            <h3>Tes accès, protégés</h3>
+            <p>Mot de passe oublié par code, déconnexion de tous tes appareils en un geste.</p>
+          </article>
         </div>
       </section>
 
-      <section className="landing-section">
-        <h2>Comment ça marche</h2>
-        <ol className="steps">
-          {STEPS.map(({ title, text, Illus }, i) => (
-            <li key={title} className="step">
-              <div className="step-illus"><Illus /></div>
-              <span className="step-num">{i + 1}</span>
-              <h3>{title}</h3>
-              <p>{text}</p>
-            </li>
-          ))}
+      {/* ---------- Comment ça marche ---------- */}
+      <section className="lp-section">
+        <div className="lp-section-head">
+          <span className="lp-eyebrow">Trois minutes, montre en main</span>
+          <h2>Comment ça marche</h2>
+        </div>
+        <ol className="lp-steps">
+          <li>
+            <span className="lp-num">01</span>
+            <h3>Tu t'inscris</h3>
+            <p>Ton nom, ton e-mail perso, un mot de passe et ta classe. C'est tout.</p>
+          </li>
+          <li>
+            <span className="lp-num">02</span>
+            <h3>Tu confirmes</h3>
+            <p>Le code arrive sur ta boîte universitaire ; tu le recopies, ton compte est vérifié.</p>
+          </li>
+          <li>
+            <span className="lp-num">03</span>
+            <h3>Tu n'y penses plus</h3>
+            <p>Changement de TP, nouvelle année : l'application te prévient au bon moment.</p>
+          </li>
         </ol>
       </section>
 
-      <section className="landing-section roles">
-        <h2>Pour chacun son espace</h2>
-        <div className="feature-grid">
-          <article className="feature"><h3>Étudiants</h3><p>Profil, classe, vérification du compte et changement de classe en cours d'année.</p></article>
-          <article className="feature"><h3>Délégués</h3><p>La liste de leur classe et la validation des comptes de leurs camarades.</p></article>
-          <article className="feature"><h3>Administration</h3><p>Gestion des comptes, invitations des enseignants et synchronisation des classes.</p></article>
+      {/* ---------- Pour qui ---------- */}
+      <section className="lp-section">
+        <div className="lp-section-head">
+          <span className="lp-eyebrow">Pour qui ?</span>
+          <h2>Chacun son espace</h2>
         </div>
-        <p className="muted small soon">Prochainement : emploi du temps personnel et salles libres en temps réel.</p>
+        <dl className="lp-roles">
+          <div><dt>Étudiant·e</dt><dd>Ton profil, ta classe, la vérification de ton compte et le changement de classe en cours d'année.</dd></div>
+          <div><dt>Délégué·e</dt><dd>La liste de ta classe et la validation des comptes de tes camarades.</dd></div>
+          <div><dt>Administration</dt><dd>Les comptes, les invitations des enseignants et la synchronisation des classes.</dd></div>
+        </dl>
+        <p className="lp-soon"><span className="lp-sun" aria-hidden /> Bientôt : ton emploi du temps personnel et les salles libres en temps réel.</p>
       </section>
 
       {!connected && (
-        <section className="cta">
-          <h2>Prêt à commencer ?</h2>
-          <p>L'inscription prend moins d'une minute.</p>
-          <Link className="btn btn-large btn-inverse" to="/inscription">Créer mon compte</Link>
+        <section className="lp-ticket">
+          <div>
+            <h2>Ta place est déjà prête.</h2>
+            <p>L'inscription prend moins d'une minute, et c'est gratuit.</p>
+          </div>
+          <Link className="btn lp-btn" to="/inscription">Créer mon compte →</Link>
         </section>
       )}
 
-      <footer className="landing-footer">
-        <span>© {new Date().getFullYear()} FSM Hub · Faculté des Sciences de Monastir</span>
+      <footer className="lp-footer">
+        <span>FSM Hub</span>
+        <span>Fait à Monastir, pour les étudiants de la FSM.</span>
       </footer>
     </div>
   );

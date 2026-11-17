@@ -9,7 +9,7 @@ boîte** du destinataire (pensez aux spams). Sans elles, rien ne sort : tout arr
 
 > **Règle :** chaque nouvelle étape du projet ajoute ici ses scénarios (et ses pages dans `web/`) avant la fusion.
 
-Dernière mise à jour : page d'accueil, noms complets des filières, envoi réel des e-mails par Gmail.
+Dernière mise à jour : nouvelle identité visuelle (polices, couleurs, icône), page d'accueil, noms complets des filières, envoi réel des e-mails par Gmail.
 
 ---
 
@@ -46,8 +46,9 @@ Sans le seed, la base ne contient que l'admin initial et les classes déjà sync
 
 ## 0. Page d'accueil
 
-1. Ouvrir http://localhost:3000 sans être connecté → ✅ redirection vers **/accueil** : présentation,
-   fonctionnalités illustrées, « Comment ça marche », boutons **Créer mon compte** / **Connexion**.
+1. Ouvrir http://localhost:3000 sans être connecté → ✅ redirection vers **/accueil** : titre « La fac, entre
+   nous. », carte d'étudiant en illustration, bandeau des **vraies filières** qui défile, nombre réel de
+   classes et de filières, « Comment ça marche », boutons **Créer mon compte** / **Connexion**.
 2. Tester en mode sombre (thème du système) et en vue mobile → ✅ illustrations lisibles, aucun défilement
    horizontal.
 3. Sur les pages Connexion / Inscription, cliquer sur le logo → ✅ retour à l'accueil.

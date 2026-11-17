@@ -50,16 +50,6 @@
 .lp-phone-front { position: absolute; width: 54%; right: 4%; top: 0; transform: rotate(4deg); animation: lp-in .7s .15s ease-out both; }
 @keyframes lp-in { from { opacity: 0; translate: 0 18px; } }
 
-/* ---------- Bandeau des filières ---------- */
-.lp-marquee { background: var(--ink); color: var(--on-ink); overflow: hidden; padding: .95rem 0; transform: rotate(-1deg); margin: .5rem -1rem 1rem; }
-.lp-marquee-track { display: flex; width: max-content; animation: lp-scroll 70s linear infinite; }
-.lp-marquee:hover .lp-marquee-track { animation-play-state: paused; }
-.lp-marquee ul { display: flex; list-style: none; margin: 0; padding: 0; }
-.lp-marquee li { white-space: nowrap; padding: 0 1.4rem; font-size: .95rem; opacity: .9; position: relative; }
-.lp-marquee li::after { content: "✦"; position: absolute; right: -.4rem; color: var(--sun); }
-.lp-marquee b { font-family: var(--font-display); color: var(--sun); margin-right: .35rem; font-weight: 650; }
-@keyframes lp-scroll { to { transform: translateX(-50%); } }
-
 /* ---------- Sections ---------- */
 .lp-section { width: 100%; max-width: 1180px; margin: 0 auto; padding: 2.5rem clamp(1rem, 4vw, 2.5rem); }
 .lp-title { font-size: clamp(1.8rem, 5vw, 2.6rem); letter-spacing: -.025em; font-weight: 560; font-variation-settings: "SOFT" 100, "WONK" 1; margin-bottom: 1.5rem; }
@@ -123,6 +113,6 @@
   .lp-hero { grid-template-columns: 1.05fr 1fr; padding-top: 3.5rem; padding-bottom: 4.5rem; }
 }
 @media (prefers-reduced-motion: reduce) {
-  .lp-marquee-track, .lp-phone-back, .lp-phone-front { animation: none; }
+  .lp-phone-back, .lp-phone-front { animation: none; }
   .lp-underline path { animation: none; stroke-dashoffset: 0; }
 }

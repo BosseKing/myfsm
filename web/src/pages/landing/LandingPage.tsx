@@ -101,20 +101,6 @@ export function LandingPage() {
         </div>
       </section>
 
-      {programs.length > 0 && (
-        <div className="lp-marquee" aria-label="Filières disponibles">
-          <div className="lp-marquee-track">
-            {[0, 1].map((copy) => (
-              <ul key={copy} aria-hidden={copy === 1}>
-                {programs.map((p) => (
-                  <li key={p.program}><b>{p.program}</b> {p.name !== p.program ? p.name : ""}</li>
-                ))}
-              </ul>
-            ))}
-          </div>
-        </div>
-      )}
-
       <section className="lp-section">
         <h2 className="lp-title">Ce que tu y trouves</h2>
         <ul className="lp-features">

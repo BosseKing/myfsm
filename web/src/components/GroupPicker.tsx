@@ -168,7 +168,7 @@ export function GroupPicker({ value, onChange, initialGroupId }: Props) {
 
       {resolved && (
         <div className="selected-group" aria-live="polite">
-          ✓ {resolved.fullName}
+          {resolved.fullName}
           {resolved.displayName && resolved.displayName !== resolved.fullName && (
             <span className="muted small">— {resolved.displayName}</span>
           )}

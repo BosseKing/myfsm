@@ -4,36 +4,38 @@ import { Link } from "react-router";
 import { Spinner } from "../components/ui";
 import { formatDayMonth, kindLabels, type MyTimetable, type Session } from "./timetable";
 
-/** Une séance : horaire, matière, type, salle, enseignant(s), sous-groupe, cours commun. */
-export function SessionCard({ session, state, children }: {
+/**
+ * Une séance dans une liste chronologique : heure alignée à gauche, matière en gras,
+ * salle · type · enseignant en gris dessous. Aucune couleur par matière ni par type.
+ */
+export function SessionRow({ session, state, note }: {
   session: Session;
-  state?: "past" | "current" | "next";
-  children?: ReactNode;
+  state?: "past" | "current";
+  /** Ligne d'état (ex : « En cours · fin dans 25 min »). */
+  note?: string;
 }) {
-  const kind = session.kind ?? "other";
+  const details = [
+    session.rooms.length > 0 ? session.rooms.join(", ") : "Salle non indiquée",
+    session.kind ? kindLabels[session.kind] ?? session.kind : null,
+    session.teachers.join(", ") || null,
+  ].filter(Boolean);
+  const extra = [
+    session.subgroup,
+    session.weeks !== "All" ? `Semaine ${session.weeks} seulement` : null,
+    session.sharedWithClasses > 1 ? `Commun à ${session.sharedWithClasses} classes` : null,
+  ].filter(Boolean);
+
   return (
-    <article className={`session session-${kind.toLowerCase()} ${state ? `session-${state}` : ""}`}>
+    <article className={`session${state ? ` is-${state}` : ""}`} aria-current={state === "current" ? "time" : undefined}>
       <div className="session-time">
-        <b>{session.start}</b>
-        <span>{session.end}</span>
+        <time>{session.start}</time>
+        <time>{session.end}</time>
       </div>
       <div className="session-body">
-        <div className="session-title">
-          <h3>{session.subject}</h3>
-          {session.kind && <span className={`kind kind-${kind.toLowerCase()}`}>{kindLabels[session.kind] ?? session.kind}</span>}
-        </div>
-        <p className="session-meta">
-          {session.rooms.length > 0 ? <span>📍 {session.rooms.join(", ")}</span> : <span className="muted">Salle non indiquée</span>}
-          {session.teachers.length > 0 && <span>{session.teachers.join(", ")}</span>}
-        </p>
-        {(session.subgroup || session.sharedWithClasses > 1 || session.weeks !== "All") && (
-          <p className="session-tags">
-            {session.subgroup && <span className="tag tag-accent">{session.subgroup}</span>}
-            {session.weeks !== "All" && <span className="tag">Semaine {session.weeks} seulement</span>}
-            {session.sharedWithClasses > 1 && <span className="tag">Commun à {session.sharedWithClasses} classes</span>}
-          </p>
-        )}
-        {children}
+        {note && <p className="session-note">{note}</p>}
+        <h3 className="session-subject">{session.subject}</h3>
+        <p className="session-meta">{details.join(" · ")}</p>
+        {extra.length > 0 && <p className="session-meta">{extra.join(" · ")}</p>}
       </div>
     </article>
   );
@@ -44,33 +46,40 @@ export function TimetableStatusMessage({ data, onGoToWeek }: { data: MyTimetable
   switch (data.status) {
     case "not_applicable":
       return (
-        <Empty icon="🧑‍🏫" title="L'emploi du temps enseignant arrivera bientôt">
+        <Empty title="L'emploi du temps enseignant arrivera bientôt">
           Pour l'instant, l'emploi du temps est disponible pour les classes d'étudiants.
         </Empty>
       );
     case "no_group":
       return (
-        <Empty icon="🎓" title="Choisis ta classe">
+        <Empty title="Choisis ta classe">
           Ton emploi du temps s'affichera dès que ta classe sera enregistrée.
           <Link className="btn" to="/classe">Choisir ma classe</Link>
         </Empty>
       );
     case "not_synced":
-      return data.syncInProgress ? (
-        <Empty icon="⏳" title="Récupération de l'emploi du temps…">
-          Ton emploi du temps est en train d'être récupéré sur EduPage. Ça ne prend que quelques secondes,
-          la page se met à jour toute seule.
-          <Spinner />
+      if (data.syncInProgress) {
+        return (
+          <Empty title="Récupération de l'emploi du temps">
+            Ton emploi du temps est en train d'être récupéré sur EduPage. La page se met à jour toute seule.
+            <Spinner />
+          </Empty>
+        );
+      }
+      return data.autoFetchStopped ? (
+        <Empty title="Emploi du temps indisponible">
+          EduPage ne répond pas depuis plus de 24 heures. L'emploi du temps sera récupéré lors de la prochaine
+          synchronisation de la faculté.
         </Empty>
       ) : (
-        <Empty icon="📡" title="EduPage ne répond pas pour le moment">
-          Un nouvel essai est fait automatiquement : la page se mettra à jour dès que l'emploi du temps sera récupéré.
+        <Empty title="EduPage ne répond pas pour le moment">
+          Un nouvel essai est fait automatiquement. La page se mettra à jour dès que l'emploi du temps sera récupéré.
           <Spinner />
         </Empty>
       );
     case "no_sessions":
       return (
-        <Empty icon="🔍" title="Aucun cours trouvé">
+        <Empty title="Aucun cours trouvé">
           Aucun cours pour {data.group?.fullName ?? "ta classe"} dans l'emploi du temps EduPage actuel
           {data.timetable ? ` (${data.timetable.label})` : ""}.
         </Empty>
@@ -81,11 +90,11 @@ export function TimetableStatusMessage({ data, onGoToWeek }: { data: MyTimetable
       const before = info && monday < info.firstWeek;
       const target = before ? info?.firstWeek : info?.lastWeek;
       return (
-        <Empty icon="🏖️" title="Pas d'emploi du temps EduPage pour cette période">
+        <Empty title="Pas d'emploi du temps EduPage pour cette période">
           Examens ou vacances : aucun cours n'est publié pour cette semaine
           {info?.validFrom && info.validTo ? ` (emploi du temps valable du ${formatDayMonth(info.validFrom)} au ${formatDayMonth(info.validTo)})` : ""}.
           {target && onGoToWeek && (
-            <button type="button" className="btn" onClick={() => onGoToWeek(target)}>
+            <button type="button" className="btn btn-secondary" onClick={() => onGoToWeek(target)}>
               {before ? `Aller à la première semaine (${formatDayMonth(target)})` : `Aller à la dernière semaine (${formatDayMonth(target)})`}
             </button>
           )}
@@ -97,10 +106,9 @@ export function TimetableStatusMessage({ data, onGoToWeek }: { data: MyTimetable
   }
 }
 
-function Empty({ icon, title, children }: { icon: string; title: string; children: ReactNode }) {
+function Empty({ title, children }: { title: string; children: ReactNode }) {
   return (
-    <section className="card tt-empty">
-      <span className="tt-empty-icon" aria-hidden>{icon}</span>
+    <section className="tt-empty">
       <h2>{title}</h2>
       <div className="tt-empty-body">{children}</div>
     </section>

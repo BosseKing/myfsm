@@ -4,7 +4,7 @@ import { isStudent } from "../auth/session";
 import { useMe } from "../auth/useMe";
 import { Alert, ErrorAlert, Loading } from "../components/ui";
 import { UNIVERSITY_DOMAIN } from "../format";
-import { SessionCard, TimetableStatusMessage } from "./components";
+import { SessionRow, TimetableStatusMessage } from "./components";
 import {
   addDays, formatDelay, formatLongDay, formatWeekday, nowInTunis, toMinutes, useMyTimetable, type MyTimetable, type Session,
 } from "./timetable";
@@ -21,7 +21,7 @@ function useNow() {
 
 type Upcoming = { date: string; session: Session };
 
-/** Prochaine séance après aujourd'hui dans une semaine donnée. */
+/** Première séance après aujourd'hui dans une semaine donnée. */
 function firstAfter(data: MyTimetable | undefined, today: string): Upcoming | null {
   for (const day of data?.days ?? []) {
     if (day.date > today && day.sessions[0]) return { date: day.date, session: day.sessions[0] };
@@ -49,86 +49,60 @@ export function TodayPage() {
   const needNextWeek = data?.status === "available" && !current && !next && !laterThisWeek;
   const nextWeek = useMyTimetable(data?.week ? addDays(data.week.monday, 7) : null, needNextWeek);
   const upcoming = !current && !next ? laterThisWeek ?? firstAfter(nextWeek.data, today) : null;
+  const available = data?.status === "available";
+
+  const subtitle = [formatLongDay(today), available && data?.week ? `Semaine ${data.week.parity}` : null, data?.group?.fullName]
+    .filter(Boolean).join(" · ");
+
+  const noteFor = (s: Session) => {
+    if (s === current) return `En cours · fin dans ${formatDelay(toMinutes(s.end) - now.minutes)}`;
+    if (s === next && !current) return `Prochain cours · dans ${formatDelay(toMinutes(s.start) - now.minutes)}`;
+    return undefined;
+  };
 
   return (
-    <main className="page today">
-      <header className="today-head">
-        <div>
-          <p className="today-date">{formatLongDay(today)}</p>
-          <h1>Bonjour {user.firstName}</h1>
-        </div>
-        {data?.week && data.status === "available" && <span className="week-badge">Semaine {data.week.parity}</span>}
+    <main className="page">
+      <header className="page-header">
+        <p className="muted small">{subtitle}</p>
+        <h1>Aujourd'hui</h1>
       </header>
 
       <div className="stack">
         {notice && <Alert kind="success">{notice}</Alert>}
         {isStudent(user) && !user.isVerified && (
-          <Alert kind="warning">
-            <strong>Accès limité.</strong> Confirme ton adresse @{UNIVERSITY_DOMAIN} pour profiter de tout myFsm.{" "}
+          <Alert kind="info">
+            Accès limité tant que ton adresse @{UNIVERSITY_DOMAIN} n'est pas confirmée.{" "}
             <Link to="/verification">Vérifier mon compte</Link>
           </Alert>
         )}
 
-        {week.isPending ? <Loading label="Chargement de ton emploi du temps…" /> : week.isError ? <ErrorAlert error={week.error} /> : data && data.status !== "available" ? (
+        {week.isPending ? <Loading label="Chargement…" /> : week.isError ? <ErrorAlert error={week.error} /> : data && !available ? (
           <TimetableStatusMessage data={data} />
+        ) : sessions.length === 0 ? (
+          <section className="tt-empty tt-empty-left">
+            <h2>{day && !day.inPeriod ? "Pas de cours publié aujourd'hui" : "Pas de cours aujourd'hui"}</h2>
+            <div className="tt-empty-body">
+              {upcoming ? (
+                <p>Prochain cours : {formatWeekday(upcoming.date)} {Number(upcoming.date.slice(8))} à <span className="tabular">{upcoming.session.start}</span>, {upcoming.session.subject}.</p>
+              ) : nextWeek.isFetching ? <p>Recherche du prochain cours…</p> : <p>Aucun autre cours cette semaine.</p>}
+            </div>
+          </section>
         ) : (
-          <>
-            {data?.group && <p className="muted small today-class">Classe {data.group.fullName}</p>}
-
-            {current && (
-              <Highlight label="En cours" detail={`fin dans ${formatDelay(toMinutes(current.end) - now.minutes)}`} session={current}
-                progress={(now.minutes - toMinutes(current.start)) / (toMinutes(current.end) - toMinutes(current.start))} />
+          <div className="session-list">
+            {sessions.map((s) => (
+              <SessionRow key={s.id} session={s} note={noteFor(s)}
+                state={s === current ? "current" : toMinutes(s.end) <= now.minutes ? "past" : undefined} />
+            ))}
+            {!current && !next && upcoming && (
+              <p className="muted small session-list-footer">
+                Fini pour aujourd'hui. Prochain cours : {formatWeekday(upcoming.date)} à {upcoming.session.start}, {upcoming.session.subject}.
+              </p>
             )}
-            {!current && next && (
-              <Highlight label="Prochain cours" detail={`dans ${formatDelay(toMinutes(next.start) - now.minutes)}`} session={next} />
-            )}
-
-            {sessions.length === 0 ? (
-              <section className="card tt-rest">
-                <h2>{day && !day.inPeriod ? "Pas de cours publié aujourd'hui" : "Pas de cours aujourd'hui"}</h2>
-                {upcoming ? (
-                  <p>Prochain cours : <strong>{formatWeekday(upcoming.date)} {upcoming.date.slice(8)} à {upcoming.session.start}</strong>, {upcoming.session.subject}.</p>
-                ) : nextWeek.isFetching ? <p className="muted">Recherche du prochain cours…</p> : <p className="muted">Aucun autre cours cette semaine.</p>}
-              </section>
-            ) : (
-              <section>
-                <h2 className="today-section-title">Aujourd'hui</h2>
-                <div className="session-list">
-                  {sessions.map((s) => (
-                    <SessionCard key={s.id} session={s}
-                      state={s === current ? "current" : s === next && !current ? "next" : toMinutes(s.end) <= now.minutes ? "past" : undefined} />
-                  ))}
-                </div>
-                {!current && !next && upcoming && (
-                  <p className="muted small">Fini pour aujourd'hui. Prochain cours : {formatWeekday(upcoming.date)} à {upcoming.session.start}, {upcoming.session.subject}.</p>
-                )}
-              </section>
-            )}
-
-            <Link className="btn btn-secondary btn-block" to="/emploi-du-temps">Voir la semaine →</Link>
-          </>
+          </div>
         )}
+
+        {available && <Link className="btn btn-secondary btn-block" to="/emploi-du-temps">Voir la semaine</Link>}
       </div>
     </main>
-  );
-}
-
-function Highlight({ label, detail, session, progress }: { label: string; detail: string; session: Session; progress?: number }) {
-  return (
-    <section className={`highlight ${progress !== undefined ? "highlight-now" : ""}`} aria-live="polite">
-      <p className="highlight-label"><span className="pulse" aria-hidden /> {label} · {detail}</p>
-      <h2>{session.subject}{session.kind && <span className="highlight-kind">{session.kind}</span>}</h2>
-      <p className="highlight-meta">
-        {session.start} – {session.end}
-        {session.rooms.length > 0 && <> · {session.rooms.join(", ")}</>}
-        {session.subgroup && <> · {session.subgroup}</>}
-      </p>
-      {session.teachers.length > 0 && <p className="highlight-meta">{session.teachers.join(", ")}</p>}
-      {progress !== undefined && (
-        <div className="progress" role="progressbar" aria-valuenow={Math.round(progress * 100)} aria-valuemin={0} aria-valuemax={100}>
-          <span style={{ width: `${Math.min(100, Math.max(0, progress * 100))}%` }} />
-        </div>
-      )}
-    </section>
   );
 }

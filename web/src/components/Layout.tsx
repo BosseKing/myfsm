@@ -16,17 +16,17 @@ export function AppLayout() {
     <div className={incomplete ? "" : "has-bottom-nav"}>
       <header className="app-header">
         <Link to="/" className="brand">
-          <img src="/icon.svg" alt="" /> myFsm
+          myFsm
         </Link>
         {!incomplete && (
           <nav className="main-nav" aria-label="Navigation principale">
-            <NavItem to="/" icon="☀️" end>Aujourd'hui</NavItem>
-            <NavItem to="/emploi-du-temps" icon="🗓️">Semaine</NavItem>
-            <NavItem to="/profil" icon="👤">Profil</NavItem>
-            {isDelegate && <NavItem to="/delegue" icon="🧑‍🏫">Ma classe</NavItem>}
-            {isAdmin && <NavItem to="/admin/comptes" icon="👥">Comptes</NavItem>}
-            {isAdmin && <NavItem to="/admin/invitations" icon="✉️">Invitations</NavItem>}
-            {isAdmin && <NavItem to="/admin/synchro" icon="🔄">Synchro</NavItem>}
+            <NavItem to="/" end>Aujourd'hui</NavItem>
+            <NavItem to="/emploi-du-temps">Semaine</NavItem>
+            <NavItem to="/profil">Profil</NavItem>
+            {isDelegate && <NavItem to="/delegue">Ma classe</NavItem>}
+            {isAdmin && <NavItem to="/admin/comptes">Comptes</NavItem>}
+            {isAdmin && <NavItem to="/admin/invitations">Invitations</NavItem>}
+            {isAdmin && <NavItem to="/admin/synchro">Synchro</NavItem>}
           </nav>
         )}
         <span className="header-spacer" />
@@ -40,13 +40,8 @@ export function AppLayout() {
   );
 }
 
-function NavItem({ to, icon, end, children }: { to: string; icon: string; end?: boolean; children: ReactNode }) {
-  return (
-    <NavLink to={to} end={end}>
-      <span className="nav-icon" aria-hidden>{icon}</span>
-      {children}
-    </NavLink>
-  );
+function NavItem({ to, end, children }: { to: string; end?: boolean; children: ReactNode }) {
+  return <NavLink to={to} end={end}>{children}</NavLink>;
 }
 
 /** Mise en page des pages publiques (connexion, inscription…). */
@@ -55,7 +50,6 @@ export function AuthLayout({ children, subtitle }: { children: ReactNode; subtit
     <main className="auth-shell">
       <div className="auth-brand">
         <Link to="/accueil" aria-label="Accueil myFsm">
-          <img src="/icon.svg" alt="" />
           <strong>myFsm</strong>
         </Link>
         <span>{subtitle ?? "Faculté des Sciences de Monastir"}</span>

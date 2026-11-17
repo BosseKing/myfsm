@@ -1,12 +1,15 @@
 # Tests manuels — FSM Hub
 
-Tout se teste dans l'application web : **http://localhost:3000** (les e-mails arrivent dans Mailpit :
-http://localhost:8025). Ce guide liste, pour chaque fonctionnalité, quoi faire et ce qui doit se passer.
+Tout se teste dans l'application web : **http://localhost:3000**. Ce guide liste, pour chaque fonctionnalité,
+quoi faire et ce qui doit se passer.
+
+**E-mails :** avec les lignes `SMTP_*` Gmail du `.env`, les codes et invitations arrivent dans la **vraie
+boîte** du destinataire (pensez aux spams). Sans elles, rien ne sort : tout arrive dans Mailpit
+(http://localhost:8025). Ci-dessous, « boîte mail » désigne l'une ou l'autre.
 
 > **Règle :** chaque nouvelle étape du projet ajoute ici ses scénarios (et ses pages dans `web/`) avant la fusion.
 
-Dernière mise à jour : frontend React (inscription, connexion, vérification, mot de passe oublié, profil et
-classe, espace délégué, espace admin).
+Dernière mise à jour : page d'accueil, noms complets des filières, envoi réel des e-mails par Gmail.
 
 ---
 
@@ -18,7 +21,9 @@ docker compose up -d --build
 
 Puis ouvrir http://localhost:3000.
 
-Optionnel, pour repartir d'une base propre avec des comptes prêts à l'emploi :
+Optionnel, pour repartir d'une base propre avec des comptes prêts à l'emploi (le seed lit les e-mails dans
+Mailpit : commenter d'abord les lignes `SMTP_*` du `.env` et relancer `docker compose up -d`, puis les
+remettre après) :
 
 ```powershell
 powershell -ExecutionPolicy Bypass -File scripts/reset-local.ps1          # base, Redis et Mailpit vidés
@@ -39,6 +44,15 @@ Sans le seed, la base ne contient que l'admin initial et les classes déjà sync
 
 ---
 
+## 0. Page d'accueil
+
+1. Ouvrir http://localhost:3000 sans être connecté → ✅ redirection vers **/accueil** : présentation,
+   fonctionnalités illustrées, « Comment ça marche », boutons **Créer mon compte** / **Connexion**.
+2. Tester en mode sombre (thème du système) et en vue mobile → ✅ illustrations lisibles, aucun défilement
+   horizontal.
+3. Sur les pages Connexion / Inscription, cliquer sur le logo → ✅ retour à l'accueil.
+4. Une fois connecté, ouvrir /accueil → ✅ bouton **Mon espace** à la place de Connexion / Inscription.
+
 ## 1. Admin initial (base remise à zéro, sans seed)
 
 1. Se connecter avec `admin@fsmhub.local` et le mot de passe `BOOTSTRAP_ADMIN_PASSWORD`.
@@ -49,7 +63,10 @@ Sans le seed, la base ne contient que l'admin initial et les classes déjà sync
 
 1. Se déconnecter → **Créer un compte étudiant**.
 2. Saisir une adresse `…@fsm.u-monastir.tn` comme e-mail → ✅ avertissement, bouton désactivé.
-3. Choisir la classe en cascade : **Filière → Niveau → TD / section → TP** (les niveaux sans choix sont
+3. Ouvrir la liste **Filière** → ✅ noms complets (ex : « Licence Électronique, Électrotechnique et
+   Automatique (LEEA) »), regroupés en Cycle préparatoire / Licences / Mastères professionnels / Mastères de
+   recherche.
+   Choisir la classe en cascade : **Filière → Niveau → TD / section → TP** (les niveaux sans choix sont
    sélectionnés d'office ; MPSD propose les parcours *info* / *maths*) → ✅ la classe choisie s'affiche en bleu.
 4. Mots de passe différents → ✅ message sous le champ, bouton désactivé.
 5. Valider → ✅ connecté directement, profil avec le bandeau **Compte non vérifié**.
@@ -58,7 +75,7 @@ Sans le seed, la base ne contient que l'admin initial et les classes déjà sync
 ## 3. Vérification de l'adresse universitaire
 
 1. Profil → **Vérifier mon compte** → saisir `prenom.nom` (le domaine est ajouté) → **Envoyer le code**.
-2. ✅ Mailpit : e-mail « votre code de vérification » ; la page affiche l'heure d'expiration (15 min).
+2. ✅ Boîte mail universitaire : e-mail « votre code de vérification » (expéditeur FSM Hub) ; la page affiche l'heure d'expiration (15 min).
 3. ✅ Le bouton **Renvoyer** affiche un compte à rebours de 60 s.
 4. Saisir un mauvais code → ✅ « Code incorrect », essais restants : 4.
 5. Saisir le bon code → ✅ retour au profil, « Compte vérifié », badge **Vérifié (adresse universitaire)**.
@@ -75,7 +92,7 @@ Sans le seed, la base ne contient que l'admin initial et les classes déjà sync
 
 ## 5. Mot de passe oublié
 
-1. Connexion → **Mot de passe oublié ?** → e-mail personnel → ✅ écran de saisie du code ; Mailpit : code (1 h).
+1. Connexion → **Mot de passe oublié ?** → e-mail personnel → ✅ écran de saisie du code ; boîte mail : code (1 h).
 2. Avec une adresse inconnue → ✅ même écran, mais aucun e-mail (on ne révèle pas l'existence du compte).
 3. Mauvais code → ✅ « Code invalide ou expiré. » ; bon code + nouveau mot de passe → ✅ connexion, message de succès.
 4. Recommencer avec l'**adresse universitaire vérifiée** (attendre 60 s entre deux demandes) → ✅ le code arrive
@@ -108,7 +125,7 @@ Sans le seed, la base ne contient que l'admin initial et les classes déjà sync
 
 **Invitations**
 1. Inviter un enseignant (e-mail personnel) → ✅ « Invitation envoyée », il apparaît dans « En attente d'activation ».
-2. Mailpit : ouvrir le lien **Activer mon compte** → ✅ page « Choisir mon mot de passe » → activer → connexion
+2. Boîte mail de l'invité : ouvrir le lien **Activer mon compte** → ✅ page « Choisir mon mot de passe » → activer → connexion
    possible, rôle Enseignant.
 3. **Renvoyer** une invitation → ✅ nouveau lien ; l'ancien affiche « Lien d'invitation invalide ou expiré. »
 
@@ -144,5 +161,5 @@ rattachement des étudiants quand une classe change d'identifiant EduPage, migra
 ## Checklist avant fusion
 
 - [ ] `docker compose up -d --build` sans erreur, http://localhost:3000 s'ouvre
-- [ ] Sections 1 à 9 : comportements ✅ constatés
+- [ ] Sections 0 à 9 : comportements ✅ constatés
 - [ ] `dotnet test` vert ; `npm run build` (dans `web/`) sans erreur

@@ -38,6 +38,14 @@ $envFile = Read-DotEnv
 $adminEmail = Get-Setting $envFile 'BOOTSTRAP_ADMIN_EMAIL' 'admin@fsmhub.local'
 $bootstrapPassword = Get-Setting $envFile 'BOOTSTRAP_ADMIN_PASSWORD' 'Admin-dev-123'
 
+# Le seed lit les codes et liens d'invitation dans Mailpit : avec un vrai SMTP (Gmail), les e-mails
+# partiraient vers les adresses fictives des comptes de test et le seed ne pourrait pas les lire.
+$smtpHost = Get-Setting $envFile 'SMTP_HOST' 'mailpit'
+if ($smtpHost -ne 'mailpit') {
+    throw "SMTP_HOST=$smtpHost dans .env : le seed a besoin de Mailpit. Commentez les lignes SMTP_* de .env, " +
+        "relancez « docker compose up -d », lancez le seed, puis remettez-les."
+}
+
 Wait-ApiHealthy $ApiUrl
 
 # ---------- 1. Admin initial : connexion + changement de mot de passe obligatoire ----------

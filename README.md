@@ -64,7 +64,7 @@ docker compose up -d --build
 |---|---|
 | **Application web (PWA)** | **http://localhost:3000** |
 | API / Swagger | http://localhost:8080/swagger |
-| Mailpit (e-mails reçus) | http://localhost:8025 |
+| Mailpit (e-mails reçus, si aucun SMTP réel dans `.env`) | http://localhost:8025 |
 | Console S3 (RustFS) | http://localhost:9001 (identifiants `S3_ACCESS_KEY` / `S3_SECRET_KEY`) |
 | Santé | http://localhost:8080/health |
 
@@ -182,7 +182,7 @@ obligatoires sont validées au démarrage (l'API refuse de démarrer si elles ma
 | `Frontend__BaseUrl` | oui | utilisé dans les liens d'invitation |
 | `Smtp__Host`, `Smtp__Port` | oui | serveur SMTP |
 | `Smtp__Security` | non | `None`, `StartTls` (défaut), `SslOnConnect`… |
-| `Smtp__Username`, `Smtp__Password` | selon SMTP | |
+| `Smtp__Username`, `Smtp__Password` | selon SMTP | Gmail : mot de passe d'application. En Docker : `SMTP_*` dans `.env` (voir `.env.example`) |
 | `Smtp__FromAddress`, `Smtp__FromName` | oui / non | expéditeur |
 | `Storage__ServiceUrl` | quand utilisé | ex : `https://<compte>.r2.cloudflarestorage.com` |
 | `Storage__AccessKey`, `Storage__SecretKey`, `Storage__Bucket` | quand utilisé | |

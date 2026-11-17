@@ -108,10 +108,14 @@ services:
       Auth__RefreshCookie__Secure: ${REFRESH_COOKIE_SECURE:-false}
       Cors__AllowedOrigins__0: ${FRONTEND_URL:-http://localhost:3000}
       Frontend__BaseUrl: ${FRONTEND_URL:-http://localhost:3000}
-      Smtp__Host: mailpit
-      Smtp__Port: "1025"
-      Smtp__Security: None
+      # Par défaut Mailpit (rien ne sort) ; un vrai SMTP (Gmail…) se configure dans .env.
+      Smtp__Host: ${SMTP_HOST:-mailpit}
+      Smtp__Port: ${SMTP_PORT:-1025}
+      Smtp__Security: ${SMTP_SECURITY:-None}
+      Smtp__Username: ${SMTP_USERNAME:-}
+      Smtp__Password: ${SMTP_PASSWORD:-}
       Smtp__FromAddress: ${SMTP_FROM:-no-reply@fsmhub.local}
+      Smtp__FromName: ${SMTP_FROM_NAME:-FSM Hub}
       Storage__ServiceUrl: http://s3:9000
       Storage__AccessKey: ${S3_ACCESS_KEY:-fsmhub}
       Storage__SecretKey: ${S3_SECRET_KEY:-fsmhub-dev-secret}

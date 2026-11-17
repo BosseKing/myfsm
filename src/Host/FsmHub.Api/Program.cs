@@ -26,7 +26,13 @@ builder.Services.AddAuthentication()
     .AddScheme<AuthenticationSchemeOptions, ApiKeyAuthenticationHandler>(ApiKeyAuthenticationHandler.SchemeName, null);
 
 // ---------- HTTP ----------
-builder.Services.ConfigureHttpJsonOptions(o => o.SerializerOptions.Converters.Add(new JsonStringEnumConverter()));
+builder.Services.ConfigureHttpJsonOptions(o =>
+{
+    o.SerializerOptions.Converters.Add(new JsonStringEnumConverter());
+    // Nombres JSON stricts : refuse "12" pour 12, et l'OpenAPI décrit les entiers comme "integer"
+    // (et non "integer | string"), ce qui donne des types propres au client TypeScript généré.
+    o.SerializerOptions.NumberHandling = JsonNumberHandling.Strict;
+});
 builder.Services.AddProblemDetails();
 builder.Services.AddFsmHubOpenApi();
 
@@ -95,6 +101,7 @@ if (config.GetValue("Database:MigrateOnStartup", false))
     await using var scope = app.Services.CreateAsyncScope();
     await scope.ServiceProvider.MigrateGroupsDatabaseAsync();   // en premier : users.group_id → groups.student_groups
     await scope.ServiceProvider.MigrateIdentityDatabaseAsync();
+    await scope.ServiceProvider.MigrateTimetableDatabaseAsync();
 }
 
 await using (var scope = app.Services.CreateAsyncScope())
@@ -116,9 +123,9 @@ if (config.GetValue("OpenApi:Enabled", app.Environment.IsDevelopment()))
     app.MapOpenApi().AllowAnonymous();
     app.UseSwaggerUI(o =>
     {
-        o.SwaggerEndpoint("/openapi/v1.json", "FSM Hub API v1");
+        o.SwaggerEndpoint("/openapi/v1.json", "myFsm API v1");
         o.RoutePrefix = "swagger";
-        o.DocumentTitle = "FSM Hub API";
+        o.DocumentTitle = "myFsm API";
     });
 }
 

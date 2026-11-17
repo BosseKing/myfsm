@@ -4,6 +4,8 @@ using FsmHub.IntegrationTests.Infrastructure;
 using FsmHub.Modules.Groups.Application;
 using FsmHub.Modules.Groups.Contracts;
 using Microsoft.AspNetCore.Mvc;
+using Microsoft.EntityFrameworkCore;
+using Microsoft.Extensions.DependencyInjection;
 
 namespace FsmHub.IntegrationTests;
 
@@ -11,6 +13,9 @@ namespace FsmHub.IntegrationTests;
 [Collection(EduPageCollection.Name)]
 public sealed class EduPageSyncTests(EduPageApiFactory factory) : IAsyncLifetime
 {
+    /// <summary>199 classes EduPage, dont RECHERCHE exclue de l'arbre.</summary>
+    private const int VisibleInTree = 198;
+
     private readonly ApiDriver _api = new(factory);
     private string _adminToken = string.Empty;
 
@@ -48,8 +53,10 @@ public sealed class EduPageSyncTests(EduPageApiFactory factory) : IAsyncLifetime
     {
         var tree = await GetTreeAsync();
 
-        Assert.Equal(199, CountActive(tree));
-        Assert.Equal(["MPSD1-pinfo", "MPSD1-pmaths", "RECHERCHE"], tree.Unclassified.Select(u => u.FullName).Order().ToArray());
+        Assert.Equal(VisibleInTree, CountActive(tree));
+        Assert.Empty(tree.Unclassified); // RECHERCHE est exclue (Groups:ExcludedNames)
+        var mpsd1 = tree.Programs.Single(p => p.Program == "MPSD").Levels.Single(l => l.Level == 1);
+        Assert.Equal(["info", "maths"], mpsd1.Tds.Select(t => t.Section));
 
         var leea1 = tree.Programs.Single(p => p.Program == "LEEA").Levels.Single(l => l.Level == 1);
         Assert.Equal(Enumerable.Range(1, 9).Cast<int?>(), leea1.Tds.Select(t => t.Td));
@@ -89,7 +96,7 @@ public sealed class EduPageSyncTests(EduPageApiFactory factory) : IAsyncLifetime
         var problem = await response.Content.ReadFromJsonAsync<ProblemDetails>(Json.Options);
         Assert.Equal("sync_guard_triggered", problem!.Extensions["code"]!.ToString());
 
-        Assert.Equal(199, CountActive(await GetTreeAsync())); // aucune désactivation
+        Assert.Equal(VisibleInTree, CountActive(await GetTreeAsync())); // aucune désactivation
 
         var status = await GetStatusAsync();
         Assert.False(status.LastRun!.Succeeded);
@@ -124,7 +131,7 @@ public sealed class EduPageSyncTests(EduPageApiFactory factory) : IAsyncLifetime
         var response = await SyncFromEduPageAsync();
 
         Assert.Equal(HttpStatusCode.BadGateway, response.StatusCode);
-        Assert.Equal(199, CountActive(await GetTreeAsync()));
+        Assert.Equal(VisibleInTree, CountActive(await GetTreeAsync()));
         var status = await GetStatusAsync();
         Assert.False(status.LastRun!.Succeeded);
         Assert.False(status.LastRun.GuardTriggered);
@@ -139,7 +146,7 @@ public sealed class EduPageSyncTests(EduPageApiFactory factory) : IAsyncLifetime
             new GroupSyncRequest([new GroupSyncItem("x", "LEEA1TD1TP1")]), _adminToken);
 
         Assert.Equal(HttpStatusCode.Conflict, response.StatusCode);
-        Assert.Equal(199, CountActive(await GetTreeAsync()));
+        Assert.Equal(VisibleInTree, CountActive(await GetTreeAsync()));
     }
 
     [Fact]
@@ -151,5 +158,25 @@ public sealed class EduPageSyncTests(EduPageApiFactory factory) : IAsyncLifetime
         Assert.Equal(HttpStatusCode.OK, runs.StatusCode);
         var list = (await runs.Content.ReadFromJsonAsync<List<GroupImportResult>>(Json.Options))!;
         Assert.InRange(list.Count, 1, 5);
+    }
+
+    [Fact]
+    public async Task Excluded_class_is_kept_in_database_but_cannot_be_chosen()
+    {
+        Guid rechercheId;
+        await using (var scope = factory.Services.CreateAsyncScope())
+        {
+            var db = scope.ServiceProvider.GetRequiredService<FsmHub.Modules.Groups.Infrastructure.GroupsDbContext>();
+            var recherche = await db.Groups.SingleAsync(g => g.FullName == "RECHERCHE" && g.IsActive);
+            rechercheId = recherche.Id;
+        }
+
+        var response = await _api.SendAsync(HttpMethod.Post, "/api/auth/register",
+            new FsmHub.Modules.Identity.Application.RegisterRequest(
+                "Sami", "Trabelsi", ApiDriver.UniqueEmail(), "MotDePasse-123", "MotDePasse-123", rechercheId));
+
+        Assert.Equal(HttpStatusCode.BadRequest, response.StatusCode);
+        var problem = await response.Content.ReadFromJsonAsync<ProblemDetails>(Json.Options);
+        Assert.Equal("invalid_group", problem!.Extensions["code"]!.ToString());
     }
 }

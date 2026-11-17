@@ -1,0 +1,165 @@
+# Tests manuels — myFsm
+
+Tout se teste dans l'application web : **http://localhost:3000**. Ce guide liste, pour chaque fonctionnalité,
+quoi faire et ce qui doit se passer.
+
+**E-mails :** avec les lignes `SMTP_*` Gmail du `.env`, les codes et invitations arrivent dans la **vraie
+boîte** du destinataire (pensez aux spams). Sans elles, rien ne sort : tout arrive dans Mailpit
+(http://localhost:8025). Ci-dessous, « boîte mail » désigne l'une ou l'autre.
+
+> **Règle :** chaque nouvelle étape du projet ajoute ici ses scénarios (et ses pages dans `web/`) avant la fusion.
+
+Dernière mise à jour : fond blanc et bleu universitaire, accueil en captures, page d'accueil, noms complets des filières, envoi réel des e-mails par Gmail.
+
+---
+
+## Démarrer
+
+```powershell
+docker compose up -d --build
+```
+
+Puis ouvrir http://localhost:3000.
+
+Optionnel, pour repartir d'une base propre avec des comptes prêts à l'emploi (le seed lit les e-mails dans
+Mailpit : commenter d'abord les lignes `SMTP_*` du `.env` et relancer `docker compose up -d`, puis les
+remettre après) :
+
+```powershell
+powershell -ExecutionPolicy Bypass -File scripts/reset-local.ps1          # base, Redis et Mailpit vidés
+powershell -ExecutionPolicy Bypass -File scripts/seed-test-accounts.ps1   # 5 classes + comptes de test
+```
+
+| Compte | E-mail | Mot de passe |
+|---|---|---|
+| Admin | `admin@fsmhub.local` | après le seed : `Admin-test-123` (sans seed : `BOOTSTRAP_ADMIN_PASSWORD` du `.env`) |
+| Enseignant | `enseignant@example.com` | `Test-1234` |
+| Délégué (LEEA1ATD1TP1) | `delegue@example.com` | `Test-1234` |
+| Étudiant vérifié (LEEA1ATD1TP1) | `etudiant.verifie@example.com` | `Test-1234` |
+| Étudiant non vérifié (LEEA1ATD1TP1) | `etudiant.nonverifie@example.com` | `Test-1234` |
+| Étudiant d'une autre classe (LEEA1ATD1TP2) | `etudiant.autreclasse@example.com` | `Test-1234` |
+
+Sans le seed, la base ne contient que l'admin initial et les classes déjà synchronisées : commencer par
+**Admin → Synchro → Synchroniser depuis EduPage** si la liste des classes est vide.
+
+---
+
+## 0. Page d'accueil
+
+1. Ouvrir http://localhost:3000 sans être connecté → ✅ redirection vers **/accueil** : titre « La fac, entre
+   nous. », deux captures en téléphone, 6 **cartes** de fonctionnalités, capture de l’administration, nombre réel de classes et de filières, boutons **Créer mon compte** / **Connexion**.
+2. Tester en mode sombre (thème du système) et en vue mobile → ✅ captures et cartes lisibles, aucun défilement
+   horizontal.
+3. Sur les pages Connexion / Inscription, cliquer sur le logo → ✅ retour à l'accueil.
+4. Une fois connecté, ouvrir /accueil → ✅ bouton **Mon espace** à la place de Connexion / Inscription.
+
+## 1. Admin initial (base remise à zéro, sans seed)
+
+1. Se connecter avec `admin@fsmhub.local` et le mot de passe `BOOTSTRAP_ADMIN_PASSWORD`.
+2. ✅ L'application affiche d'office **Changer de mot de passe** (aucune autre page accessible).
+3. Choisir un nouveau mot de passe → ✅ retour au profil, menu Comptes / Invitations / Synchro visible.
+
+## 2. Inscription
+
+1. Se déconnecter → **Créer un compte étudiant**.
+2. Saisir une adresse `…@fsm.u-monastir.tn` comme e-mail → ✅ avertissement, bouton désactivé.
+3. Ouvrir la liste **Filière** → ✅ noms complets (ex : « Licence Électronique, Électrotechnique et
+   Automatique (LEEA) »), regroupés en Cycle préparatoire / Licences / Mastères professionnels / Mastères de
+   recherche.
+   Choisir la classe en cascade : **Filière → Niveau → TD / section → TP** (les niveaux sans choix sont
+   sélectionnés d'office ; MPSD propose les parcours *info* / *maths*) → ✅ la classe choisie s'affiche en bleu.
+4. Mots de passe différents → ✅ message sous le champ, bouton désactivé.
+5. Valider → ✅ connecté directement, profil avec le bandeau **Compte non vérifié**.
+6. Se déconnecter, se réinscrire avec le même e-mail → ✅ « Un compte existe déjà avec cette adresse e-mail. »
+
+## 3. Vérification de l'adresse universitaire
+
+1. Profil → **Vérifier mon compte** → saisir `prenom.nom` (le domaine est ajouté) → **Envoyer le code**.
+2. ✅ Boîte mail universitaire : e-mail « votre code de vérification » (expéditeur myFsm) ; la page affiche l'heure d'expiration (15 min).
+3. ✅ Le bouton **Renvoyer** affiche un compte à rebours de 60 s.
+4. Saisir un mauvais code → ✅ « Code incorrect », essais restants : 4.
+5. Saisir le bon code → ✅ retour au profil, « Compte vérifié », badge **Vérifié (adresse universitaire)**.
+
+## 4. Connexion, session, déconnexion
+
+1. Mauvais mot de passe → ✅ « E-mail ou mot de passe incorrect. » ; 5 échecs en 15 min → message de blocage.
+2. Connexion avec l'adresse universitaire → ✅ refusée (on se connecte avec l'e-mail personnel).
+3. Connexion valide puis **recharger la page (F5)** → ✅ toujours connecté (session recréée par le cookie).
+4. Laisser l'onglet ouvert plus de 15 min puis naviguer → ✅ aucune déconnexion (token renouvelé tout seul).
+5. **Déconnexion** → ✅ page de connexion ; F5 → ✅ toujours déconnecté.
+6. Se connecter dans deux navigateurs, puis Profil → **Déconnecter tous mes appareils** → ✅ l'autre navigateur
+   est renvoyé vers la connexion à sa prochaine action (au plus tard 15 min).
+
+## 5. Mot de passe oublié
+
+1. Connexion → **Mot de passe oublié ?** → e-mail personnel → ✅ écran de saisie du code ; boîte mail : code (1 h).
+2. Avec une adresse inconnue → ✅ même écran, mais aucun e-mail (on ne révèle pas l'existence du compte).
+3. Mauvais code → ✅ « Code invalide ou expiré. » ; bon code + nouveau mot de passe → ✅ connexion, message de succès.
+4. Recommencer avec l'**adresse universitaire vérifiée** (attendre 60 s entre deux demandes) → ✅ le code arrive
+   sur l'adresse universitaire.
+
+## 6. Profil et changement de classe
+
+1. Profil → **Changer de classe** → ✅ la classe actuelle est présélectionnée dans la cascade.
+2. Choisir une autre classe → ✅ « Classe enregistrée », profil à jour (libre pendant 24 h après l'inscription,
+   puis 1 fois / 30 jours : le bouton est alors remplacé par la date du prochain changement possible).
+3. Profil → **Changer de mot de passe** → ✅ les autres appareils sont déconnectés.
+
+## 7. Espace délégué (`delegue@example.com`)
+
+1. ✅ Menu **Ma classe** visible (uniquement pour un délégué vérifié).
+2. Onglet **À valider** → ✅ seuls les étudiants non vérifiés de LEEA1ATD1TP1 (pas « Autreclasse »).
+3. **Valider** un étudiant → ✅ il disparaît de « À valider », badge **Vérifié (délégué)** dans « Tous ».
+4. Un étudiant ouvre http://localhost:3000/delegue → ✅ renvoyé vers son profil.
+5. Le délégué change de classe → ✅ il repasse étudiant (le menu Ma classe disparaît).
+
+## 8. Espace admin
+
+**Comptes**
+1. Recherche (nom, e-mail), filtres rôle / état / vérification / classe, pagination → ✅ liste filtrée.
+2. **Valider** un étudiant non vérifié → ✅ badge Vérifié (administrateur).
+3. **Nommer délégué** / **Retirer délégué** → ✅ badge de rôle mis à jour (effectif à la prochaine connexion
+   de l'étudiant).
+4. **Suspendre** (confirmation) → ✅ badge Suspendu ; l'étudiant ne peut plus se connecter (« Ce compte est
+   suspendu. ») ; **Réactiver** → ✅ il peut se reconnecter. Pas de bouton Suspendre sur son propre compte.
+
+**Invitations**
+1. Inviter un enseignant (e-mail personnel) → ✅ « Invitation envoyée », il apparaît dans « En attente d'activation ».
+2. Boîte mail de l'invité : ouvrir le lien **Activer mon compte** → ✅ page « Choisir mon mot de passe » → activer → connexion
+   possible, rôle Enseignant.
+3. **Renvoyer** une invitation → ✅ nouveau lien ; l'ancien affiche « Lien d'invitation invalide ou expiré. »
+
+**Synchro**
+1. **Synchroniser depuis EduPage** (jusqu'à 1 min) → ✅ détail : classes reçues (≈ 199), créées, réactivées…
+   Si EduPage est lent ou injoignable → ✅ message clair, rien n'est modifié.
+2. ✅ « Dernière synchronisation », « Dernière réussie » et l'**historique** sont à jour.
+3. Inscription → ✅ la cascade montre MPSD avec les parcours info / maths, et pas de classe RECHERCHE.
+4. **Démarrer une nouvelle année** (confirmation) → ✅ nombre d'étudiants concernés. Un étudiant qui se
+   connecte arrive d'office sur **Choisissez votre classe** ; après confirmation, il retrouve l'application.
+
+## 9. Mobile et PWA
+
+1. Ouvrir http://localhost:3000 sur un téléphone du même réseau (http://IP-du-PC:3000) ou en mode
+   responsive du navigateur (F12 → icône téléphone) → ✅ navigation en barre du bas, formulaires lisibles,
+   aucun défilement horizontal.
+2. Chrome / Edge : icône **Installer l'application** dans la barre d'adresse → ✅ myFsm s'ouvre dans sa
+   propre fenêtre, avec son icône.
+
+## 10. Redis en panne (fail-open)
+
+1. `docker compose stop redis` → ✅ connexion et navigation fonctionnent toujours.
+2. `docker compose start redis`.
+
+---
+
+## Couvert uniquement par les tests automatiques
+
+`dotnet test` (Docker requis) : délai de 30 jours entre deux changements de classe, réutilisation d'un refresh
+token volé, expiration de session (30 j glissants, 90 j max), synchro nocturne, nouvelle année automatique,
+rattachement des étudiants quand une classe change d'identifiant EduPage, migrations sur une base existante.
+
+## Checklist avant fusion
+
+- [ ] `docker compose up -d --build` sans erreur, http://localhost:3000 s'ouvre
+- [ ] Sections 0 à 9 : comportements ✅ constatés
+- [ ] `dotnet test` vert ; `npm run build` (dans `web/`) sans erreur

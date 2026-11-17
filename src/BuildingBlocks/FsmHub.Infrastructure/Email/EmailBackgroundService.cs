@@ -20,6 +20,8 @@ internal sealed partial class EmailBackgroundService(
                 try
                 {
                     await sender.SendAsync(message, stoppingToken);
+                    // Seul le domaine du destinataire est journalisé (pas d'adresse complète dans les logs).
+                    LogSent(message.Subject, message.To[(message.To.LastIndexOf('@') + 1)..]);
                     break;
                 }
                 catch (Exception ex) when (ex is not OperationCanceledException)
@@ -33,6 +35,9 @@ internal sealed partial class EmailBackgroundService(
             }
         }
     }
+
+    [LoggerMessage(Level = LogLevel.Information, Message = "E-mail « {Subject} » envoyé (domaine du destinataire : {Domain}).")]
+    private partial void LogSent(string subject, string domain);
 
     [LoggerMessage(Level = LogLevel.Error, Message = "Échec d'envoi de l'e-mail « {Subject} » (tentative {Attempt}).")]
     private partial void LogSendFailed(Exception ex, string subject, int attempt);

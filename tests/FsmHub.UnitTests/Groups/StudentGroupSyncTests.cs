@@ -57,9 +57,28 @@ public sealed class StudentGroupSyncTests
 
         Assert.Equal(["LEEA", "MPI"], tree.Programs.Select(p => p.Program));
         var leea = tree.Programs[0];
+        Assert.Equal("Licence Électronique, Électrotechnique et Automatique", leea.Name);
+        Assert.Equal(ProgramCategory.Licence, leea.Category);
+        // Filière inconnue du catalogue : nom = code, catégorie déduite du préfixe.
+        Assert.Equal("MPI", tree.Programs[1].Name);
+        Assert.Equal(ProgramCategory.MastereProfessionnel, tree.Programs[1].Category);
         Assert.Equal([1, 2], leea.Levels.Select(l => l.Level));
         Assert.Equal([1, 2], leea.Levels[0].Tds.Select(t => t.Td));
         Assert.Equal([3, 4], leea.Levels[0].Tds[1].Tps.Select(t => t.Tp));
         Assert.Equal("Master Recherche", Assert.Single(tree.Unclassified).FullName);
+    }
+
+    [Fact]
+    public void Tree_excludes_configured_names_and_splits_tracks_without_td()
+    {
+        var options = new GroupsOptions { ExcludedNames = ["recherche"] };
+        var tree = GroupTreeService.Build(
+            [Create("1", "MPSD1-pinfo"), Create("2", "MPSD1-pmaths"), Create("3", "RECHERCHE"), Create("4", "LEEA1TD1TP1")],
+            options.IsExcluded);
+
+        Assert.Empty(tree.Unclassified);
+        var mpsd1 = tree.Programs.Single(p => p.Program == "MPSD").Levels.Single();
+        Assert.Equal(["info", "maths"], mpsd1.Tds.Select(t => t.Section));
+        Assert.All(mpsd1.Tds, t => Assert.Null(t.Td));
     }
 }

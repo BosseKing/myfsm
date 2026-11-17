@@ -1,4 +1,4 @@
-# FSM Hub — API
+# myFsm — API
 
 Backend de la plateforme de la Faculté des Sciences de Monastir : réseau social (annonces, ressources),
 classroom, salles libres/occupées, emplois du temps.
@@ -62,8 +62,9 @@ docker compose up -d --build
 
 | Service | URL |
 |---|---|
+| **Application web (PWA)** | **http://localhost:3000** |
 | API / Swagger | http://localhost:8080/swagger |
-| Mailpit (e-mails reçus) | http://localhost:8025 |
+| Mailpit (e-mails reçus, si aucun SMTP réel dans `.env`) | http://localhost:8025 |
 | Console S3 (RustFS) | http://localhost:9001 (identifiants `S3_ACCESS_KEY` / `S3_SECRET_KEY`) |
 | Santé | http://localhost:8080/health |
 
@@ -80,8 +81,26 @@ uniquement** (aucun secret réel). Les migrations sont appliquées au démarrage
 `admin@fsmhub.local` / `Admin-dev-123`.
 
 Pour importer les vraies classes depuis EduPage (la synchronisation nocturne est désactivée en local) :
-connectez-vous en admin dans Swagger, changez le mot de passe (`POST /api/auth/password/change`),
-puis appelez `POST /api/admin/edupage/sync`.
+connectez-vous en admin sur http://localhost:3000, changez le mot de passe demandé, puis
+**Synchro → Synchroniser depuis EduPage**.
+
+### Frontend (`web/`)
+
+React + Vite + TypeScript, PWA installable et responsive, React Router, TanStack Query. Le client API est
+**généré depuis l'OpenAPI du backend** : `web/openapi/v1.json` → `src/api/schema.d.ts` (openapi-typescript),
+appelé avec `openapi-fetch`. En Docker, nginx sert l'application et relaie `/api` vers le backend
+(même origine : le cookie de refresh HttpOnly fonctionne sans CORS).
+
+```bash
+cd web
+npm install
+npm run dev        # http://localhost:3000, /api relayé vers http://localhost:8080 (API_URL pour changer)
+npm run api:pull   # après un changement d'API : récupère l'OpenAPI de l'API lancée et régénère le client
+npm run build      # régénère le client, vérifie les types, construit la PWA
+```
+
+L'access token reste en mémoire (jamais dans le stockage du navigateur) ; au chargement de la page et sur
+un 401, la session est renouvelée par `POST /api/auth/refresh` (cookie), un seul refresh à la fois.
 
 ### Premier admin (Bootstrap)
 
@@ -115,6 +134,16 @@ inscription → vérification → connexion → refresh (rotation et détection 
 message identique e-mail inconnu / mauvais mot de passe ; blocage après 5 échecs ; mot de passe
 oublié via l'adresse universitaire ; **un délégué ne peut ni voir ni valider un étudiant d'une autre
 classe** ; changement de classe avec nouveaux tokens ; blocage « nouvelle année universitaire ».
+
+### Tests manuels
+
+Dans l'application web (http://localhost:3000), scénario par fonctionnalité et résultats attendus :
+[`docs/TESTS-MANUELS.md`](docs/TESTS-MANUELS.md).
+
+```powershell
+powershell -ExecutionPolicy Bypass -File scripts/reset-local.ps1          # base locale, Redis et Mailpit à zéro
+powershell -ExecutionPolicy Bypass -File scripts/seed-test-accounts.ps1   # classes + comptes de test
+```
 
 ## Migrations
 
@@ -153,7 +182,7 @@ obligatoires sont validées au démarrage (l'API refuse de démarrer si elles ma
 | `Frontend__BaseUrl` | oui | utilisé dans les liens d'invitation |
 | `Smtp__Host`, `Smtp__Port` | oui | serveur SMTP |
 | `Smtp__Security` | non | `None`, `StartTls` (défaut), `SslOnConnect`… |
-| `Smtp__Username`, `Smtp__Password` | selon SMTP | |
+| `Smtp__Username`, `Smtp__Password` | selon SMTP | Gmail : mot de passe d'application. En Docker : `SMTP_*` dans `.env` (voir `.env.example`) |
 | `Smtp__FromAddress`, `Smtp__FromName` | oui / non | expéditeur |
 | `Storage__ServiceUrl` | quand utilisé | ex : `https://<compte>.r2.cloudflarestorage.com` |
 | `Storage__AccessKey`, `Storage__SecretKey`, `Storage__Bucket` | quand utilisé | |
@@ -166,6 +195,8 @@ obligatoires sont validées au démarrage (l'API refuse de démarrer si elles ma
 | `Database__MigrateOnStartup` | non | applique les migrations au démarrage |
 | `OpenApi__Enabled` | non | expose `/openapi/v1.json` et `/swagger` (défaut : en Development) |
 | `Bootstrap__AdminEmail`, `Bootstrap__AdminPassword` | 1er démarrage | crée le premier admin s'il n'en existe aucun — **à retirer ensuite** |
+| `Groups__ExcludedNames__0`, `__1`… | non | classes exclues de `/api/groups/tree` et non sélectionnables (défaut : `RECHERCHE`) |
+| `Timetable__RoomOccupancy__Enabled` | non | feature flag de l'occupation des salles, défaut `false` |
 | `EduPage__BaseUrl` | non | défaut `https://fsm.edupage.org/` |
 | `EduPage__UserAgent` | non | défaut `FsmHub-Sync/1.0 (+https://fsmhub.tn)` |
 | `EduPage__TimeoutSeconds` | non | délai d'une requête EduPage, défaut 60 |
@@ -284,6 +315,20 @@ et S2 2025-2026), mais **tous recréés à chaque nouvelle année** (base EduPag
 synchronisation est donc `(année EduPage, id)` ; à la rentrée, les classes de l'année précédente
 sont désactivées et celles de la nouvelle année créées.
 
+**Même année (ex : passage S1 → S2)** : si une classe disparaît et qu'une **nouvelle** classe active
+porte exactement le même nom normalisé (casse, espaces, tirets ignorés — un seul candidat), ses
+étudiants y sont rattachés automatiquement (sans consommer leur changement mensuel ; un délégué
+reste délégué). Sans correspondance (ou plusieurs candidats), seuls les étudiants de cette classe
+doivent rechoisir (`must_reselect_group`). Chaque rattachement est loggé (`Rattachement
+automatique : …`, avec les identifiants des étudiants) et résumé dans `sync-status`
+(`studentsReassigned`, `reassignedGroups`, `groupsWithoutReplacement`).
+
+**Nouvelle année universitaire automatique** : si une synchronisation qui a passé le garde-fou
+apporte une année EduPage plus récente que celle des classes actives, « nouvelle année » est
+déclenchée automatiquement (tous les étudiants doivent rechoisir leur classe). C'est loggé en
+avertissement (`NOUVELLE ANNÉE UNIVERSITAIRE EduPage détectée (2026 → 2027)…`) et visible dans
+`sync-status` (`academicYearChanged`, `previousEdupageYear`, `studentsFlaggedForReselection`).
+
 **Formats de noms rencontrés** (emploi du temps n° 20, novembre 2026, 199 classes) :
 
 | Type | Nb | Exemples | Découpage |
@@ -293,7 +338,26 @@ sont désactivées et celles de la nouvelle année créées.
 | Master avec TD/TP | 12 | `MPISI1-TD1-TP1`, `MRSPCM1-TD1TP2` | MP = professionnel, MR = recherche |
 | Master sans TD/TP | 17 | `MPITC1`, `MRMA2`, `MRSRAIA1` | filière, niveau |
 | Cycle préparatoire | 15 | `MP1-G1`, `PC2-G2` | groupe Gn rangé dans TD |
-| **Hors format** | 3 | `MPSD1-pinfo`, `MPSD1-pmaths`, `RECHERCHE` | stockés sans découpage, listés à part |
+| Master avec parcours | 2 | `MPSD1-pinfo`, `MPSD1-pmaths` | parcours rangé dans section (`info`, `maths`) |
+| **Hors format** | 1 | `RECHERCHE` | stockée sans découpage ; pas une classe d'étudiants : exclue de l'arbre et non sélectionnable (`Groups__ExcludedNames`) |
 
 Les espaces, tirets et la casse sont ignorés. Le nom long (ex : « 1ère Année Mastère Professionnel
 – Ingénierie des Systèmes d'Informations ») est conservé dans `display_name`.
+
+## Occupation des salles (feature flag, désactivé)
+
+En attente de l'accord de la faculté (EduPage ne publie pas la vue par salle :
+`rights.classrooms = false`). Activation : `Timetable__RoomOccupancy__Enabled=true`.
+
+- **Désactivé (défaut)** : aucune donnée de salle n'est stockée ; `/api/rooms/*` répond
+  `404 feature_disabled` (les routes restent dans OpenAPI pour que le client TypeScript soit stable).
+- **Activé** : à chaque synchronisation EduPage (même réponse, aucune requête en plus), l'occupation
+  est extraite des tables `classrooms`, `periods`, `days`, `weeks`, `cards` et `lessons` (cours de
+  2 périodes dédoublés, semaines A/B) et stockée en jsonb dans `timetable.room_occupancy_snapshots`
+  (10 derniers conservés, le plus récent en cache mémoire). Si EduPage renvoie 0 salle ou 0 créneau,
+  l'instantané précédent est conservé. Un échec ici n'affecte pas la synchronisation des classes.
+
+| Méthode | Route | Accès | Description |
+|---|---|---|---|
+| GET | `/api/rooms` | connecté (même non vérifié) | Salles, périodes horaires, jours, semaines A/B |
+| GET | `/api/rooms/free?day=&period=&week=` | connecté (même non vérifié) | Salles libres ; `day` 0 = lundi, `period` 1 = 08:30, `week` 0 = A / 1 = B (absent = libre les deux semaines) |

@@ -30,6 +30,10 @@ namespace FsmHub.Modules.Groups.Infrastructure.Migrations
                         .HasColumnType("uuid")
                         .HasColumnName("id");
 
+                    b.Property<bool>("AcademicYearChanged")
+                        .HasColumnType("boolean")
+                        .HasColumnName("academic_year_changed");
+
                     b.Property<int>("ActiveBefore")
                         .HasColumnType("integer")
                         .HasColumnName("active_before");
@@ -55,13 +59,27 @@ namespace FsmHub.Modules.Groups.Infrastructure.Migrations
                         .HasColumnType("timestamp with time zone")
                         .HasColumnName("finished_at");
 
+                    b.PrimitiveCollection<List<string>>("GroupsWithoutReplacement")
+                        .IsRequired()
+                        .HasColumnType("text[]")
+                        .HasColumnName("groups_without_replacement");
+
                     b.Property<bool>("GuardTriggered")
                         .HasColumnType("boolean")
                         .HasColumnName("guard_triggered");
 
+                    b.Property<int?>("PreviousEdupageYear")
+                        .HasColumnType("integer")
+                        .HasColumnName("previous_edupage_year");
+
                     b.Property<int>("Reactivated")
                         .HasColumnType("integer")
                         .HasColumnName("reactivated");
+
+                    b.PrimitiveCollection<List<string>>("ReassignedGroups")
+                        .IsRequired()
+                        .HasColumnType("text[]")
+                        .HasColumnName("reassigned_groups");
 
                     b.Property<int>("Received")
                         .HasColumnType("integer")
@@ -76,6 +94,14 @@ namespace FsmHub.Modules.Groups.Infrastructure.Migrations
                     b.Property<DateTimeOffset>("StartedAt")
                         .HasColumnType("timestamp with time zone")
                         .HasColumnName("started_at");
+
+                    b.Property<int>("StudentsFlaggedForReselection")
+                        .HasColumnType("integer")
+                        .HasColumnName("students_flagged_for_reselection");
+
+                    b.Property<int>("StudentsReassigned")
+                        .HasColumnType("integer")
+                        .HasColumnName("students_reassigned");
 
                     b.Property<bool>("Succeeded")
                         .HasColumnType("boolean")
@@ -167,8 +193,8 @@ namespace FsmHub.Modules.Groups.Infrastructure.Migrations
                         .HasColumnName("program");
 
                     b.Property<string>("Section")
-                        .HasMaxLength(4)
-                        .HasColumnType("character varying(4)")
+                        .HasMaxLength(16)
+                        .HasColumnType("character varying(16)")
                         .HasColumnName("section");
 
                     b.Property<short?>("Td")

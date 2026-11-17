@@ -3,6 +3,7 @@ using FsmHub.Modules.Timetable.Api;
 using FsmHub.Modules.Timetable.Application;
 using FsmHub.Modules.Timetable.Infrastructure;
 using Microsoft.AspNetCore.Routing;
+using Microsoft.EntityFrameworkCore;
 using Microsoft.Extensions.Configuration;
 using Microsoft.Extensions.DependencyInjection;
 using Microsoft.Extensions.Options;
@@ -10,8 +11,8 @@ using Microsoft.Extensions.Options;
 namespace FsmHub.Modules.Timetable;
 
 /// <summary>
-/// Module Timetable / EduPage. Étape actuelle : synchronisation des classes.
-/// Étape suivante : emplois du temps et salles libres (mêmes données EduPage : cards, lessons, classrooms).
+/// Module Timetable / EduPage : synchronisation nocturne des classes, et occupation des salles
+/// (feature flag Timetable:RoomOccupancy:Enabled, désactivé par défaut). Étape suivante : emplois du temps.
 /// </summary>
 public static class TimetableModule
 {
@@ -23,6 +24,7 @@ public static class TimetableModule
             .Validate(o => TimeZoneInfo.TryFindSystemTimeZoneById(o.Sync.TimeZone, out _), "EduPage:Sync:TimeZone inconnu.")
             .Validate(o => TimeOnly.TryParseExact(o.Sync.DailyAt, "HH:mm", out _), "EduPage:Sync:DailyAt doit être au format HH:mm.")
             .ValidateOnStart();
+        services.AddOptions<RoomOccupancyOptions>().BindConfiguration(RoomOccupancyOptions.Section);
 
         services.AddHttpClient<IEduPageClient, EduPageClient>((sp, http) =>
         {
@@ -33,11 +35,25 @@ public static class TimetableModule
             http.DefaultRequestHeaders.Accept.Add(new MediaTypeWithQualityHeaderValue("application/json"));
         });
 
+        services.AddDbContext<TimetableDbContext>((sp, o) => TimetableDbContext.Configure(o,
+            sp.GetRequiredService<IConfiguration>().GetConnectionString("Postgres")
+            ?? throw new InvalidOperationException("ConnectionStrings:Postgres manquant.")));
+        services.AddMemoryCache();
+        services.AddScoped<IRoomOccupancyStore, RoomOccupancyStore>();
+
         services.AddSingleton<ISyncLock, RedisSyncLock>();
         services.AddScoped<EduPageClassSyncService>();
         services.AddHostedService<NightlyEduPageSyncService>();
         return services;
     }
 
-    public static IEndpointRouteBuilder MapTimetableModule(this IEndpointRouteBuilder app) => app.MapTimetableEndpoints();
+    public static IEndpointRouteBuilder MapTimetableModule(this IEndpointRouteBuilder app)
+    {
+        app.MapTimetableEndpoints();
+        app.MapRoomsEndpoints();
+        return app;
+    }
+
+    public static Task MigrateTimetableDatabaseAsync(this IServiceProvider services, CancellationToken cancellationToken = default) =>
+        services.GetRequiredService<TimetableDbContext>().Database.MigrateAsync(cancellationToken);
 }

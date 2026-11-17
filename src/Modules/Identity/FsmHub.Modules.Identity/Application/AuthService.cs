@@ -30,7 +30,7 @@ internal sealed class AuthService(
         }
 
         var group = await groups.FindAsync(request.GroupId, cancellationToken);
-        if (group is not { IsActive: true })
+        if (group is not { IsSelectable: true })
         {
             return IdentityErrors.InvalidGroup;
         }

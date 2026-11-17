@@ -18,6 +18,7 @@ public static class EduPageTables
     public const string Groups = "groups";
     public const string Periods = "periods";
     public const string Days = "days";
+    public const string Weeks = "weeks";
     public const string DaysDefs = "daysdefs";
     public const string WeeksDefs = "weeksdefs";
     public const string TermsDefs = "termsdefs";
@@ -65,6 +66,53 @@ public sealed class EduPageTimetableData(string timetableNumber, int? year, IRea
             : [];
 
     public IReadOnlyList<EduPageClass> Classes => GetRows<EduPageClass>(EduPageTables.Classes);
+}
+
+/// <summary>Salle (table classrooms).</summary>
+public sealed class EduPageClassroom
+{
+    [JsonPropertyName("id")] public string Id { get; init; } = string.Empty;
+    [JsonPropertyName("name")] public string Name { get; init; } = string.Empty;
+    [JsonPropertyName("short")] public string Short { get; init; } = string.Empty;
+}
+
+/// <summary>Période horaire (table periods), ex : n° 1 = 08:30-10:00.</summary>
+public sealed class EduPagePeriod
+{
+    [JsonPropertyName("period")] public string Period { get; init; } = string.Empty;
+    [JsonPropertyName("starttime")] public string StartTime { get; init; } = string.Empty;
+    [JsonPropertyName("endtime")] public string EndTime { get; init; } = string.Empty;
+}
+
+/// <summary>Jour (table days) : id "0" = lundi.</summary>
+public sealed class EduPageDay
+{
+    [JsonPropertyName("id")] public string Id { get; init; } = string.Empty;
+    [JsonPropertyName("name")] public string Name { get; init; } = string.Empty;
+}
+
+/// <summary>Semaine (table weeks) : Semaine A, Semaine B.</summary>
+public sealed class EduPageWeek
+{
+    [JsonPropertyName("id")] public string Id { get; init; } = string.Empty;
+    [JsonPropertyName("name")] public string Name { get; init; } = string.Empty;
+}
+
+/// <summary>Créneau placé (table cards) : masques jours « 000100 » et semaines « 10 ».</summary>
+public sealed class EduPageCard
+{
+    [JsonPropertyName("lessonid")] public string LessonId { get; init; } = string.Empty;
+    [JsonPropertyName("period")] public string Period { get; init; } = string.Empty;
+    [JsonPropertyName("days")] public string Days { get; init; } = string.Empty;
+    [JsonPropertyName("weeks")] public string Weeks { get; init; } = string.Empty;
+    [JsonPropertyName("classroomids")] public List<string> ClassroomIds { get; init; } = [];
+}
+
+/// <summary>Cours (table lessons) : seule la durée en périodes est utilisée ici.</summary>
+public sealed class EduPageLesson
+{
+    [JsonPropertyName("id")] public string Id { get; init; } = string.Empty;
+    [JsonPropertyName("durationperiods")] public int DurationPeriods { get; init; } = 1;
 }
 
 public sealed class EduPageException(string message, Exception? inner = null) : Exception(message, inner);

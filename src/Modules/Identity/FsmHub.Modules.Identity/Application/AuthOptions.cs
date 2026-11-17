@@ -69,5 +69,5 @@ public sealed class BootstrapAdminOptions
     public string? AdminEmail { get; set; }
     public string? AdminPassword { get; set; }
     public string AdminFirstName { get; set; } = "Admin";
-    public string AdminLastName { get; set; } = "FSM Hub";
+    public string AdminLastName { get; set; } = "myFsm";
 }

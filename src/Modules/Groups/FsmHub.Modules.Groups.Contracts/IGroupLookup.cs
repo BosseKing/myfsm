@@ -1,6 +1,10 @@
 namespace FsmHub.Modules.Groups.Contracts;
 
-public sealed record GroupInfo(Guid Id, string FullName, bool IsActive);
+/// <param name="Id">Identifiant de la classe.</param>
+/// <param name="FullName">Nom court EduPage.</param>
+/// <param name="IsActive">Présente dans le dernier import EduPage.</param>
+/// <param name="IsSelectable">Active ET classe d'étudiants (pas dans Groups:ExcludedNames, ex : RECHERCHE).</param>
+public sealed record GroupInfo(Guid Id, string FullName, bool IsActive, bool IsSelectable);
 
 /// <summary>Accès en lecture aux classes, utilisable par les autres modules.</summary>
 public interface IGroupLookup

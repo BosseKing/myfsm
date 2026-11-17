@@ -24,6 +24,9 @@ public sealed class GroupNameParserTests
     // Cycle préparatoire : groupe Gn rangé dans Td
     [InlineData("MP1-G1", "MP", 1, null, 1, null)]
     [InlineData("PC2-G2", "PC", 2, null, 2, null)]
+    // Parcours : rangé dans Section, en minuscules
+    [InlineData("MPSD1-pinfo", "MPSD", 1, "info", null, null)]
+    [InlineData("MPSD1-pmaths", "MPSD", 1, "maths", null, null)]
     // Autres cas
     [InlineData("LEEA1TD2", "LEEA", 1, null, 2, null)]
     [InlineData("LEEA1", "LEEA", 1, null, null, null)]
@@ -39,8 +42,6 @@ public sealed class GroupNameParserTests
     [InlineData("")]
     [InlineData("   ")]
     [InlineData("RECHERCHE")]        // réel
-    [InlineData("MPSD1-pinfo")]      // réel : parcours
-    [InlineData("MPSD1-pmaths")]     // réel : parcours
     [InlineData("LC1BRD6TP12")]      // réel (S2 2025-2026) : coquille « RD »
     [InlineData("LEEA")]
     [InlineData("1TD2TP3")]
@@ -56,7 +57,7 @@ public sealed class GroupNameParserTests
     }
 
     [Fact]
-    public void All_real_class_names_parse_except_the_three_known_ones()
+    public void All_real_class_names_parse_except_RECHERCHE()
     {
         using var json = Fixtures.Load(Fixtures.Timetable20);
         var classes = EduPageClient.ParseTimetableData("20", json.RootElement).Classes;
@@ -64,7 +65,7 @@ public sealed class GroupNameParserTests
         var unparsed = classes.Where(c => !GroupNameParser.TryParse(c.Short, out _)).Select(c => c.Short.Trim()).Order().ToList();
 
         Assert.Equal(199, classes.Count);
-        Assert.Equal(["MPSD1-pinfo", "MPSD1-pmaths", "RECHERCHE"], unparsed);
+        Assert.Equal(["RECHERCHE"], unparsed);
     }
 
     [Fact]

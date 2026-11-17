@@ -45,6 +45,7 @@ internal sealed class GroupSyncRequestValidator : AbstractValidator<GroupSyncReq
 internal sealed partial class GroupImporter(
     IGroupsDbContext db,
     TimeProvider clock,
+    IEnumerable<IGroupMembershipHandler> membershipHandlers,
     ILogger<GroupImporter> logger) : IGroupImporter
 {
     public const double MinimumRatioOfActiveGroups = 0.5;
@@ -66,10 +67,16 @@ internal sealed partial class GroupImporter(
         }
 
         var year = command.EdupageYear;
+
+        // Année EduPage en vigueur avant l'import (la plus récente parmi les classes actives).
+        var currentYear = await db.Groups.Where(g => g.IsActive && g.EdupageYear != null).MaxAsync(g => g.EdupageYear, cancellationToken);
+        var newAcademicYear = year is { } incoming && currentYear is { } current && incoming > current;
+
         var existing = await db.Groups.Where(g => g.EdupageYear == year).ToDictionaryAsync(g => g.EdupageId, StringComparer.Ordinal, cancellationToken);
         var now = clock.GetUtcNow();
 
         int created = 0, updated = 0, reactivated = 0, unchanged = 0, deactivated = 0;
+        var createdGroups = new List<StudentGroup>();
         var unparsed = new List<string>();
         var seen = new HashSet<string>(StringComparer.Ordinal);
 
@@ -101,7 +108,9 @@ internal sealed partial class GroupImporter(
             }
             else
             {
-                db.Groups.Add(StudentGroup.Create(year, edupageId, name, displayName, parsed, now));
+                var newGroup = StudentGroup.Create(year, edupageId, name, displayName, parsed, now);
+                db.Groups.Add(newGroup);
+                createdGroups.Add(newGroup);
                 created++;
             }
         }
@@ -112,18 +121,90 @@ internal sealed partial class GroupImporter(
             .Where(g => g.IsActive && g.EdupageYear != year) // sémantique C# : null != 2026 est vrai
             .ToListAsync(cancellationToken);
         toDeactivate.AddRange(existing.Values.Where(g => !seen.Contains(g.EdupageId)));
+        var justDeactivated = new HashSet<StudentGroup>();
         foreach (var group in toDeactivate.Distinct())
         {
             if (group.Deactivate(now))
             {
                 deactivated++;
+                justDeactivated.Add(group);
             }
         }
 
-        var run = GroupSyncRun.Success(command, startedAt, clock.GetUtcNow(), activeBefore, created, updated, reactivated, deactivated, unchanged, unparsed);
-        var result = await SaveRunAsync(run, cancellationToken);
+        // Même année (ex : S1 → S2) : classes disparues → remplaçante de même nom normalisé ?
+        var matches = GroupReplacementMatcher.Match(
+            existing.Values.Where(justDeactivated.Contains),
+            existing.Values.Concat(createdGroups));
+
+        // 1. Les classes d'abord : les étudiants pourront ensuite être rattachés aux nouvelles classes.
+        await db.SaveChangesAsync(cancellationToken);
         LogSyncCompleted(command.Source, created, updated, reactivated, deactivated);
-        return result;
+
+        var run = GroupSyncRun.Success(command, startedAt, clock.GetUtcNow(), activeBefore, created, updated, reactivated, deactivated, unchanged, unparsed);
+
+        // 2. Les étudiants (module Identity, via le contrat IGroupMembershipHandler).
+        //    On n'arrive ici que si le garde-fou des 50 % est passé.
+        try
+        {
+            if (newAcademicYear)
+            {
+                var flagged = 0;
+                foreach (var handler in membershipHandlers)
+                {
+                    flagged += await handler.StartNewAcademicYearAsync(currentYear!.Value, year!.Value, cancellationToken);
+                }
+
+                run.RecordAcademicYearChange(currentYear!.Value, flagged);
+                LogNewAcademicYear(currentYear.Value, year!.Value, flagged);
+            }
+            else if (matches.Count > 0)
+            {
+                await ApplySameYearChangesAsync(run, matches, cancellationToken);
+            }
+        }
+        catch (Exception ex) when (ex is not OperationCanceledException)
+        {
+            LogMembershipFailed(ex);
+            run.RecordMembershipError(ex.Message);
+        }
+
+        return await SaveRunAsync(run, cancellationToken);
+    }
+
+    private async Task ApplySameYearChangesAsync(GroupSyncRun run, IReadOnlyList<GroupReplacementMatch> matches, CancellationToken cancellationToken)
+    {
+        var replacements = matches
+            .Where(m => m.Replacement is not null)
+            .Select(m => new GroupReplacement(m.Removed.Id, m.Removed.FullName, m.Replacement!.Id, m.Replacement.FullName))
+            .ToList();
+        var removed = matches
+            .Where(m => m.Replacement is null)
+            .Select(m => new RemovedGroup(m.Removed.Id, m.Removed.FullName))
+            .ToList();
+
+        foreach (var r in replacements)
+        {
+            LogReplacementFound(r.OldName, r.OldGroupId, r.NewName, r.NewGroupId);
+        }
+
+        foreach (var r in removed)
+        {
+            LogNoReplacement(r.Name, r.GroupId);
+        }
+
+        int reassigned = 0, flagged = 0;
+        foreach (var handler in membershipHandlers)
+        {
+            var outcome = await handler.ApplyGroupChangesAsync(replacements, removed, cancellationToken);
+            reassigned += outcome.StudentsReassigned;
+            flagged += outcome.StudentsFlaggedForReselection;
+        }
+
+        run.RecordGroupChanges(
+            replacements.Select(r => $"{r.OldName} ({r.OldGroupId}) → {r.NewName} ({r.NewGroupId})"),
+            removed.Select(r => $"{r.Name} ({r.GroupId})"),
+            reassigned,
+            flagged);
     }
 
     public async Task<GroupImportResult> RecordFailureAsync(
@@ -166,6 +247,18 @@ internal sealed partial class GroupImporter(
 
     [LoggerMessage(Level = LogLevel.Error, Message = "Synchronisation des classes ({Source}) bloquée par le garde-fou : {Received} classe(s) reçue(s) pour {ActiveBefore} active(s). État précédent conservé.")]
     private partial void LogGuardTriggered(GroupSyncSource source, int received, int activeBefore);
+
+    [LoggerMessage(Level = LogLevel.Warning, Message = "NOUVELLE ANNÉE UNIVERSITAIRE EduPage détectée ({PreviousYear} → {NewYear}) : « nouvelle année » déclenchée automatiquement, {Students} étudiant(s) doivent rechoisir leur classe.")]
+    private partial void LogNewAcademicYear(int previousYear, int newYear, int students);
+
+    [LoggerMessage(Level = LogLevel.Information, Message = "Classe {OldName} ({OldId}) disparue d'EduPage, remplacée par {NewName} ({NewId}) : ses étudiants y sont rattachés.")]
+    private partial void LogReplacementFound(string oldName, Guid oldId, string newName, Guid newId);
+
+    [LoggerMessage(Level = LogLevel.Warning, Message = "Classe {Name} ({Id}) disparue d'EduPage sans remplaçante unique : ses étudiants devront rechoisir leur classe.")]
+    private partial void LogNoReplacement(string name, Guid id);
+
+    [LoggerMessage(Level = LogLevel.Error, Message = "Classes synchronisées, mais la mise à jour des étudiants a échoué.")]
+    private partial void LogMembershipFailed(Exception ex);
 
     [LoggerMessage(Level = LogLevel.Error, Message = "Synchronisation des classes ({Source}) en échec : {Error}. État précédent conservé.")]
     private partial void LogSyncFailed(GroupSyncSource source, string error);

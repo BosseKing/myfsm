@@ -1,0 +1,2342 @@
+{
+  "openapi": "3.1.1",
+  "info": {
+    "title": "myFsm API",
+    "description": "API de la plateforme de la Faculté des Sciences de Monastir. Le refresh token est transmis dans un cookie HttpOnly (envoyer les requêtes /api/auth/* avec credentials).",
+    "version": "v1"
+  },
+  "servers": [
+    {
+      "url": "http://localhost:8080/"
+    }
+  ],
+  "paths": {
+    "/api/me/group": {
+      "put": {
+        "tags": [
+          "Me"
+        ],
+        "summary": "Change de classe (libre 24 h après l'inscription, puis 1 fois / 30 jours). Renvoie de nouveaux tokens.",
+        "operationId": "ChangeMyGroup",
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/ChangeGroupRequest"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "description": "OK",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/AuthResponse"
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "Bad Request",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HttpValidationProblemDetails"
+                }
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "Bearer": []
+          }
+        ]
+      }
+    },
+    "/api/invitations/accept": {
+      "post": {
+        "tags": [
+          "Invitations"
+        ],
+        "summary": "Active un compte Enseignant / Admin en choisissant son mot de passe.",
+        "operationId": "AcceptInvitation",
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/AcceptInvitationRequest"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "204": {
+            "description": "No Content"
+          },
+          "400": {
+            "description": "Bad Request",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HttpValidationProblemDetails"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/admin/edupage/sync": {
+      "post": {
+        "tags": [
+          "EduPage"
+        ],
+        "summary": "Récupère tout de suite les classes sur EduPage et les synchronise (1 essai). 409 si le garde-fou bloque ou si une synchronisation est en cours, 502 si EduPage est injoignable.",
+        "operationId": "SyncGroupsFromEduPage",
+        "responses": {
+          "200": {
+            "description": "OK",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/GroupImportResult"
+                }
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "Bearer": []
+          }
+        ]
+      }
+    },
+    "/api/groups/tree": {
+      "get": {
+        "tags": [
+          "Groups"
+        ],
+        "summary": "Classes actives en cascade filière → niveau → TD → TP.",
+        "operationId": "GetGroupTree",
+        "responses": {
+          "200": {
+            "description": "OK",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/GroupTreeResponse"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/admin/groups/sync": {
+      "post": {
+        "tags": [
+          "Groups"
+        ],
+        "summary": "Importe manuellement la liste complète des classes (admin ou clé d'API X-Api-Key). 409 si le garde-fou bloque.",
+        "operationId": "SyncGroups",
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/GroupSyncRequest"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "description": "OK",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/GroupImportResult"
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "Bad Request",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HttpValidationProblemDetails"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Unauthorized",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "Forbidden",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "Bearer": []
+          },
+          {
+            "ApiKey": []
+          }
+        ]
+      }
+    },
+    "/api/admin/groups/sync-status": {
+      "get": {
+        "tags": [
+          "Groups"
+        ],
+        "summary": "Date et résultat de la dernière synchronisation des classes (et de la dernière réussie).",
+        "operationId": "GetGroupSyncStatus",
+        "responses": {
+          "200": {
+            "description": "OK",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/GroupSyncStatusResponse"
+                }
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "Bearer": []
+          }
+        ]
+      }
+    },
+    "/api/admin/groups/sync-runs": {
+      "get": {
+        "tags": [
+          "Groups"
+        ],
+        "summary": "Historique des synchronisations des classes (les plus récentes d'abord).",
+        "operationId": "ListGroupSyncRuns",
+        "parameters": [
+          {
+            "name": "limit",
+            "in": "query",
+            "schema": {
+              "type": "integer",
+              "format": "int32"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "OK",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "array",
+                  "items": {
+                    "$ref": "#/components/schemas/GroupImportResult"
+                  }
+                }
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "Bearer": []
+          }
+        ]
+      }
+    },
+    "/api/auth/register": {
+      "post": {
+        "tags": [
+          "Auth"
+        ],
+        "summary": "Inscription d'un étudiant (compte non vérifié, accès limité). Connecte directement.",
+        "operationId": "Register",
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/RegisterRequest"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "201": {
+            "description": "Created",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/AuthResponse"
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "Bad Request",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HttpValidationProblemDetails"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/auth/login": {
+      "post": {
+        "tags": [
+          "Auth"
+        ],
+        "summary": "Connexion par e-mail personnel + mot de passe. Pose le cookie du refresh token.",
+        "operationId": "Login",
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/LoginRequest"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "description": "OK",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/AuthResponse"
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "Bad Request",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HttpValidationProblemDetails"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/auth/refresh": {
+      "post": {
+        "tags": [
+          "Auth"
+        ],
+        "summary": "Nouvel access token à partir du cookie de refresh (rotation du refresh token).",
+        "operationId": "RefreshToken",
+        "responses": {
+          "200": {
+            "description": "OK",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/AuthResponse"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/auth/logout": {
+      "post": {
+        "tags": [
+          "Auth"
+        ],
+        "summary": "Déconnecte l'appareil courant (révoque la session du cookie).",
+        "operationId": "Logout",
+        "responses": {
+          "204": {
+            "description": "No Content"
+          }
+        }
+      }
+    },
+    "/api/auth/logout-all": {
+      "post": {
+        "tags": [
+          "Auth"
+        ],
+        "summary": "Déconnecte tous les appareils de l'utilisateur.",
+        "operationId": "LogoutAllDevices",
+        "responses": {
+          "204": {
+            "description": "No Content"
+          }
+        },
+        "security": [
+          {
+            "Bearer": []
+          }
+        ]
+      }
+    },
+    "/api/auth/me": {
+      "get": {
+        "tags": [
+          "Auth"
+        ],
+        "summary": "Profil de l'utilisateur connecté.",
+        "operationId": "GetCurrentUser",
+        "responses": {
+          "200": {
+            "description": "OK",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/CurrentUserResponse"
+                }
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "Bearer": []
+          }
+        ]
+      }
+    },
+    "/api/auth/password/forgot": {
+      "post": {
+        "tags": [
+          "Auth"
+        ],
+        "summary": "Envoie un code (valable 1 h) à l'e-mail personnel ou universitaire vérifié. Toujours 202.",
+        "operationId": "ForgotPassword",
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/ForgotPasswordRequest"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "202": {
+            "description": "Accepted"
+          },
+          "400": {
+            "description": "Bad Request",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HttpValidationProblemDetails"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/auth/password/reset": {
+      "post": {
+        "tags": [
+          "Auth"
+        ],
+        "summary": "Nouveau mot de passe avec le code reçu. Révoque toutes les sessions.",
+        "operationId": "ResetPassword",
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/ResetPasswordRequest"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "204": {
+            "description": "No Content"
+          },
+          "400": {
+            "description": "Bad Request",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HttpValidationProblemDetails"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/auth/password/change": {
+      "post": {
+        "tags": [
+          "Auth"
+        ],
+        "summary": "Change le mot de passe (obligatoire si mustChangePassword). Déconnecte les autres appareils, renvoie de nouveaux tokens.",
+        "operationId": "ChangePassword",
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/ChangePasswordRequest"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "description": "OK",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/AuthResponse"
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "Bad Request",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HttpValidationProblemDetails"
+                }
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "Bearer": []
+          }
+        ]
+      }
+    },
+    "/api/verification/university-email": {
+      "post": {
+        "tags": [
+          "Verification"
+        ],
+        "summary": "Envoie (ou renvoie, 60 s minimum entre deux envois) un code à 6 chiffres sur l'adresse @fsm.u-monastir.tn.",
+        "operationId": "SendUniversityVerificationCode",
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/StartUniversityVerificationRequest"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "202": {
+            "description": "Accepted",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/VerificationCodeSentResponse"
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "Bad Request",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HttpValidationProblemDetails"
+                }
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "Bearer": []
+          }
+        ]
+      }
+    },
+    "/api/verification/university-email/confirm": {
+      "post": {
+        "tags": [
+          "Verification"
+        ],
+        "summary": "Valide le code (15 min, 5 essais). Renvoie de nouveaux tokens avec verified=true.",
+        "operationId": "ConfirmUniversityVerification",
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/ConfirmUniversityVerificationRequest"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "description": "OK",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/AuthResponse"
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "Bad Request",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HttpValidationProblemDetails"
+                }
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "Bearer": []
+          }
+        ]
+      }
+    },
+    "/api/delegate/students": {
+      "get": {
+        "tags": [
+          "Delegate"
+        ],
+        "summary": "Étudiants de la classe du délégué (filtrée côté serveur, quels que soient les paramètres).",
+        "operationId": "ListClassmates",
+        "parameters": [
+          {
+            "name": "verified",
+            "in": "query",
+            "schema": {
+              "type": "boolean"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "OK",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "array",
+                  "items": {
+                    "$ref": "#/components/schemas/ClassmateResponse"
+                  }
+                }
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "Bearer": []
+          }
+        ]
+      }
+    },
+    "/api/delegate/students/{studentId}/verify": {
+      "post": {
+        "tags": [
+          "Delegate"
+        ],
+        "summary": "Valide manuellement un étudiant de SA classe (404 sinon).",
+        "operationId": "VerifyClassmate",
+        "parameters": [
+          {
+            "name": "studentId",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "OK",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ClassmateResponse"
+                }
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "Bearer": []
+          }
+        ]
+      }
+    },
+    "/api/admin/users": {
+      "get": {
+        "tags": [
+          "Admin"
+        ],
+        "summary": "Recherche paginée des utilisateurs.",
+        "operationId": "AdminListUsers",
+        "parameters": [
+          {
+            "name": "Search",
+            "in": "query",
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "name": "Role",
+            "in": "query",
+            "schema": {
+              "$ref": "#/components/schemas/UserRole"
+            }
+          },
+          {
+            "name": "Status",
+            "in": "query",
+            "schema": {
+              "$ref": "#/components/schemas/UserStatus"
+            }
+          },
+          {
+            "name": "Verified",
+            "in": "query",
+            "schema": {
+              "type": "boolean"
+            }
+          },
+          {
+            "name": "GroupId",
+            "in": "query",
+            "schema": {
+              "type": "string",
+              "format": "uuid"
+            }
+          },
+          {
+            "name": "Page",
+            "in": "query",
+            "schema": {
+              "type": "integer",
+              "format": "int32",
+              "default": 1
+            }
+          },
+          {
+            "name": "PageSize",
+            "in": "query",
+            "schema": {
+              "type": "integer",
+              "format": "int32",
+              "default": 20
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "OK",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/AdminUserPageResponse"
+                }
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "Bearer": []
+          }
+        ]
+      },
+      "post": {
+        "tags": [
+          "Admin"
+        ],
+        "summary": "Crée un compte Enseignant / Admin et envoie un lien d'invitation (7 jours).",
+        "operationId": "AdminInviteUser",
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/InviteUserRequest"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "201": {
+            "description": "Created",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/AdminUserResponse"
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "Bad Request",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HttpValidationProblemDetails"
+                }
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "Bearer": []
+          }
+        ]
+      }
+    },
+    "/api/admin/users/{userId}/invitation": {
+      "post": {
+        "tags": [
+          "Admin"
+        ],
+        "summary": "Renvoie un nouveau lien d'invitation (l'ancien est invalidé).",
+        "operationId": "AdminResendInvitation",
+        "parameters": [
+          {
+            "name": "userId",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid"
+            }
+          }
+        ],
+        "responses": {
+          "204": {
+            "description": "No Content"
+          }
+        },
+        "security": [
+          {
+            "Bearer": []
+          }
+        ]
+      }
+    },
+    "/api/admin/users/{userId}/role": {
+      "put": {
+        "tags": [
+          "Admin"
+        ],
+        "summary": "Passe un étudiant délégué (ou l'inverse).",
+        "operationId": "AdminChangeUserRole",
+        "parameters": [
+          {
+            "name": "userId",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid"
+            }
+          }
+        ],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/ChangeRoleRequest"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "204": {
+            "description": "No Content"
+          },
+          "400": {
+            "description": "Bad Request",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HttpValidationProblemDetails"
+                }
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "Bearer": []
+          }
+        ]
+      }
+    },
+    "/api/admin/users/{userId}/verify": {
+      "post": {
+        "tags": [
+          "Admin"
+        ],
+        "summary": "Valide manuellement n'importe quel étudiant.",
+        "operationId": "AdminVerifyStudent",
+        "parameters": [
+          {
+            "name": "userId",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "OK",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/AdminUserResponse"
+                }
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "Bearer": []
+          }
+        ]
+      }
+    },
+    "/api/admin/users/{userId}/suspend": {
+      "post": {
+        "tags": [
+          "Admin"
+        ],
+        "summary": "Suspend un compte et révoque toutes ses sessions.",
+        "operationId": "AdminSuspendUser",
+        "parameters": [
+          {
+            "name": "userId",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid"
+            }
+          }
+        ],
+        "responses": {
+          "204": {
+            "description": "No Content"
+          }
+        },
+        "security": [
+          {
+            "Bearer": []
+          }
+        ]
+      }
+    },
+    "/api/admin/users/{userId}/reactivate": {
+      "post": {
+        "tags": [
+          "Admin"
+        ],
+        "summary": "Réactive un compte suspendu.",
+        "operationId": "AdminReactivateUser",
+        "parameters": [
+          {
+            "name": "userId",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid"
+            }
+          }
+        ],
+        "responses": {
+          "204": {
+            "description": "No Content"
+          }
+        },
+        "security": [
+          {
+            "Bearer": []
+          }
+        ]
+      }
+    },
+    "/api/admin/academic-year/reset-groups": {
+      "post": {
+        "tags": [
+          "Admin"
+        ],
+        "summary": "Nouvelle année universitaire : tous les étudiants doivent rechoisir leur classe.",
+        "operationId": "AdminStartNewAcademicYear",
+        "responses": {
+          "200": {
+            "description": "OK",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/AcademicYearResetResponse"
+                }
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "Bearer": []
+          }
+        ]
+      }
+    },
+    "/api/rooms": {
+      "get": {
+        "tags": [
+          "Rooms"
+        ],
+        "summary": "Salles, périodes, jours et semaines de l'emploi du temps en vigueur.",
+        "operationId": "ListRooms",
+        "responses": {
+          "200": {
+            "description": "OK",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/RoomsResponse"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "Not Found",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "Bearer": []
+          }
+        ]
+      }
+    },
+    "/api/rooms/free": {
+      "get": {
+        "tags": [
+          "Rooms"
+        ],
+        "summary": "Salles libres pour un jour (0 = lundi) et une période (1 = première). week : 0 = semaine A, 1 = semaine B ; absent = libre les deux semaines.",
+        "operationId": "GetFreeRooms",
+        "parameters": [
+          {
+            "name": "day",
+            "in": "query",
+            "required": true,
+            "schema": {
+              "type": "integer",
+              "format": "int32"
+            }
+          },
+          {
+            "name": "period",
+            "in": "query",
+            "required": true,
+            "schema": {
+              "type": "integer",
+              "format": "int32"
+            }
+          },
+          {
+            "name": "week",
+            "in": "query",
+            "schema": {
+              "type": "integer",
+              "format": "int32"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "OK",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/FreeRoomsResponse"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "Not Found",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "Bearer": []
+          }
+        ]
+      }
+    }
+  },
+  "components": {
+    "schemas": {
+      "AcademicYearResetResponse": {
+        "required": [
+          "affectedStudents"
+        ],
+        "type": "object",
+        "properties": {
+          "affectedStudents": {
+            "type": "integer",
+            "format": "int32"
+          }
+        }
+      },
+      "AcceptInvitationRequest": {
+        "required": [
+          "token",
+          "password",
+          "confirmPassword"
+        ],
+        "type": "object",
+        "properties": {
+          "token": {
+            "type": "string"
+          },
+          "password": {
+            "type": "string"
+          },
+          "confirmPassword": {
+            "type": "string"
+          }
+        }
+      },
+      "AdminUserPageResponse": {
+        "required": [
+          "items",
+          "page",
+          "pageSize",
+          "totalCount"
+        ],
+        "type": "object",
+        "properties": {
+          "items": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/AdminUserResponse"
+            }
+          },
+          "page": {
+            "type": "integer",
+            "format": "int32"
+          },
+          "pageSize": {
+            "type": "integer",
+            "format": "int32"
+          },
+          "totalCount": {
+            "type": "integer",
+            "format": "int32"
+          }
+        }
+      },
+      "AdminUserResponse": {
+        "required": [
+          "id",
+          "firstName",
+          "lastName",
+          "email",
+          "role",
+          "status",
+          "isVerified",
+          "verificationMethod",
+          "verifiedByUserId",
+          "universityEmail",
+          "group",
+          "mustReselectGroup",
+          "createdAt",
+          "lastLoginAt"
+        ],
+        "type": "object",
+        "properties": {
+          "id": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "firstName": {
+            "type": "string"
+          },
+          "lastName": {
+            "type": "string"
+          },
+          "email": {
+            "type": "string"
+          },
+          "role": {
+            "$ref": "#/components/schemas/UserRole"
+          },
+          "status": {
+            "$ref": "#/components/schemas/UserStatus"
+          },
+          "isVerified": {
+            "type": "boolean"
+          },
+          "verificationMethod": {
+            "oneOf": [
+              {
+                "type": "null"
+              },
+              {
+                "$ref": "#/components/schemas/VerificationMethod"
+              }
+            ]
+          },
+          "verifiedByUserId": {
+            "type": [
+              "null",
+              "string"
+            ],
+            "format": "uuid"
+          },
+          "universityEmail": {
+            "type": [
+              "null",
+              "string"
+            ]
+          },
+          "group": {
+            "oneOf": [
+              {
+                "type": "null"
+              },
+              {
+                "$ref": "#/components/schemas/UserGroupResponse"
+              }
+            ]
+          },
+          "mustReselectGroup": {
+            "type": "boolean"
+          },
+          "createdAt": {
+            "type": "string",
+            "format": "date-time"
+          },
+          "lastLoginAt": {
+            "type": [
+              "null",
+              "string"
+            ],
+            "format": "date-time"
+          }
+        }
+      },
+      "AuthResponse": {
+        "required": [
+          "accessToken",
+          "accessTokenExpiresAt",
+          "user"
+        ],
+        "type": "object",
+        "properties": {
+          "accessToken": {
+            "type": "string"
+          },
+          "accessTokenExpiresAt": {
+            "type": "string",
+            "format": "date-time"
+          },
+          "user": {
+            "$ref": "#/components/schemas/CurrentUserResponse"
+          }
+        },
+        "description": "Réponse de connexion. Le refresh token est envoyé dans un cookie HttpOnly, pas dans le corps."
+      },
+      "ChangeGroupRequest": {
+        "required": [
+          "groupId"
+        ],
+        "type": "object",
+        "properties": {
+          "groupId": {
+            "type": "string",
+            "format": "uuid"
+          }
+        }
+      },
+      "ChangePasswordRequest": {
+        "required": [
+          "currentPassword",
+          "newPassword",
+          "confirmPassword"
+        ],
+        "type": "object",
+        "properties": {
+          "currentPassword": {
+            "type": "string"
+          },
+          "newPassword": {
+            "type": "string"
+          },
+          "confirmPassword": {
+            "type": "string"
+          }
+        }
+      },
+      "ChangeRoleRequest": {
+        "required": [
+          "role"
+        ],
+        "type": "object",
+        "properties": {
+          "role": {
+            "$ref": "#/components/schemas/UserRole"
+          }
+        }
+      },
+      "ClassmateResponse": {
+        "required": [
+          "id",
+          "firstName",
+          "lastName",
+          "role",
+          "isVerified",
+          "verificationMethod",
+          "createdAt"
+        ],
+        "type": "object",
+        "properties": {
+          "id": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "firstName": {
+            "type": "string"
+          },
+          "lastName": {
+            "type": "string"
+          },
+          "role": {
+            "$ref": "#/components/schemas/UserRole"
+          },
+          "isVerified": {
+            "type": "boolean"
+          },
+          "verificationMethod": {
+            "oneOf": [
+              {
+                "type": "null"
+              },
+              {
+                "$ref": "#/components/schemas/VerificationMethod"
+              }
+            ]
+          },
+          "createdAt": {
+            "type": "string",
+            "format": "date-time"
+          }
+        },
+        "description": "Étudiant vu par un délégué (pas d'e-mail exposé)."
+      },
+      "ConfirmUniversityVerificationRequest": {
+        "required": [
+          "code"
+        ],
+        "type": "object",
+        "properties": {
+          "code": {
+            "type": "string"
+          }
+        }
+      },
+      "CurrentUserResponse": {
+        "required": [
+          "id",
+          "firstName",
+          "lastName",
+          "email",
+          "role",
+          "status",
+          "isVerified",
+          "verificationMethod",
+          "universityEmail",
+          "group",
+          "mustReselectGroup",
+          "canChangeGroup",
+          "nextGroupChangeAllowedAt",
+          "mustChangePassword"
+        ],
+        "type": "object",
+        "properties": {
+          "id": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "firstName": {
+            "type": "string"
+          },
+          "lastName": {
+            "type": "string"
+          },
+          "email": {
+            "type": "string"
+          },
+          "role": {
+            "$ref": "#/components/schemas/UserRole"
+          },
+          "status": {
+            "$ref": "#/components/schemas/UserStatus"
+          },
+          "isVerified": {
+            "type": "boolean"
+          },
+          "verificationMethod": {
+            "oneOf": [
+              {
+                "type": "null"
+              },
+              {
+                "$ref": "#/components/schemas/VerificationMethod"
+              }
+            ]
+          },
+          "universityEmail": {
+            "type": [
+              "null",
+              "string"
+            ]
+          },
+          "group": {
+            "oneOf": [
+              {
+                "type": "null"
+              },
+              {
+                "$ref": "#/components/schemas/UserGroupResponse"
+              }
+            ]
+          },
+          "mustReselectGroup": {
+            "type": "boolean"
+          },
+          "canChangeGroup": {
+            "type": "boolean"
+          },
+          "nextGroupChangeAllowedAt": {
+            "type": [
+              "null",
+              "string"
+            ],
+            "format": "date-time"
+          },
+          "mustChangePassword": {
+            "type": "boolean"
+          }
+        }
+      },
+      "DayInfo": {
+        "required": [
+          "index",
+          "name"
+        ],
+        "type": "object",
+        "properties": {
+          "index": {
+            "type": "integer",
+            "format": "int32"
+          },
+          "name": {
+            "type": "string"
+          }
+        },
+        "description": "Jour de la semaine EduPage : 0 = lundi … 5 = samedi."
+      },
+      "ForgotPasswordRequest": {
+        "required": [
+          "email"
+        ],
+        "type": "object",
+        "properties": {
+          "email": {
+            "type": "string"
+          }
+        },
+        "description": "E-mail personnel ou adresse universitaire vérifiée."
+      },
+      "FreeRoomsResponse": {
+        "required": [
+          "day",
+          "dayName",
+          "period",
+          "start",
+          "end",
+          "week",
+          "dataFetchedAt",
+          "rooms"
+        ],
+        "type": "object",
+        "properties": {
+          "day": {
+            "type": "integer",
+            "description": "Jour (0 = lundi).",
+            "format": "int32"
+          },
+          "dayName": {
+            "type": "string",
+            "description": "Nom du jour."
+          },
+          "period": {
+            "type": "integer",
+            "description": "Période (1 = première).",
+            "format": "int32"
+          },
+          "start": {
+            "type": "string",
+            "description": "Début de la période.",
+            "format": "time"
+          },
+          "end": {
+            "type": "string",
+            "description": "Fin de la période.",
+            "format": "time"
+          },
+          "week": {
+            "type": [
+              "null",
+              "integer"
+            ],
+            "description": "Semaine demandée (0 = A, 1 = B) ; null = libre les deux semaines.",
+            "format": "int32"
+          },
+          "dataFetchedAt": {
+            "type": "string",
+            "description": "Date de la donnée EduPage utilisée.",
+            "format": "date-time"
+          },
+          "rooms": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/RoomInfo"
+            },
+            "description": "Salles libres."
+          }
+        }
+      },
+      "GroupImportResult": {
+        "required": [
+          "runId",
+          "succeeded",
+          "guardTriggered",
+          "error",
+          "received",
+          "activeBefore",
+          "created",
+          "updated",
+          "reactivated",
+          "deactivated",
+          "unchanged",
+          "unparsedNames",
+          "finishedAt"
+        ],
+        "type": "object",
+        "properties": {
+          "runId": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "succeeded": {
+            "type": "boolean"
+          },
+          "guardTriggered": {
+            "type": "boolean"
+          },
+          "error": {
+            "type": [
+              "null",
+              "string"
+            ]
+          },
+          "received": {
+            "type": "integer",
+            "format": "int32"
+          },
+          "activeBefore": {
+            "type": "integer",
+            "format": "int32"
+          },
+          "created": {
+            "type": "integer",
+            "format": "int32"
+          },
+          "updated": {
+            "type": "integer",
+            "format": "int32"
+          },
+          "reactivated": {
+            "type": "integer",
+            "format": "int32"
+          },
+          "deactivated": {
+            "type": "integer",
+            "format": "int32"
+          },
+          "unchanged": {
+            "type": "integer",
+            "format": "int32"
+          },
+          "unparsedNames": {
+            "type": "array",
+            "items": {
+              "type": "string"
+            }
+          },
+          "finishedAt": {
+            "type": "string",
+            "format": "date-time"
+          },
+          "academicYearChanged": {
+            "type": "boolean",
+            "default": false
+          },
+          "previousEdupageYear": {
+            "type": [
+              "null",
+              "integer"
+            ],
+            "format": "int32"
+          },
+          "studentsFlaggedForReselection": {
+            "type": "integer",
+            "format": "int32",
+            "default": 0
+          },
+          "studentsReassigned": {
+            "type": "integer",
+            "format": "int32",
+            "default": 0
+          },
+          "reassignedGroups": {
+            "type": [
+              "null",
+              "array"
+            ],
+            "items": {
+              "type": "string"
+            }
+          },
+          "groupsWithoutReplacement": {
+            "type": [
+              "null",
+              "array"
+            ],
+            "items": {
+              "type": "string"
+            }
+          }
+        },
+        "description": "Résultat d'une synchronisation. `AcademicYearChanged` : une année EduPage plus récente que\nl'actuelle (`PreviousEdupageYear`) a été détectée et « nouvelle année universitaire » déclenchée.\n`StudentsFlaggedForReselection` : étudiants obligés de rechoisir leur classe suite à cet import.\n`StudentsReassigned` / `ReassignedGroups` : même année, étudiants rattachés automatiquement à\nla nouvelle classe de même nom (« ancienne → nouvelle »). `GroupsWithoutReplacement` : classes\ndisparues sans remplaçant, dont les étudiants doivent rechoisir leur classe.\n`Error` : raison de l'échec, ou erreur survenue lors de la mise à jour des étudiants."
+      },
+      "GroupSyncItem": {
+        "required": [
+          "edupageId",
+          "name"
+        ],
+        "type": "object",
+        "properties": {
+          "edupageId": {
+            "type": "string",
+            "description": "Identifiant EduPage de la classe."
+          },
+          "name": {
+            "type": "string",
+            "description": "Nom court (ex : LEEA1ATD1TP2)."
+          },
+          "displayName": {
+            "type": [
+              "null",
+              "string"
+            ],
+            "description": "Nom long, facultatif."
+          }
+        }
+      },
+      "GroupSyncRequest": {
+        "required": [
+          "groups"
+        ],
+        "type": "object",
+        "properties": {
+          "groups": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/GroupSyncItem"
+            },
+            "description": "Classes."
+          },
+          "edupageYear": {
+            "type": [
+              "null",
+              "integer"
+            ],
+            "description": "Année EduPage (ex : 2026) ; facultative.",
+            "format": "int32"
+          }
+        },
+        "description": "Liste complète des classes : celles absentes seront désactivées (sauf garde-fou)."
+      },
+      "GroupSyncStatusResponse": {
+        "required": [
+          "lastRun",
+          "lastSuccessfulRun"
+        ],
+        "type": "object",
+        "properties": {
+          "lastRun": {
+            "oneOf": [
+              {
+                "type": "null"
+              },
+              {
+                "$ref": "#/components/schemas/GroupImportResult"
+              }
+            ]
+          },
+          "lastSuccessfulRun": {
+            "oneOf": [
+              {
+                "type": "null"
+              },
+              {
+                "$ref": "#/components/schemas/GroupImportResult"
+              }
+            ]
+          }
+        },
+        "description": "Dernière synchronisation, et dernière synchronisation réussie."
+      },
+      "GroupTreeLeaf": {
+        "required": [
+          "groupId",
+          "fullName",
+          "displayName"
+        ],
+        "type": "object",
+        "properties": {
+          "groupId": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "fullName": {
+            "type": "string"
+          },
+          "displayName": {
+            "type": [
+              "null",
+              "string"
+            ]
+          }
+        },
+        "description": "Classe dont le nom ne respecte pas le format : proposée à part."
+      },
+      "GroupTreeLevel": {
+        "required": [
+          "level",
+          "tds"
+        ],
+        "type": "object",
+        "properties": {
+          "level": {
+            "type": "integer",
+            "format": "int32"
+          },
+          "tds": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/GroupTreeTd"
+            }
+          }
+        }
+      },
+      "GroupTreeProgram": {
+        "required": [
+          "program",
+          "name",
+          "category",
+          "levels"
+        ],
+        "type": "object",
+        "properties": {
+          "program": {
+            "type": "string"
+          },
+          "name": {
+            "type": "string"
+          },
+          "category": {
+            "$ref": "#/components/schemas/ProgramCategory"
+          },
+          "levels": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/GroupTreeLevel"
+            }
+          }
+        },
+        "description": "Program : code EduPage (LEEA) ; Name : nom complet affiché ; Category : type de diplôme."
+      },
+      "GroupTreeResponse": {
+        "required": [
+          "programs",
+          "unclassified"
+        ],
+        "type": "object",
+        "properties": {
+          "programs": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/GroupTreeProgram"
+            }
+          },
+          "unclassified": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/GroupTreeLeaf"
+            }
+          }
+        },
+        "description": "Classes actives en cascade filière → niveau → TD → TP (formulaire d'inscription)."
+      },
+      "GroupTreeTd": {
+        "required": [
+          "td",
+          "section",
+          "tps"
+        ],
+        "type": "object",
+        "properties": {
+          "td": {
+            "type": [
+              "null",
+              "integer"
+            ],
+            "format": "int32"
+          },
+          "section": {
+            "type": [
+              "null",
+              "string"
+            ]
+          },
+          "tps": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/GroupTreeTp"
+            }
+          }
+        },
+        "description": "Td est null pour une classe sans TD (ex : MPITC1). Section : A, B, C… ou parcours (info, maths) ;\nles numéros de TD sont uniques au sein d'un niveau, toutes sections confondues."
+      },
+      "GroupTreeTp": {
+        "required": [
+          "tp",
+          "groupId",
+          "fullName",
+          "displayName"
+        ],
+        "type": "object",
+        "properties": {
+          "tp": {
+            "type": [
+              "null",
+              "integer"
+            ],
+            "format": "int32"
+          },
+          "groupId": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "fullName": {
+            "type": "string"
+          },
+          "displayName": {
+            "type": [
+              "null",
+              "string"
+            ]
+          }
+        },
+        "description": "Feuille sélectionnable. Tp est null pour une classe sans TP."
+      },
+      "HttpValidationProblemDetails": {
+        "type": "object",
+        "properties": {
+          "type": {
+            "type": [
+              "null",
+              "string"
+            ]
+          },
+          "title": {
+            "type": [
+              "null",
+              "string"
+            ]
+          },
+          "status": {
+            "type": [
+              "null",
+              "integer"
+            ],
+            "format": "int32"
+          },
+          "detail": {
+            "type": [
+              "null",
+              "string"
+            ]
+          },
+          "instance": {
+            "type": [
+              "null",
+              "string"
+            ]
+          },
+          "errors": {
+            "type": "object",
+            "additionalProperties": {
+              "type": "array",
+              "items": {
+                "type": "string"
+              }
+            }
+          }
+        }
+      },
+      "InviteUserRequest": {
+        "required": [
+          "firstName",
+          "lastName",
+          "email",
+          "role"
+        ],
+        "type": "object",
+        "properties": {
+          "firstName": {
+            "type": "string"
+          },
+          "lastName": {
+            "type": "string"
+          },
+          "email": {
+            "type": "string"
+          },
+          "role": {
+            "$ref": "#/components/schemas/UserRole"
+          }
+        }
+      },
+      "LoginRequest": {
+        "required": [
+          "email",
+          "password"
+        ],
+        "type": "object",
+        "properties": {
+          "email": {
+            "type": "string"
+          },
+          "password": {
+            "type": "string"
+          }
+        }
+      },
+      "PeriodInfo": {
+        "required": [
+          "number",
+          "start",
+          "end"
+        ],
+        "type": "object",
+        "properties": {
+          "number": {
+            "type": "integer",
+            "format": "int32"
+          },
+          "start": {
+            "type": "string",
+            "format": "time"
+          },
+          "end": {
+            "type": "string",
+            "format": "time"
+          }
+        }
+      },
+      "ProblemDetails": {
+        "type": "object",
+        "properties": {
+          "type": {
+            "type": [
+              "null",
+              "string"
+            ]
+          },
+          "title": {
+            "type": [
+              "null",
+              "string"
+            ]
+          },
+          "status": {
+            "type": [
+              "null",
+              "integer"
+            ],
+            "format": "int32"
+          },
+          "detail": {
+            "type": [
+              "null",
+              "string"
+            ]
+          },
+          "instance": {
+            "type": [
+              "null",
+              "string"
+            ]
+          }
+        }
+      },
+      "ProgramCategory": {
+        "enum": [
+          "CyclePreparatoire",
+          "Licence",
+          "MastereProfessionnel",
+          "MastereRecherche",
+          "Autre"
+        ],
+        "description": "Type de diplôme, pour regrouper les filières dans les listes."
+      },
+      "RegisterRequest": {
+        "required": [
+          "firstName",
+          "lastName",
+          "email",
+          "password",
+          "confirmPassword",
+          "groupId"
+        ],
+        "type": "object",
+        "properties": {
+          "firstName": {
+            "type": "string"
+          },
+          "lastName": {
+            "type": "string"
+          },
+          "email": {
+            "type": "string"
+          },
+          "password": {
+            "type": "string"
+          },
+          "confirmPassword": {
+            "type": "string"
+          },
+          "groupId": {
+            "type": "string",
+            "format": "uuid"
+          }
+        }
+      },
+      "ResetPasswordRequest": {
+        "required": [
+          "email",
+          "code",
+          "newPassword",
+          "confirmPassword"
+        ],
+        "type": "object",
+        "properties": {
+          "email": {
+            "type": "string"
+          },
+          "code": {
+            "type": "string"
+          },
+          "newPassword": {
+            "type": "string"
+          },
+          "confirmPassword": {
+            "type": "string"
+          }
+        }
+      },
+      "RoomInfo": {
+        "required": [
+          "id",
+          "name"
+        ],
+        "type": "object",
+        "properties": {
+          "id": {
+            "type": "string"
+          },
+          "name": {
+            "type": "string"
+          }
+        }
+      },
+      "RoomsResponse": {
+        "required": [
+          "dataFetchedAt",
+          "timetableNumber",
+          "edupageYear",
+          "rooms",
+          "periods",
+          "days",
+          "weeks"
+        ],
+        "type": "object",
+        "properties": {
+          "dataFetchedAt": {
+            "type": "string",
+            "format": "date-time"
+          },
+          "timetableNumber": {
+            "type": "string"
+          },
+          "edupageYear": {
+            "type": [
+              "null",
+              "integer"
+            ],
+            "format": "int32"
+          },
+          "rooms": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/RoomInfo"
+            }
+          },
+          "periods": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/PeriodInfo"
+            }
+          },
+          "days": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/DayInfo"
+            }
+          },
+          "weeks": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/WeekInfo"
+            }
+          }
+        }
+      },
+      "StartUniversityVerificationRequest": {
+        "required": [
+          "universityEmail"
+        ],
+        "type": "object",
+        "properties": {
+          "universityEmail": {
+            "type": "string"
+          }
+        }
+      },
+      "UserGroupResponse": {
+        "required": [
+          "id",
+          "fullName"
+        ],
+        "type": "object",
+        "properties": {
+          "id": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "fullName": {
+            "type": "string"
+          }
+        }
+      },
+      "UserRole": {
+        "enum": [
+          "Etudiant",
+          "Delegue",
+          "Enseignant",
+          "Admin"
+        ],
+        "description": "Les noms sont identiques à AppRoles."
+      },
+      "UserStatus": {
+        "enum": [
+          "PendingInvitation",
+          "Active",
+          "Suspended"
+        ]
+      },
+      "VerificationCodeSentResponse": {
+        "required": [
+          "expiresAt",
+          "resendAvailableAt"
+        ],
+        "type": "object",
+        "properties": {
+          "expiresAt": {
+            "type": "string",
+            "format": "date-time"
+          },
+          "resendAvailableAt": {
+            "type": "string",
+            "format": "date-time"
+          }
+        }
+      },
+      "VerificationMethod": {
+        "enum": [
+          "UniversityEmail",
+          "Delegate",
+          "Admin",
+          "Invitation",
+          null
+        ]
+      },
+      "WeekInfo": {
+        "required": [
+          "index",
+          "name"
+        ],
+        "type": "object",
+        "properties": {
+          "index": {
+            "type": "integer",
+            "format": "int32"
+          },
+          "name": {
+            "type": "string"
+          }
+        },
+        "description": "Semaine d'alternance : 0 = A, 1 = B."
+      }
+    },
+    "securitySchemes": {
+      "Bearer": {
+        "type": "http",
+        "description": "Access token JWT (15 min) obtenu via /api/auth/login ou /api/auth/refresh.",
+        "scheme": "bearer",
+        "bearerFormat": "JWT"
+      },
+      "ApiKey": {
+        "type": "apiKey",
+        "description": "Clé d'API de service (synchronisation EduPage).",
+        "name": "X-Api-Key",
+        "in": "header"
+      }
+    }
+  },
+  "tags": [
+    {
+      "name": "Me"
+    },
+    {
+      "name": "Invitations"
+    },
+    {
+      "name": "EduPage"
+    },
+    {
+      "name": "Groups"
+    },
+    {
+      "name": "Auth"
+    },
+    {
+      "name": "Verification"
+    },
+    {
+      "name": "Delegate"
+    },
+    {
+      "name": "Admin"
+    },
+    {
+      "name": "Rooms"
+    }
+  ]
+}

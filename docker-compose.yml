@@ -1,6 +1,6 @@
 # Environnement local complet : PostgreSQL, Redis, S3 (RustFS), Mailpit (SMTP de test) et l'API.
 #   cp .env.example .env
-#   docker compose up -d            # tout, API comprise
+#   docker compose up -d --build    # tout : frontend sur http://localhost:3000, API sur :8080
 #   docker compose up -d postgres redis s3 s3-init mailpit   # seulement les dépendances (API lancée avec dotnet run)
 # Toutes les images sont multi-architectures (amd64 + arm64).
 
@@ -108,10 +108,14 @@ services:
       Auth__RefreshCookie__Secure: ${REFRESH_COOKIE_SECURE:-false}
       Cors__AllowedOrigins__0: ${FRONTEND_URL:-http://localhost:3000}
       Frontend__BaseUrl: ${FRONTEND_URL:-http://localhost:3000}
-      Smtp__Host: mailpit
-      Smtp__Port: "1025"
-      Smtp__Security: None
+      # Par défaut Mailpit (rien ne sort) ; un vrai SMTP (Gmail…) se configure dans .env.
+      Smtp__Host: ${SMTP_HOST:-mailpit}
+      Smtp__Port: ${SMTP_PORT:-1025}
+      Smtp__Security: ${SMTP_SECURITY:-None}
+      Smtp__Username: ${SMTP_USERNAME:-}
+      Smtp__Password: ${SMTP_PASSWORD:-}
       Smtp__FromAddress: ${SMTP_FROM:-no-reply@fsmhub.local}
+      Smtp__FromName: ${SMTP_FROM_NAME:-myFsm}
       Storage__ServiceUrl: http://s3:9000
       Storage__AccessKey: ${S3_ACCESS_KEY:-fsmhub}
       Storage__SecretKey: ${S3_SECRET_KEY:-fsmhub-dev-secret}
@@ -120,9 +124,21 @@ services:
       Storage__ForcePathStyle: "true"
       ApiKeys__Keys__GroupSync: ${GROUP_SYNC_API_KEY_SHA256:-}
       EduPage__Sync__Enabled: ${EDUPAGE_SYNC_ENABLED:-false}
+      Timetable__RoomOccupancy__Enabled: ${ROOM_OCCUPANCY_ENABLED:-false}
       EduPage__Sync__DailyAt: ${EDUPAGE_SYNC_DAILY_AT:-03:30}
       Bootstrap__AdminEmail: ${BOOTSTRAP_ADMIN_EMAIL:-}
       Bootstrap__AdminPassword: ${BOOTSTRAP_ADMIN_PASSWORD:-}
+
+  # Frontend (PWA React) servi par nginx, qui relaie /api vers le service api : http://localhost:3000
+  web:
+    build:
+      context: ./web
+      dockerfile: Dockerfile
+    image: fsmhub-web:local
+    depends_on:
+      - api
+    ports:
+      - "3000:80"
 
 volumes:
   postgres-data:

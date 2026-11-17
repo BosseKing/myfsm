@@ -1,0 +1,4 @@
+# Fins de ligne LF dans le dépôt (Dockerfile, scripts et YAML s'exécutent sous Linux).
+* text=auto eol=lf
+*.png binary
+*.jpg binary

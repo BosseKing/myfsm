@@ -9,7 +9,7 @@ boîte** du destinataire (pensez aux spams). Sans elles, rien ne sort : tout arr
 
 > **Règle :** chaque nouvelle étape du projet ajoute ici ses scénarios (et ses pages dans `web/`) avant la fusion.
 
-Dernière mise à jour : fond blanc et bleu universitaire, accueil en captures, page d'accueil, noms complets des filières, envoi réel des e-mails par Gmail.
+Dernière mise à jour : emploi du temps par classe (Aujourd'hui, Semaine, réglages admin). Le profil est désormais sur **/profil**.
 
 ---
 
@@ -100,7 +100,7 @@ Sans le seed, la base ne contient que l'admin initial et les classes déjà sync
 
 ## 6. Profil et changement de classe
 
-1. Profil → **Changer de classe** → ✅ la classe actuelle est présélectionnée dans la cascade.
+1. **Profil** (menu, ou http://localhost:3000/profil) → **Changer de classe** → ✅ la classe actuelle est présélectionnée dans la cascade.
 2. Choisir une autre classe → ✅ « Classe enregistrée », profil à jour (libre pendant 24 h après l'inscription,
    puis 1 fois / 30 jours : le bouton est alors remplacé par la date du prochain changement possible).
 3. Profil → **Changer de mot de passe** → ✅ les autres appareils sont déconnectés.
@@ -152,14 +152,51 @@ Sans le seed, la base ne contient que l'admin initial et les classes déjà sync
 
 ---
 
+## 11. Emploi du temps par classe
+
+**Prérequis :** l'emploi du temps est récupéré sur EduPage pendant la synchro (nuit, ou bouton admin).
+En local la synchro nocturne est désactivée : se connecter en admin → **Synchro** → **Synchroniser depuis EduPage**
+(il faut qu'EduPage réponde). ✅ La carte **Emploi du temps** affiche « En vigueur », la validité
+(13/09/2026 → 31/12/2026), environ 2 100 séances et 199 classes, et la semaine en cours (A ou B).
+
+1. **Avant toute synchro** (base remise à zéro) : un étudiant ouvre l'application → ✅ « Emploi du temps pas
+   encore disponible… reviens demain » (jamais une page vide).
+2. **Aujourd'hui** (page d'accueil après connexion), avec un étudiant **non vérifié** (inscription en
+   LSI1ATD3TP6 par exemple) → ✅ bandeau « Accès limité », mais l'emploi du temps s'affiche :
+   - pendant un cours : carte bleue **En cours · fin dans …** avec barre de progression ;
+   - entre deux cours : **Prochain cours · dans …** ;
+   - les cours passés sont grisés ; après le dernier cours : « Fini pour aujourd'hui. Prochain cours : … » ;
+   - dimanche ou jour sans cours : « Pas de cours aujourd'hui » + le prochain cours (même la semaine suivante).
+3. Chaque séance montre l'horaire, la matière, le type (**Cours / TD / TP**, couleur différente), la salle, le
+   nom de l'enseignant tel qu'affiché sur EduPage, et si besoin **Commun à N classes**, **Semaine A/B seulement**,
+   **Groupe 1 / 2**.
+4. **Semaine** (menu) sur téléphone → ✅ un jour à la fois, ouvert sur aujourd'hui ; **glisser** à gauche / à droite
+   change de jour et l'onglet du haut suit ; toucher un onglet y va directement. Badge **Semaine A / B**.
+5. Flèches **‹ ›** : semaine précédente / suivante → ✅ les séances « Semaine A seulement » / « Semaine B
+   seulement » alternent ; **Cette semaine** revient à aujourd'hui.
+6. Aller jusqu'en janvier (ou ouvrir http://localhost:3000/emploi-du-temps?semaine=2027-02-01) → ✅ « Pas
+   d'emploi du temps EduPage pour cette période (examens ou vacances) » + bouton **Aller à la dernière semaine**.
+7. Sur ordinateur → ✅ les 6 jours côte à côte, aujourd'hui souligné en orange.
+8. Se connecter en **enseignant** ou **admin** → page Aujourd'hui : ✅ « L'emploi du temps enseignant arrivera
+   bientôt » (jamais « choisis ta classe »).
+9. Admin → Synchro → **Inverser les semaines A et B** → ✅ la semaine en cours change de lettre, et côté
+   étudiant (après rechargement) le badge et les séances A/B s'inversent. Revenir avec **Revenir à l'alternance
+   par défaut**.
+10. Changer de classe (Profil → Changer de classe) → ✅ la page Aujourd'hui montre les cours de la nouvelle classe.
+
+Garde-fou (import EduPage vide ou avec moins de la moitié des séances) : impossible à provoquer à la main
+avec le vrai EduPage ; couvert par un test automatique. Si cela arrive, Admin → Synchro affiche un bandeau
+**Import bloqué par le garde-fou** avec les séances avant / après et un bouton **Appliquer quand même**.
+
 ## Couvert uniquement par les tests automatiques
 
-`dotnet test` (Docker requis) : délai de 30 jours entre deux changements de classe, réutilisation d'un refresh
+`dotnet test` (Docker requis) : garde-fou de l'emploi du temps et application forcée, calcul des semaines A/B,
+cours communs à plusieurs classes, délai de 30 jours entre deux changements de classe, réutilisation d'un refresh
 token volé, expiration de session (30 j glissants, 90 j max), synchro nocturne, nouvelle année automatique,
 rattachement des étudiants quand une classe change d'identifiant EduPage, migrations sur une base existante.
 
 ## Checklist avant fusion
 
 - [ ] `docker compose up -d --build` sans erreur, http://localhost:3000 s'ouvre
-- [ ] Sections 0 à 9 : comportements ✅ constatés
+- [ ] Sections 0 à 9 et 11 : comportements ✅ constatés
 - [ ] `dotnet test` vert ; `npm run build` (dans `web/`) sans erreur

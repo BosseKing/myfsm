@@ -5,6 +5,7 @@ import { ApiError } from "./api/errors";
 import { refreshSession } from "./api/client";
 import { App } from "./App";
 import "@fontsource-variable/inter/wght.css";
+import "@fontsource-variable/bricolage-grotesque/index.css";
 import "./styles.css";
 
 const queryClient = new QueryClient({

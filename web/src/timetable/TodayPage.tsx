@@ -2,9 +2,10 @@ import { useEffect, useState } from "react";
 import { Link, useLocation } from "react-router";
 import { isStudent } from "../auth/session";
 import { useMe } from "../auth/useMe";
+import { Icon } from "../components/Icon";
 import { Alert, ErrorAlert, Loading } from "../components/ui";
 import { UNIVERSITY_DOMAIN } from "../format";
-import { SessionRow, TimetableStatusMessage } from "./components";
+import { KindPill, SessionRow, TimetableStatusMessage } from "./components";
 import {
   addDays, formatDelay, formatLongDay, formatWeekday, nowInTunis, toMinutes, useMyTimetable, type MyTimetable, type Session,
 } from "./timetable";
@@ -21,7 +22,6 @@ function useNow() {
 
 type Upcoming = { date: string; session: Session };
 
-/** Première séance après aujourd'hui dans une semaine donnée. */
 function firstAfter(data: MyTimetable | undefined, today: string): Upcoming | null {
   for (const day of data?.days ?? []) {
     if (day.date > today && day.sessions[0]) return { date: day.date, session: day.sessions[0] };
@@ -29,13 +29,14 @@ function firstAfter(data: MyTimetable | undefined, today: string): Upcoming | nu
   return null;
 }
 
-/** Page d'accueil connectée : les cours du jour de ma classe, le cours en cours ou le prochain mis en avant. */
+/** Accueil connecté : le cours du moment, la journée, et les rubriques du réseau. */
 export function TodayPage() {
   const user = useMe();
   const location = useLocation();
   const notice = (location.state as { notice?: string } | null)?.notice;
   const now = useNow();
   const week = useMyTimetable();
+  const student = isStudent(user);
 
   const data = week.data;
   const today = data?.week?.today ?? now.date;
@@ -43,66 +44,139 @@ export function TodayPage() {
   const sessions = day?.sessions ?? [];
   const current = sessions.find((s) => toMinutes(s.start) <= now.minutes && now.minutes < toMinutes(s.end));
   const next = sessions.find((s) => toMinutes(s.start) > now.minutes);
-
-  // Plus de cours aujourd'hui : prochain cours plus tard dans la semaine, sinon la semaine suivante.
-  const laterThisWeek = data?.status === "available" ? firstAfter(data, today) : null;
-  const needNextWeek = data?.status === "available" && !current && !next && !laterThisWeek;
-  const nextWeek = useMyTimetable(data?.week ? addDays(data.week.monday, 7) : null, needNextWeek);
-  const upcoming = !current && !next ? laterThisWeek ?? firstAfter(nextWeek.data, today) : null;
   const available = data?.status === "available";
 
-  const subtitle = [formatLongDay(today), available && data?.week ? `Semaine ${data.week.parity}` : null, data?.group?.fullName]
-    .filter(Boolean).join(" · ");
-
-  const noteFor = (s: Session) => {
-    if (s === current) return `En cours · fin dans ${formatDelay(toMinutes(s.end) - now.minutes)}`;
-    if (s === next && !current) return `Prochain cours · dans ${formatDelay(toMinutes(s.start) - now.minutes)}`;
-    return undefined;
-  };
+  const laterThisWeek = available ? firstAfter(data, today) : null;
+  const needNextWeek = available && !current && !next && !laterThisWeek;
+  const nextWeek = useMyTimetable(data?.week ? addDays(data.week.monday, 7) : null, needNextWeek);
+  const upcoming = !current && !next ? laterThisWeek ?? firstAfter(nextWeek.data, today) : null;
 
   return (
-    <main className="page">
-      <header className="page-header">
-        <p className="muted small">{subtitle}</p>
-        <h1>Aujourd'hui</h1>
+    <main className="page page-home">
+      <header className="home-head">
+        <p className="home-date">
+          {formatLongDay(today)}
+          {available && data?.week && <span className="week-chip">Semaine {data.week.parity}</span>}
+        </p>
+        <h1>Salut {user.firstName}</h1>
       </header>
 
-      <div className="stack">
-        {notice && <Alert kind="success">{notice}</Alert>}
-        {isStudent(user) && !user.isVerified && (
-          <Alert kind="info">
-            Accès limité tant que ton adresse @{UNIVERSITY_DOMAIN} n'est pas confirmée.{" "}
-            <Link to="/verification">Vérifier mon compte</Link>
-          </Alert>
-        )}
+      {notice && <Alert kind="success">{notice}</Alert>}
+      {student && !user.isVerified && (
+        <Alert kind="warning">
+          <strong>Accès limité.</strong> Confirme ton adresse @{UNIVERSITY_DOMAIN} pour profiter de tout myFsm.{" "}
+          <Link to="/verification">Vérifier mon compte</Link>
+        </Alert>
+      )}
 
-        {week.isPending ? <Loading label="Chargement…" /> : week.isError ? <ErrorAlert error={week.error} /> : data && !available ? (
-          <TimetableStatusMessage data={data} />
-        ) : sessions.length === 0 ? (
-          <section className="tt-empty tt-empty-left">
-            <h2>{day && !day.inPeriod ? "Pas de cours publié aujourd'hui" : "Pas de cours aujourd'hui"}</h2>
-            <div className="tt-empty-body">
-              {upcoming ? (
-                <p>Prochain cours : {formatWeekday(upcoming.date)} {Number(upcoming.date.slice(8))} à <span className="tabular">{upcoming.session.start}</span>, {upcoming.session.subject}.</p>
-              ) : nextWeek.isFetching ? <p>Recherche du prochain cours…</p> : <p>Aucun autre cours cette semaine.</p>}
-            </div>
+      <div className="home-grid">
+        <div className="home-main">
+          {week.isPending ? <Loading label="Chargement…" /> : week.isError ? <ErrorAlert error={week.error} /> : data && !available ? (
+            <TimetableStatusMessage data={data} />
+          ) : (
+            <>
+              <NowCard current={current} next={next} upcoming={upcoming} now={now.minutes} inPeriod={day?.inPeriod ?? true} />
+
+              {sessions.length > 0 && (
+                <section className="home-section">
+                  <div className="section-head">
+                    <h2>Aujourd'hui</h2>
+                    <Link to="/emploi-du-temps">Toute la semaine <Icon name="arrowRight" size={16} /></Link>
+                  </div>
+                  <div className="session-list">
+                    {sessions.map((s) => (
+                      <SessionRow key={s.id} session={s}
+                        state={s === current ? "current" : toMinutes(s.end) <= now.minutes ? "past" : undefined} />
+                    ))}
+                  </div>
+                </section>
+              )}
+              {sessions.length === 0 && (
+                <Link className="btn btn-secondary btn-block" to="/emploi-du-temps">Voir toute la semaine</Link>
+              )}
+            </>
+          )}
+        </div>
+
+        <aside className="bento">
+          {student && (
+            <Link to="/profil" className="tile tone-mint">
+              <span className="tile-icon"><Icon name="users" /></span>
+              <span className="tile-label">Ma classe</span>
+              <strong className="tile-value">{user.group?.fullName ?? "À choisir"}</strong>
+            </Link>
+          )}
+          <Link to={student && !user.isVerified ? "/verification" : "/profil"} className="tile tone-sky">
+            <span className="tile-icon"><Icon name="shield" /></span>
+            <span className="tile-label">Mon compte</span>
+            <strong className="tile-value">{!student || user.isVerified ? "Vérifié" : "À vérifier"}</strong>
+          </Link>
+          {user.role === "Delegue" && user.isVerified && (
+            <Link to="/delegue" className="tile tone-sun">
+              <span className="tile-icon"><Icon name="users" /></span>
+              <span className="tile-label">Délégué</span>
+              <strong className="tile-value">Valider ma classe</strong>
+            </Link>
+          )}
+          <section className="tile tile-wide tone-pink" aria-label="Bientôt sur myFsm">
+            <span className="tile-label">Bientôt sur myFsm</span>
+            <strong className="tile-value">Le réseau de la fac</strong>
+            <ul className="soon-list">
+              <li><Icon name="feed" size={16} /> Fil de la fac</li>
+              <li><Icon name="sparkles" size={16} /> Clubs et événements</li>
+              <li><Icon name="chat" size={16} /> Messages de classe</li>
+            </ul>
           </section>
-        ) : (
-          <div className="session-list">
-            {sessions.map((s) => (
-              <SessionRow key={s.id} session={s} note={noteFor(s)}
-                state={s === current ? "current" : toMinutes(s.end) <= now.minutes ? "past" : undefined} />
-            ))}
-            {!current && !next && upcoming && (
-              <p className="muted small session-list-footer">
-                Fini pour aujourd'hui. Prochain cours : {formatWeekday(upcoming.date)} à {upcoming.session.start}, {upcoming.session.subject}.
-              </p>
-            )}
-          </div>
-        )}
-
-        {available && <Link className="btn btn-secondary btn-block" to="/emploi-du-temps">Voir la semaine</Link>}
+        </aside>
       </div>
     </main>
+  );
+}
+
+/** Carte du moment : cours en cours (avec progression), prochain cours, ou journée terminée. */
+function NowCard({ current, next, upcoming, now, inPeriod }: {
+  current?: Session; next?: Session; upcoming: Upcoming | null; now: number; inPeriod: boolean;
+}) {
+  const session = current ?? next;
+  if (!session) {
+    return (
+      <section className="now-card is-rest">
+        <p className="now-label">{inPeriod ? "Plus de cours aujourd'hui" : "Pas de cours publié aujourd'hui"}</p>
+        {upcoming ? (
+          <>
+            <h2>{upcoming.session.subject}</h2>
+            <p className="now-meta">
+              Prochain cours · {formatWeekday(upcoming.date)} {Number(upcoming.date.slice(8))} à {upcoming.session.start}
+              {upcoming.session.rooms.length > 0 && <> · {upcoming.session.rooms.join(", ")}</>}
+            </p>
+          </>
+        ) : <h2>Profite de ta journée</h2>}
+      </section>
+    );
+  }
+
+  const start = toMinutes(session.start);
+  const end = toMinutes(session.end);
+  return (
+    <section className={`now-card${current ? " is-live" : ""}`} aria-live="polite">
+      <p className="now-label">
+        {current ? <><span className="live-dot" aria-hidden /> En cours · fin dans {formatDelay(end - now)}</> : <>Prochain cours · dans {formatDelay(start - now)}</>}
+      </p>
+      <h2>{session.subject}</h2>
+      <p className="now-meta">
+        <span className="tabular">{session.start} – {session.end}</span>
+        {session.rooms.length > 0 && <> · {session.rooms.join(", ")}</>}
+        {session.teachers.length > 0 && <> · {session.teachers.join(", ")}</>}
+      </p>
+      <div className="now-foot">
+        <KindPill kind={session.kind} />
+        {session.subgroup && <span className="now-tag">{session.subgroup}</span>}
+      </div>
+      {current && (
+        <div className="progress" role="progressbar" aria-valuenow={Math.round(((now - start) / (end - start)) * 100)} aria-valuemin={0} aria-valuemax={100}>
+          <span style={{ width: `${Math.min(100, Math.max(0, ((now - start) / (end - start)) * 100))}%` }} />
+        </div>
+      )}
+    </section>
   );
 }

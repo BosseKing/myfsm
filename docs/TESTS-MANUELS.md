@@ -9,7 +9,7 @@ boîte** du destinataire (pensez aux spams). Sans elles, rien ne sort : tout arr
 
 > **Règle :** chaque nouvelle étape du projet ajoute ici ses scénarios (et ses pages dans `web/`) avant la fusion.
 
-Dernière mise à jour : nouveau design sobre (design system), récupération automatique de l'emploi du temps encadrée (5 min / 24 h).
+Dernière mise à jour : design « réseau étudiant » coloré et organisé ; accueil connecté (cours du moment, journée, tuiles) ; semaine en grille horaire sur ordinateur.
 
 ---
 
@@ -46,13 +46,15 @@ Sans le seed, la base ne contient que l'admin initial et les classes déjà sync
 
 ## Design (toutes les pages)
 
-✅ Fond blanc (noir en mode sombre du téléphone), texte presque noir, gris pour le secondaire, **une seule
-couleur** (bleu nuit) pour les boutons principaux, l'onglet actif et le cours en cours. Aucune bordure colorée,
-aucun dégradé, aucun emoji. Rouge seulement pour une erreur, vert seulement pour une confirmation.
+✅ Style jeune et coloré mais organisé : fond gris-lavande clair (noir en mode sombre du téléphone), cartes
+arrondies, violet pour les actions et l'onglet actif, et des couleurs **à rôle fixe** : Cours = violet, TD =
+corail, TP = vert menthe, autre = bleu (même code partout, légende sous la grille de la semaine). Titres en
+Bricolage Grotesque, texte en Inter. Sur téléphone : barre d'onglets en bas avec icônes (Accueil, Emploi du
+temps, Ma classe pour les délégués, Admin, Profil) ; les pages admin ont leurs sous-onglets.
 
 ## 0. Page d'accueil
 
-1. Ouvrir http://localhost:3000 sans être connecté → ✅ redirection vers **/accueil** : titre « L'emploi du temps de ta classe, toujours à jour. », capture téléphone (et semaine sur ordinateur), 6 fonctionnalités en texte, nombre réel de classes et de filières, boutons **Créer mon compte** / **Connexion**.
+1. Ouvrir http://localhost:3000 sans être connecté → ✅ redirection vers **/accueil** : titre « Le réseau des étudiants de la FSM. », téléphone avec l'application, nombre réel de classes et de filières, rubriques **Déjà disponible** et **Bientôt** (fil de la fac, clubs et événements, messages, salles libres : marquées « Bientôt »), boutons **Créer mon compte** / **Connexion**.
 2. Tester en mode sombre (thème du système) et en vue mobile → ✅ captures lisibles, aucun défilement
    horizontal.
 3. Sur les pages Connexion / Inscription, cliquer sur le logo → ✅ retour à l'accueil.
@@ -171,28 +173,31 @@ Une fois récupéré, l'emploi du temps reste en base même si EduPage tombe.
    recharger. Jamais « reviens demain ». Admin → Synchro → carte **Emploi du temps** : « En vigueur », validité
    13/09/2026 → 31/12/2026, environ 2 100 séances, 199 classes, semaine en cours A ou B.
    (Si EduPage ne répond pas : « EduPage ne répond pas pour le moment », nouvel essai automatique.)
-2. **Aujourd'hui** (page d'accueil après connexion), avec un étudiant **non vérifié** (inscription en
+2. **Accueil** (page d'accueil après connexion), avec un étudiant **non vérifié** (inscription en
    LSI1ATD3TP6 par exemple) → ✅ bandeau « Accès limité », mais l'emploi du temps s'affiche :
-   - pendant un cours : la ligne du cours a un fond légèrement teinté et « En cours · fin dans … » ;
+   - pendant un cours : grande carte violette **En cours · fin dans …** avec barre de progression ; la carte du
+     cours est entourée dans la liste ;
    - entre deux cours : **Prochain cours · dans …** ;
-   - les cours passés sont grisés ; après le dernier cours : « Fini pour aujourd'hui. Prochain cours : … » ;
+   - les cours passés sont atténués ; après le dernier cours : « Plus de cours aujourd'hui » + le prochain cours ;
    - dimanche ou jour sans cours : « Pas de cours aujourd'hui » + le prochain cours (même la semaine suivante).
-3. Chaque séance montre l'horaire (aligné à gauche), la matière en gras, puis en gris la salle, le type (**Cours / TD / TP**), le
+3. Chaque séance montre l'horaire (aligné à gauche), une carte teintée selon le type (**Cours / TD / TP**), la matière, la salle, le
    nom de l'enseignant tel qu'affiché sur EduPage, et si besoin **Commun à N classes**, **Semaine A/B seulement**,
    **Groupe 1 / 2**.
-4. **Semaine** (menu) sur téléphone → ✅ un jour à la fois, ouvert sur aujourd'hui ; **glisser** à gauche / à droite
-   change de jour et l'onglet du haut suit ; toucher un onglet y va directement. Badge **Semaine A / B**.
-5. Flèches **‹ ›** : semaine précédente / suivante → ✅ les séances « Semaine A seulement » / « Semaine B
-   seulement » alternent ; **Cette semaine** revient à aujourd'hui.
+4. **Emploi du temps** (onglet) sur téléphone → ✅ pastilles des 6 jours avec le nombre de cours, ouvert sur
+   aujourd'hui ; **glisser** à gauche / à droite change de jour et la pastille suit ; toucher une pastille y va.
+   Badge **Semaine A / B**.
+5. Flèches **‹ ›** : semaine précédente / suivante → ✅ les séances « Semaine A » / « Semaine B » alternent ;
+   **Aujourd'hui** revient à la semaine en cours.
 6. Aller jusqu'en janvier (ou ouvrir http://localhost:3000/emploi-du-temps?semaine=2027-02-01) → ✅ « Pas
    d'emploi du temps EduPage pour cette période (examens ou vacances) » + bouton **Aller à la dernière semaine**.
-7. Sur ordinateur → ✅ les 6 jours côte à côte, la date du jour en bleu nuit.
-8. Se connecter en **enseignant** ou **admin** → page Aujourd'hui : ✅ « L'emploi du temps enseignant arrivera
+7. Sur ordinateur → ✅ grille horaire : créneaux en lignes, jours en colonnes, cours de 2 créneaux sur deux
+   lignes, aujourd'hui entouré de violet, légende des couleurs en dessous.
+8. Se connecter en **enseignant** ou **admin** → page Accueil : ✅ « L'emploi du temps enseignant arrivera
    bientôt » (jamais « choisis ta classe »).
 9. Admin → Synchro → **Inverser les semaines A et B** → ✅ la semaine en cours change de lettre, et côté
    étudiant (après rechargement) le badge et les séances A/B s'inversent. Revenir avec **Revenir à l'alternance
    par défaut**.
-10. Changer de classe (Profil → Changer de classe) → ✅ la page Aujourd'hui montre les cours de la nouvelle classe.
+10. Changer de classe (Profil → Changer de classe) → ✅ la page Accueil montre les cours de la nouvelle classe.
 
 Garde-fou (import EduPage vide ou avec moins de la moitié des séances) : impossible à provoquer à la main
 avec le vrai EduPage ; couvert par un test automatique. Si cela arrive, Admin → Synchro affiche un bandeau

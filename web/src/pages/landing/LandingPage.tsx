@@ -1,27 +1,34 @@
 import { useQuery } from "@tanstack/react-query";
 import { Link } from "react-router";
 import { useSession } from "../../auth/session";
+import { Icon, type IconName } from "../../components/Icon";
 import { groupTreeQuery } from "../../components/GroupPicker";
 import todayShot from "../../assets/screens/today-mobile.webp";
-import weekShot from "../../assets/screens/week-desktop.webp";
 import "./landing.css";
 
-const FEATURES = [
-  { title: "Les cours du jour", text: "Le cours en cours et le suivant, avec l'heure, la salle et l'enseignant." },
-  { title: "Toute la semaine", text: "Un jour à la fois sur téléphone, toute la semaine sur ordinateur. Semaines A et B incluses." },
-  { title: "Toujours à jour", text: "L'emploi du temps vient d'EduPage et se met à jour chaque nuit." },
-  { title: "Ta classe en quatre choix", text: "Filière, niveau, TD et TP, avec les noms complets des filières." },
-  { title: "Compte vérifié", text: "Un code sur ton adresse universitaire, ou la validation par ton délégué." },
-  { title: "Sur ton téléphone", text: "S'installe comme une application. Mode sombre automatique." },
+type Feature = { icon: IconName; tone: string; title: string; text: string };
+
+/** Fonctionnalités disponibles aujourd'hui. */
+const AVAILABLE: Feature[] = [
+  { icon: "users", tone: "mint", title: "Ta classe en 4 choix", text: "Filière, niveau, TD, TP : avec les noms complets, impossible de se tromper." },
+  { icon: "shield", tone: "sky", title: "Un réseau vérifié", text: "Un code sur ton adresse @fsm.u-monastir.tn : seuls les étudiants de la fac." },
+  { icon: "sparkles", tone: "sun", title: "Ton délégué, ton relais", text: "Il valide les comptes de sa classe et garde la liste à jour." },
 ];
 
-/** Page d'accueil publique, sobre : ce que fait l'application, en une phrase et deux captures. */
+/** Rubriques annoncées : clairement marquées « bientôt », pas encore disponibles. */
+const SOON: Feature[] = [
+  { icon: "feed", tone: "pink", title: "Fil de la fac", text: "Annonces, infos de la scolarité et nouvelles de ta filière." },
+  { icon: "sparkles", tone: "coral", title: "Clubs et événements", text: "Les clubs de la FSM, leurs sorties et les événements du campus." },
+  { icon: "chat", tone: "violet", title: "Messages de classe", text: "Un espace pour échanger avec ta classe et ton délégué." },
+  { icon: "pin", tone: "sky", title: "Salles libres", text: "Trouver une salle pour réviser entre deux cours." },
+];
+
+/** Page d'accueil publique : myFsm, le réseau des étudiants de la FSM. */
 export function LandingPage() {
   const session = useSession();
   const connected = session.status === "authenticated";
   const tree = useQuery(groupTreeQuery);
 
-  // Chiffres réels, lus dans l'arbre des classes synchronisé avec EduPage.
   const programs = tree.data?.programs ?? [];
   const classCount = programs.reduce(
     (n, p) => n + p.levels.reduce((m, l) => m + l.tds.reduce((k, td) => k + td.tps.length, 0), 0),
@@ -31,70 +38,113 @@ export function LandingPage() {
   return (
     <div className="lp">
       <header className="lp-nav">
-        <Link to="/accueil" className="brand">myFsm</Link>
+        <Link to="/accueil" className="brand"><img src="/icon.svg" alt="" /> myFsm</Link>
         <span className="header-spacer" />
         {connected ? (
           <Link className="btn btn-small" to="/">Mon espace</Link>
         ) : (
           <div className="actions">
-            <Link className="btn btn-secondary btn-small" to="/connexion">Connexion</Link>
+            <Link className="btn btn-secondary btn-small lp-hide-xs" to="/connexion">Connexion</Link>
             <Link className="btn btn-small" to="/inscription">S'inscrire</Link>
           </div>
         )}
       </header>
 
       <main>
+        {/* ---------- Ouverture ---------- */}
         <section className="lp-hero">
-          <p className="muted small">Faculté des Sciences de Monastir</p>
-          <h1>L'emploi du temps de ta classe, toujours à jour.</h1>
-          <p className="lp-lede">
-            myFsm réunit ton emploi du temps, ta classe et ton compte étudiant, à partir des données officielles d'EduPage.
-          </p>
-          <div className="actions">
-            {connected ? (
-              <Link className="btn" to="/">Accéder à mon espace</Link>
-            ) : (
-              <>
-                <Link className="btn" to="/inscription">Créer mon compte</Link>
-                <Link className="btn btn-secondary" to="/connexion">Se connecter</Link>
-              </>
+          <div className="lp-hero-text">
+            <span className="lp-pill"><span className="lp-pill-dot" /> Faculté des Sciences de Monastir</span>
+            <h1>Le réseau des étudiants de la <span className="lp-mark">FSM</span>.</h1>
+            <p className="lp-lede">
+              Ton emploi du temps toujours à jour, ta classe, tes camarades. Et bientôt le fil de la fac, les clubs et les événements.
+            </p>
+            <div className="actions">
+              {connected ? (
+                <Link className="btn" to="/">Accéder à mon espace <Icon name="arrowRight" size={18} /></Link>
+              ) : (
+                <>
+                  <Link className="btn" to="/inscription">Rejoindre myFsm <Icon name="arrowRight" size={18} /></Link>
+                  <Link className="btn btn-secondary" to="/connexion">J'ai déjà un compte</Link>
+                </>
+              )}
+            </div>
+            {classCount > 0 && (
+              <dl className="lp-stats">
+                <div><dt>Classes</dt><dd>{classCount}</dd></div>
+                <div><dt>Filières</dt><dd>{programs.length}</dd></div>
+                <div><dt>Mise à jour</dt><dd>Chaque nuit</dd></div>
+              </dl>
             )}
           </div>
-          {classCount > 0 && (
-            <p className="muted small tabular">{classCount} classes · {programs.length} filières</p>
-          )}
+
+          <div className="lp-hero-visual" aria-hidden>
+            <div className="lp-blob" />
+            <figure className="lp-phone"><img src={todayShot} alt="" /></figure>
+            <span className="lp-sticker lp-sticker-1"><span className="kind-dot kind-cr" /> Prochain cours · 12:00</span>
+            <span className="lp-sticker lp-sticker-2"><Icon name="shield" size={16} /> Compte vérifié</span>
+            <span className="lp-sticker lp-sticker-3"><Icon name="users" size={16} /> LSI 1 · TD 3 · TP 6</span>
+          </div>
         </section>
 
-        <section className="lp-shots" aria-label="Aperçu de l'application">
-          <figure className="lp-shot lp-shot-mobile">
-            <img src={todayShot} alt="Page Aujourd'hui sur téléphone : le cours en cours et les cours de la journée" />
-          </figure>
-          <figure className="lp-shot lp-shot-desktop">
-            <img src={weekShot} alt="Vue semaine sur ordinateur : les six jours côte à côte" />
-          </figure>
+        {/* ---------- Disponible ---------- */}
+        <section className="lp-section">
+          <div className="lp-section-head">
+            <span className="lp-eyebrow">Déjà disponible</span>
+            <h2>Tout ce qu'il faut pour ta journée à la fac</h2>
+          </div>
+          <div className="lp-bento">
+            <article className="lp-card lp-card-hero tone-violet">
+              <span className="tile-icon"><Icon name="calendar" /></span>
+              <h3>Ton emploi du temps, toujours à jour</h3>
+              <p>Le cours en cours, le suivant, toute la semaine. Récupéré sur EduPage chaque nuit, semaines A et B comprises.</p>
+              <div className="lp-mini-week">
+                <span className="kind-bg-cr"><b>08:30</b> Analyse 1 · A-6</span>
+                <span className="kind-bg-td"><b>10:15</b> Algèbre 1 · TD · 101</span>
+                <span className="kind-bg-tp"><b>13:45</b> Programmation · TP · INF.301</span>
+              </div>
+            </article>
+            {AVAILABLE.map((f) => (
+              <article key={f.title} className={`lp-card tone-${f.tone}`}>
+                <span className="tile-icon"><Icon name={f.icon} /></span>
+                <h3>{f.title}</h3>
+                <p>{f.text}</p>
+              </article>
+            ))}
+          </div>
         </section>
 
-        <section className="lp-features">
-          {FEATURES.map((f) => (
-            <div key={f.title} className="lp-feature">
-              <h2>{f.title}</h2>
-              <p>{f.text}</p>
-            </div>
-          ))}
+        {/* ---------- Bientôt ---------- */}
+        <section className="lp-section">
+          <div className="lp-section-head">
+            <span className="lp-eyebrow lp-eyebrow-pink">Bientôt</span>
+            <h2>Et ce n'est que le début du réseau</h2>
+          </div>
+          <div className="lp-soon">
+            {SOON.map((f) => (
+              <article key={f.title} className={`lp-soon-card tone-${f.tone}`}>
+                <span className="lp-soon-icon"><Icon name={f.icon} /></span>
+                <div>
+                  <h3>{f.title} <span className="lp-badge">Bientôt</span></h3>
+                  <p>{f.text}</p>
+                </div>
+              </article>
+            ))}
+          </div>
         </section>
 
         {!connected && (
           <section className="lp-cta">
-            <h2>Prêt à commencer ?</h2>
-            <p className="muted">L'inscription prend moins d'une minute.</p>
-            <Link className="btn" to="/inscription">Créer mon compte</Link>
+            <h2>Ta place est prête.</h2>
+            <p>Inscription gratuite, en moins d'une minute.</p>
+            <Link className="btn lp-cta-btn" to="/inscription">Rejoindre myFsm <Icon name="arrowRight" size={18} /></Link>
           </section>
         )}
       </main>
 
       <footer className="lp-footer">
-        <span>myFsm</span>
-        <span>Faculté des Sciences de Monastir</span>
+        <span className="brand"><img src="/icon.svg" alt="" /> myFsm</span>
+        <span>Fait par et pour les étudiants de la Faculté des Sciences de Monastir.</span>
       </footer>
     </div>
   );

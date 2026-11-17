@@ -9,7 +9,7 @@ boîte** du destinataire (pensez aux spams). Sans elles, rien ne sort : tout arr
 
 > **Règle :** chaque nouvelle étape du projet ajoute ici ses scénarios (et ses pages dans `web/`) avant la fusion.
 
-Dernière mise à jour : emploi du temps par classe (Aujourd'hui, Semaine, réglages admin). Le profil est désormais sur **/profil**.
+Dernière mise à jour : nouveau design sobre (design system), récupération automatique de l'emploi du temps encadrée (5 min / 24 h).
 
 ---
 
@@ -44,11 +44,16 @@ Sans le seed, la base ne contient que l'admin initial et les classes déjà sync
 
 ---
 
+## Design (toutes les pages)
+
+✅ Fond blanc (noir en mode sombre du téléphone), texte presque noir, gris pour le secondaire, **une seule
+couleur** (bleu nuit) pour les boutons principaux, l'onglet actif et le cours en cours. Aucune bordure colorée,
+aucun dégradé, aucun emoji. Rouge seulement pour une erreur, vert seulement pour une confirmation.
+
 ## 0. Page d'accueil
 
-1. Ouvrir http://localhost:3000 sans être connecté → ✅ redirection vers **/accueil** : titre « La fac, entre
-   nous. », deux captures en téléphone, 6 **cartes** de fonctionnalités, capture de l’administration, nombre réel de classes et de filières, boutons **Créer mon compte** / **Connexion**.
-2. Tester en mode sombre (thème du système) et en vue mobile → ✅ captures et cartes lisibles, aucun défilement
+1. Ouvrir http://localhost:3000 sans être connecté → ✅ redirection vers **/accueil** : titre « L'emploi du temps de ta classe, toujours à jour. », capture téléphone (et semaine sur ordinateur), 6 fonctionnalités en texte, nombre réel de classes et de filières, boutons **Créer mon compte** / **Connexion**.
+2. Tester en mode sombre (thème du système) et en vue mobile → ✅ captures lisibles, aucun défilement
    horizontal.
 3. Sur les pages Connexion / Inscription, cliquer sur le logo → ✅ retour à l'accueil.
 4. Une fois connecté, ouvrir /accueil → ✅ bouton **Mon espace** à la place de Connexion / Inscription.
@@ -155,8 +160,11 @@ Sans le seed, la base ne contient que l'admin initial et les classes déjà sync
 ## 11. Emploi du temps par classe
 
 **Toujours disponible :** dès que la base ne contient aucun emploi du temps (démarrage, base neuve, remise à
-zéro), l'API le récupère **tout de suite** sur EduPage et réessaie seule jusqu'à réussir ; ensuite il reste en
-base même si EduPage tombe. Il est aussi mis à jour chaque nuit (production) et par Admin → **Synchro**.
+zéro), l'API le récupère **tout de suite** sur EduPage, puis réessaie seule (30 s, 1 min, 2 min… jusqu'à 15 min).
+Une visite d'étudiant peut déclencher un essai, **au plus un toutes les 5 minutes**. Après **24 h d'échecs
+d'affilée**, les essais automatiques s'arrêtent (log d'erreur) jusqu'à la synchro nocturne ou un clic admin ;
+Admin → Synchro affiche alors « Récupération automatique arrêtée » avec le nombre d'échecs et la dernière erreur.
+Une fois récupéré, l'emploi du temps reste en base même si EduPage tombe.
 
 1. Remettre la base à zéro (`scripts/reset-local.ps1`) puis ouvrir l'application en étudiant aussitôt → ✅ au
    pire quelques secondes « Récupération de l'emploi du temps… », puis la page se remplit **toute seule**, sans
@@ -165,11 +173,11 @@ base même si EduPage tombe. Il est aussi mis à jour chaque nuit (production) e
    (Si EduPage ne répond pas : « EduPage ne répond pas pour le moment », nouvel essai automatique.)
 2. **Aujourd'hui** (page d'accueil après connexion), avec un étudiant **non vérifié** (inscription en
    LSI1ATD3TP6 par exemple) → ✅ bandeau « Accès limité », mais l'emploi du temps s'affiche :
-   - pendant un cours : carte bleue **En cours · fin dans …** avec barre de progression ;
+   - pendant un cours : la ligne du cours a un fond légèrement teinté et « En cours · fin dans … » ;
    - entre deux cours : **Prochain cours · dans …** ;
    - les cours passés sont grisés ; après le dernier cours : « Fini pour aujourd'hui. Prochain cours : … » ;
    - dimanche ou jour sans cours : « Pas de cours aujourd'hui » + le prochain cours (même la semaine suivante).
-3. Chaque séance montre l'horaire, la matière, le type (**Cours / TD / TP**, couleur différente), la salle, le
+3. Chaque séance montre l'horaire (aligné à gauche), la matière en gras, puis en gris la salle, le type (**Cours / TD / TP**), le
    nom de l'enseignant tel qu'affiché sur EduPage, et si besoin **Commun à N classes**, **Semaine A/B seulement**,
    **Groupe 1 / 2**.
 4. **Semaine** (menu) sur téléphone → ✅ un jour à la fois, ouvert sur aujourd'hui ; **glisser** à gauche / à droite
@@ -178,7 +186,7 @@ base même si EduPage tombe. Il est aussi mis à jour chaque nuit (production) e
    seulement » alternent ; **Cette semaine** revient à aujourd'hui.
 6. Aller jusqu'en janvier (ou ouvrir http://localhost:3000/emploi-du-temps?semaine=2027-02-01) → ✅ « Pas
    d'emploi du temps EduPage pour cette période (examens ou vacances) » + bouton **Aller à la dernière semaine**.
-7. Sur ordinateur → ✅ les 6 jours côte à côte, aujourd'hui souligné en orange.
+7. Sur ordinateur → ✅ les 6 jours côte à côte, la date du jour en bleu nuit.
 8. Se connecter en **enseignant** ou **admin** → page Aujourd'hui : ✅ « L'emploi du temps enseignant arrivera
    bientôt » (jamais « choisis ta classe »).
 9. Admin → Synchro → **Inverser les semaines A et B** → ✅ la semaine en cours change de lettre, et côté

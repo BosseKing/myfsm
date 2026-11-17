@@ -101,6 +101,7 @@ public sealed class EduPageWeek
 /// <summary>Créneau placé (table cards) : masques jours « 000100 » et semaines « 10 ».</summary>
 public sealed class EduPageCard
 {
+    [JsonPropertyName("id")] public string Id { get; init; } = string.Empty;
     [JsonPropertyName("lessonid")] public string LessonId { get; init; } = string.Empty;
     [JsonPropertyName("period")] public string Period { get; init; } = string.Empty;
     [JsonPropertyName("days")] public string Days { get; init; } = string.Empty;
@@ -108,11 +109,42 @@ public sealed class EduPageCard
     [JsonPropertyName("classroomids")] public List<string> ClassroomIds { get; init; } = [];
 }
 
-/// <summary>Cours (table lessons) : seule la durée en périodes est utilisée ici.</summary>
+/// <summary>Cours (table lessons) : matière, enseignants, classes et sous-groupes, durée en périodes.</summary>
 public sealed class EduPageLesson
 {
     [JsonPropertyName("id")] public string Id { get; init; } = string.Empty;
     [JsonPropertyName("durationperiods")] public int DurationPeriods { get; init; } = 1;
+    [JsonPropertyName("subjectid")] public string? SubjectId { get; init; }
+    [JsonPropertyName("teacherids")] public List<string> TeacherIds { get; init; } = [];
+
+    /// <summary>Classes concernées : plusieurs pour un cours commun (ex : CR partagé par 8 classes).</summary>
+    [JsonPropertyName("classids")] public List<string> ClassIds { get; init; } = [];
+
+    /// <summary>Sous-groupes concernés, un ou plusieurs par classe (« Classe complète », « Groupe 1 »…).</summary>
+    [JsonPropertyName("groupids")] public List<string> GroupIds { get; init; } = [];
+}
+
+/// <summary>Matière (table subjects), ex : « Algèbre1 CR ».</summary>
+public sealed class EduPageSubject
+{
+    [JsonPropertyName("id")] public string Id { get; init; } = string.Empty;
+    [JsonPropertyName("name")] public string Name { get; init; } = string.Empty;
+}
+
+/// <summary>Enseignant (table teachers) : seul le nom court affiché sur EduPage est lu.</summary>
+public sealed class EduPageTeacher
+{
+    [JsonPropertyName("id")] public string Id { get; init; } = string.Empty;
+    [JsonPropertyName("short")] public string Short { get; init; } = string.Empty;
+}
+
+/// <summary>Sous-groupe d'une classe (table groups) : « Classe complète » ou « Groupe 1 », « Groupe 2 »…</summary>
+public sealed class EduPageGroup
+{
+    [JsonPropertyName("id")] public string Id { get; init; } = string.Empty;
+    [JsonPropertyName("name")] public string Name { get; init; } = string.Empty;
+    [JsonPropertyName("classid")] public string ClassId { get; init; } = string.Empty;
+    [JsonPropertyName("entireclass")] public bool EntireClass { get; init; }
 }
 
 public sealed class EduPageException(string message, Exception? inner = null) : Exception(message, inner);

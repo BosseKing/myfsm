@@ -17,6 +17,9 @@ public enum GroupSyncTrigger
     /// <summary>Déclenchement manuel par un admin.</summary>
     Admin,
 
+    /// <summary>Récupération automatique : aucun emploi du temps en base (démarrage, ou page ouverte par un étudiant).</summary>
+    Automatic,
+
     /// <summary>Service externe authentifié par clé d'API.</summary>
     ApiKey,
 }

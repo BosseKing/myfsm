@@ -1,46 +1,34 @@
 import { useQuery } from "@tanstack/react-query";
 import { Link } from "react-router";
 import { useSession } from "../../auth/session";
+import { Icon, type IconName } from "../../components/Icon";
 import { groupTreeQuery } from "../../components/GroupPicker";
-import adminShot from "../../assets/screens/admin.webp";
-import inscriptionShot from "../../assets/screens/inscription.webp";
-import profilShot from "../../assets/screens/profil.webp";
+import todayShot from "../../assets/screens/today-mobile.webp";
 import "./landing.css";
 
-/** Icônes au trait, dessinées en SVG (couleur héritée de la carte). */
-const ICONS = {
-  classe: <path d="M3 9l9-5 9 5-9 5-9-5zm4 2.5V16c0 1.7 2.2 3 5 3s5-1.3 5-3v-4.5" />,
-  verifie: <><path d="M12 3l7 3v5c0 4.5-3 8-7 10-4-2-7-5.5-7-10V6l7-3z" /><path d="M9 12l2 2 4-4" /></>,
-  sync: <><path d="M20 12a8 8 0 0 1-14 5.3M4 12a8 8 0 0 1 14-5.3" /><path d="M18 3v4h-4M6 21v-4h4" /></>,
-  delegue: <><circle cx="9" cy="8" r="3.2" /><path d="M3 20c0-3.3 2.7-6 6-6s6 2.7 6 6" /><path d="M16 4.5a3 3 0 0 1 0 6M18 14.5c1.8.8 3 2.7 3 5" /></>,
-  mobile: <><rect x="7" y="2.5" width="10" height="19" rx="2.5" /><path d="M11 18.5h2" /></>,
-  securite: <><rect x="5" y="10.5" width="14" height="10" rx="2" /><path d="M8 10.5V7.5a4 4 0 0 1 8 0v3" /></>,
-};
+type Feature = { icon: IconName; tone: string; title: string; text: string };
 
-const FEATURES: { icon: keyof typeof ICONS; title: string; text: string }[] = [
-  { icon: "classe", title: "Ta classe en 4 clics", text: "Filière, niveau, TD, TP, avec les noms complets." },
-  { icon: "verifie", title: "Compte vérifié", text: "Un code sur ton adresse universitaire, ou ton délégué." },
-  { icon: "sync", title: "Toujours à jour", text: "Classes synchronisées chaque nuit avec EduPage." },
-  { icon: "delegue", title: "Espace délégué", text: "La liste de ta classe et la validation des comptes." },
-  { icon: "mobile", title: "Sur ton téléphone", text: "S'installe comme une appli, en clair ou en sombre." },
-  { icon: "securite", title: "Accès protégés", text: "Mot de passe oublié par code, déconnexion à distance." },
+/** Fonctionnalités disponibles aujourd'hui. */
+const AVAILABLE: Feature[] = [
+  { icon: "users", tone: "mint", title: "Ta classe en 4 choix", text: "Filière, niveau, TD, TP : avec les noms complets, impossible de se tromper." },
+  { icon: "shield", tone: "sky", title: "Un réseau vérifié", text: "Un code sur ton adresse @fsm.u-monastir.tn : seuls les étudiants de la fac." },
+  { icon: "sparkles", tone: "sun", title: "Ton délégué, ton relais", text: "Il valide les comptes de sa classe et garde la liste à jour." },
 ];
 
-function Phone({ src, alt, className = "" }: { src: string; alt: string; className?: string }) {
-  return (
-    <div className={`lp-phone ${className}`}>
-      <img src={src} alt={alt} loading="lazy" decoding="async" />
-    </div>
-  );
-}
+/** Rubriques annoncées : clairement marquées « bientôt », pas encore disponibles. */
+const SOON: Feature[] = [
+  { icon: "feed", tone: "pink", title: "Fil de la fac", text: "Annonces, infos de la scolarité et nouvelles de ta filière." },
+  { icon: "sparkles", tone: "coral", title: "Clubs et événements", text: "Les clubs de la FSM, leurs sorties et les événements du campus." },
+  { icon: "chat", tone: "violet", title: "Messages de classe", text: "Un espace pour échanger avec ta classe et ton délégué." },
+  { icon: "pin", tone: "sky", title: "Salles libres", text: "Trouver une salle pour réviser entre deux cours." },
+];
 
-/** Page d'accueil publique : l'application montrée en images, peu de texte. */
+/** Page d'accueil publique : myFsm, le réseau des étudiants de la FSM. */
 export function LandingPage() {
   const session = useSession();
   const connected = session.status === "authenticated";
   const tree = useQuery(groupTreeQuery);
 
-  // Chiffres et filières réels, lus dans l'arbre des classes synchronisé avec EduPage.
   const programs = tree.data?.programs ?? [];
   const classCount = programs.reduce(
     (n, p) => n + p.levels.reduce((m, l) => m + l.tds.reduce((k, td) => k + td.tps.length, 0), 0),
@@ -50,88 +38,113 @@ export function LandingPage() {
   return (
     <div className="lp">
       <header className="lp-nav">
-        <Link to="/accueil" className="brand">
-          <img src="/icon.svg" alt="" /> myFsm
-        </Link>
+        <Link to="/accueil" className="brand"><img src="/icon.svg" alt="" /> myFsm</Link>
         <span className="header-spacer" />
         {connected ? (
           <Link className="btn btn-small" to="/">Mon espace</Link>
         ) : (
-          <>
-            <Link className="lp-nav-link" to="/connexion">Connexion</Link>
+          <div className="actions">
+            <Link className="btn btn-secondary btn-small lp-hide-xs" to="/connexion">Connexion</Link>
             <Link className="btn btn-small" to="/inscription">S'inscrire</Link>
-          </>
+          </div>
         )}
       </header>
 
-      <section className="lp-hero">
-        <div className="lp-hero-copy">
-          <p className="lp-kicker"><span className="lp-sun" aria-hidden /> Faculté des Sciences de Monastir</p>
-          <h1>
-            La fac,{" "}
-            <em className="lp-underline">
-              entre nous.
-              <svg viewBox="0 0 240 14" preserveAspectRatio="none" aria-hidden>
-                <path d="M3 9.5C42 3 86 13 128 6.5S204 3.5 237 8" />
-              </svg>
-            </em>
-          </h1>
-          <p className="lp-lede">Ta classe, ton délégué, ton compte vérifié. Une seule appli.</p>
-          <div className="lp-actions">
-            {connected ? (
-              <Link className="btn lp-btn" to="/">Accéder à mon espace →</Link>
-            ) : (
-              <>
-                <Link className="btn lp-btn" to="/inscription">Créer mon compte →</Link>
-                <Link className="lp-link" to="/connexion">J'ai déjà un compte</Link>
-              </>
+      <main>
+        {/* ---------- Ouverture ---------- */}
+        <section className="lp-hero">
+          <div className="lp-hero-text">
+            <span className="lp-pill"><span className="lp-pill-dot" /> Faculté des Sciences de Monastir</span>
+            <h1>Le réseau des étudiants de la <span className="lp-mark">FSM</span>.</h1>
+            <p className="lp-lede">
+              Ton emploi du temps toujours à jour, ta classe, tes camarades. Et bientôt le fil de la fac, les clubs et les événements.
+            </p>
+            <div className="actions">
+              {connected ? (
+                <Link className="btn" to="/">Accéder à mon espace <Icon name="arrowRight" size={18} /></Link>
+              ) : (
+                <>
+                  <Link className="btn" to="/inscription">Rejoindre myFsm <Icon name="arrowRight" size={18} /></Link>
+                  <Link className="btn btn-secondary" to="/connexion">J'ai déjà un compte</Link>
+                </>
+              )}
+            </div>
+            {classCount > 0 && (
+              <dl className="lp-stats">
+                <div><dt>Classes</dt><dd>{classCount}</dd></div>
+                <div><dt>Filières</dt><dd>{programs.length}</dd></div>
+                <div><dt>Mise à jour</dt><dd>Chaque nuit</dd></div>
+              </dl>
             )}
           </div>
-          {classCount > 0 && (
-            <p className="lp-proof">
-              <strong>{classCount}</strong> classes · <strong>{programs.length}</strong> filières
-            </p>
-          )}
-        </div>
 
-        <div className="lp-hero-shots">
-          <span className="lp-blob" aria-hidden />
-          <Phone src={inscriptionShot} alt="Choix de la classe à l'inscription" className="lp-phone-back" />
-          <Phone src={profilShot} alt="Profil d'un étudiant vérifié" className="lp-phone-front" />
-        </div>
-      </section>
-
-      <section className="lp-section">
-        <h2 className="lp-title">Ce que tu y trouves</h2>
-        <ul className="lp-features">
-          {FEATURES.map((f) => (
-            <li key={f.title} className="lp-feature">
-              <svg viewBox="0 0 24 24" aria-hidden>{ICONS[f.icon]}</svg>
-              <h3>{f.title}</h3>
-              <p>{f.text}</p>
-            </li>
-          ))}
-        </ul>
-      </section>
-
-      <section className="lp-section">
-        <h2 className="lp-title">Côté administration</h2>
-        <div className="lp-browser">
-          <div className="lp-browser-bar" aria-hidden><i /><i /><i /><span>myfsm · Synchro</span></div>
-          <img src={adminShot} alt="Synchronisation des classes avec EduPage" loading="lazy" decoding="async" />
-        </div>
-      </section>
-
-      {!connected && (
-        <section className="lp-ticket">
-          <h2>Ta place est prête.</h2>
-          <Link className="btn lp-btn" to="/inscription">Créer mon compte →</Link>
+          <div className="lp-hero-visual" aria-hidden>
+            <div className="lp-blob" />
+            <figure className="lp-phone"><img src={todayShot} alt="" /></figure>
+            <span className="lp-sticker lp-sticker-1"><span className="kind-dot kind-cr" /> Prochain cours · 12:00</span>
+            <span className="lp-sticker lp-sticker-2"><Icon name="shield" size={16} /> Compte vérifié</span>
+            <span className="lp-sticker lp-sticker-3"><Icon name="users" size={16} /> LSI 1 · TD 3 · TP 6</span>
+          </div>
         </section>
-      )}
+
+        {/* ---------- Disponible ---------- */}
+        <section className="lp-section">
+          <div className="lp-section-head">
+            <span className="lp-eyebrow">Déjà disponible</span>
+            <h2>Tout ce qu'il faut pour ta journée à la fac</h2>
+          </div>
+          <div className="lp-bento">
+            <article className="lp-card lp-card-hero tone-violet">
+              <span className="tile-icon"><Icon name="calendar" /></span>
+              <h3>Ton emploi du temps, toujours à jour</h3>
+              <p>Le cours en cours, le suivant, toute la semaine. Récupéré sur EduPage chaque nuit, semaines A et B comprises.</p>
+              <div className="lp-mini-week">
+                <span className="kind-bg-cr"><b>08:30</b> Analyse 1 · A-6</span>
+                <span className="kind-bg-td"><b>10:15</b> Algèbre 1 · TD · 101</span>
+                <span className="kind-bg-tp"><b>13:45</b> Programmation · TP · INF.301</span>
+              </div>
+            </article>
+            {AVAILABLE.map((f) => (
+              <article key={f.title} className={`lp-card tone-${f.tone}`}>
+                <span className="tile-icon"><Icon name={f.icon} /></span>
+                <h3>{f.title}</h3>
+                <p>{f.text}</p>
+              </article>
+            ))}
+          </div>
+        </section>
+
+        {/* ---------- Bientôt ---------- */}
+        <section className="lp-section">
+          <div className="lp-section-head">
+            <span className="lp-eyebrow lp-eyebrow-pink">Bientôt</span>
+            <h2>Et ce n'est que le début du réseau</h2>
+          </div>
+          <div className="lp-soon">
+            {SOON.map((f) => (
+              <article key={f.title} className={`lp-soon-card tone-${f.tone}`}>
+                <span className="lp-soon-icon"><Icon name={f.icon} /></span>
+                <div>
+                  <h3>{f.title} <span className="lp-badge">Bientôt</span></h3>
+                  <p>{f.text}</p>
+                </div>
+              </article>
+            ))}
+          </div>
+        </section>
+
+        {!connected && (
+          <section className="lp-cta">
+            <h2>Ta place est prête.</h2>
+            <p>Inscription gratuite, en moins d'une minute.</p>
+            <Link className="btn lp-cta-btn" to="/inscription">Rejoindre myFsm <Icon name="arrowRight" size={18} /></Link>
+          </section>
+        )}
+      </main>
 
       <footer className="lp-footer">
-        <span>myFsm</span>
-        <span>Fait à Monastir, pour les étudiants de la FSM.</span>
+        <span className="brand"><img src="/icon.svg" alt="" /> myFsm</span>
+        <span>Fait par et pour les étudiants de la Faculté des Sciences de Monastir.</span>
       </footer>
     </div>
   );

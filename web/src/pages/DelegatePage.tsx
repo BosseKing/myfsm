@@ -43,7 +43,7 @@ export function DelegatePage() {
         <ErrorAlert error={students.error} />
       ) : students.data.length === 0 ? (
         <p className="empty card">
-          {filter === "unverified" ? "Aucun étudiant en attente de validation. 🎉" : "Aucun autre étudiant dans votre classe."}
+          {filter === "unverified" ? "Aucun étudiant en attente de validation." : "Aucun autre étudiant dans votre classe."}
         </p>
       ) : (
         <ul className="list">

@@ -15,6 +15,7 @@ public sealed class EduPageClassSyncServiceTests
             Options.Create(new EduPageOptions { Sync = new EduPageSyncOptions { RetryDelaySeconds = 0 } }),
             new StaticOptionsMonitor<RoomOccupancyOptions>(new RoomOccupancyOptions()),
             new NoRoomStore(),
+            new NoTimetableImporter(),
             TimeProvider.System,
             NullLogger<EduPageClassSyncService>.Instance);
 
@@ -137,4 +138,10 @@ internal sealed class NoRoomStore : IRoomOccupancyStore
 
     public Task<FsmHub.Modules.Timetable.Domain.RoomOccupancySnapshot?> GetLatestAsync(CancellationToken cancellationToken) =>
         Task.FromResult(Saved.LastOrDefault());
+}
+
+internal sealed class NoTimetableImporter : IClassTimetableImporter
+{
+    public Task<TimetableImportOutcome> ImportAsync(EduPageTimetableInfo source, EduPageTimetableData data, CancellationToken cancellationToken) =>
+        Task.FromResult(new TimetableImportOutcome(true, true, 0, null, null));
 }

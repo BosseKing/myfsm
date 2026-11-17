@@ -22,6 +22,9 @@ internal sealed class TimetableDbContext(DbContextOptions<TimetableDbContext> op
     public const string Schema = "timetable";
 
     public DbSet<RoomOccupancySnapshotRecord> RoomOccupancySnapshots => Set<RoomOccupancySnapshotRecord>();
+    public DbSet<TimetableVersionRecord> Versions => Set<TimetableVersionRecord>();
+    public DbSet<TimetableSessionRecord> Sessions => Set<TimetableSessionRecord>();
+    public DbSet<TimetableSessionClassRecord> SessionClasses => Set<TimetableSessionClassRecord>();
 
     protected override void OnModelCreating(ModelBuilder modelBuilder)
     {
@@ -35,6 +38,8 @@ internal sealed class TimetableDbContext(DbContextOptions<TimetableDbContext> op
             b.Property(s => s.Payload).HasColumnType("jsonb");
             b.HasIndex(s => s.FetchedAt);
         });
+
+        ClassTimetableModel.Configure(modelBuilder);
     }
 
     internal static void Configure(DbContextOptionsBuilder builder, string connectionString) =>

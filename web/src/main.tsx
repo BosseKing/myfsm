@@ -4,9 +4,8 @@ import { QueryClient, QueryClientProvider } from "@tanstack/react-query";
 import { ApiError } from "./api/errors";
 import { refreshSession } from "./api/client";
 import { App } from "./App";
-import "@fontsource-variable/fraunces/full.css";
-import "@fontsource-variable/fraunces/full-italic.css";
-import "@fontsource-variable/figtree/wght.css";
+import "@fontsource-variable/inter/wght.css";
+import "@fontsource-variable/bricolage-grotesque/index.css";
 import "./styles.css";
 
 const queryClient = new QueryClient({

@@ -12,7 +12,7 @@ namespace FsmHub.Modules.Timetable;
 
 /// <summary>
 /// Module Timetable / EduPage : synchronisation nocturne des classes, et occupation des salles
-/// (feature flag Timetable:RoomOccupancy:Enabled, désactivé par défaut). Étape suivante : emplois du temps.
+/// (feature flag Timetable:RoomOccupancy:Enabled, désactivé par défaut), et emploi du temps par classe.
 /// </summary>
 public static class TimetableModule
 {
@@ -40,16 +40,24 @@ public static class TimetableModule
             ?? throw new InvalidOperationException("ConnectionStrings:Postgres manquant.")));
         services.AddMemoryCache();
         services.AddScoped<IRoomOccupancyStore, RoomOccupancyStore>();
+        services.AddScoped<IClassTimetableStore, ClassTimetableStore>();
+        services.AddSingleton<IClassTimetableCache, RedisClassTimetableCache>();
+        services.AddScoped<ClassTimetableService>();
+        services.AddScoped<IClassTimetableImporter>(sp => sp.GetRequiredService<ClassTimetableService>());
 
         services.AddSingleton<ISyncLock, RedisSyncLock>();
         services.AddScoped<EduPageClassSyncService>();
         services.AddHostedService<NightlyEduPageSyncService>();
+        services.AddSingleton<TimetableCatchUpService>();
+        services.AddSingleton<ITimetableCatchUp>(sp => sp.GetRequiredService<TimetableCatchUpService>());
+        services.AddHostedService(sp => sp.GetRequiredService<TimetableCatchUpService>());
         return services;
     }
 
     public static IEndpointRouteBuilder MapTimetableModule(this IEndpointRouteBuilder app)
     {
         app.MapTimetableEndpoints();
+        app.MapClassTimetableEndpoints();
         app.MapRoomsEndpoints();
         return app;
     }

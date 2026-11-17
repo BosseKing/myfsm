@@ -16,6 +16,7 @@ internal sealed partial class EduPageClassSyncService(
     IOptions<EduPageOptions> options,
     IOptionsMonitor<RoomOccupancyOptions> roomOptions,
     IRoomOccupancyStore roomStore,
+    IClassTimetableImporter timetableImporter,
     TimeProvider clock,
     ILogger<EduPageClassSyncService> logger)
 {
@@ -41,6 +42,7 @@ internal sealed partial class EduPageClassSyncService(
                     cancellationToken);
 
                 await SaveRoomOccupancyAsync(data, cancellationToken);
+                await ImportClassTimetablesAsync(timetable, data, cancellationToken);
                 return result;
             }
             catch (Exception ex) when (ex is not OperationCanceledException || !cancellationToken.IsCancellationRequested)
@@ -104,6 +106,22 @@ internal sealed partial class EduPageClassSyncService(
             LogRoomOccupancyFailed(ex);
         }
     }
+
+    /// <summary>Emplois du temps par classe : un échec ici n'affecte pas la synchronisation des classes.</summary>
+    private async Task ImportClassTimetablesAsync(EduPageTimetableInfo timetable, EduPageTimetableData data, CancellationToken cancellationToken)
+    {
+        try
+        {
+            await timetableImporter.ImportAsync(timetable, data, cancellationToken);
+        }
+        catch (Exception ex) when (ex is not OperationCanceledException)
+        {
+            LogTimetableImportFailed(ex);
+        }
+    }
+
+    [LoggerMessage(Level = LogLevel.Error, Message = "Import de l'emploi du temps par classe en échec (classes non affectées, version précédente conservée).")]
+    private partial void LogTimetableImportFailed(Exception ex);
 
     [LoggerMessage(Level = LogLevel.Information, Message = "Occupation des salles enregistrée : {Rooms} salles, {Slots} créneaux occupés.")]
     private partial void LogRoomOccupancySaved(int rooms, int slots);

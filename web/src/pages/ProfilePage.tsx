@@ -14,7 +14,7 @@ export function ProfilePage() {
 
   return (
     <main className="page">
-      <PageHeader title={`Bonjour ${user.firstName}`} />
+      <PageHeader title="Mon profil" />
       <div className="stack">
         {notice && <Alert kind="success">{notice}</Alert>}
 

@@ -9,7 +9,7 @@ boîte** du destinataire (pensez aux spams). Sans elles, rien ne sort : tout arr
 
 > **Règle :** chaque nouvelle étape du projet ajoute ici ses scénarios (et ses pages dans `web/`) avant la fusion.
 
-Dernière mise à jour : fond blanc et bleu universitaire, accueil en captures, page d'accueil, noms complets des filières, envoi réel des e-mails par Gmail.
+Dernière mise à jour : design « réseau étudiant » coloré et organisé ; accueil connecté (cours du moment, journée, tuiles) ; semaine en grille horaire sur ordinateur.
 
 ---
 
@@ -44,11 +44,18 @@ Sans le seed, la base ne contient que l'admin initial et les classes déjà sync
 
 ---
 
+## Design (toutes les pages)
+
+✅ Style jeune et coloré mais organisé : fond gris-lavande clair (noir en mode sombre du téléphone), cartes
+arrondies, violet pour les actions et l'onglet actif, et des couleurs **à rôle fixe** : Cours = violet, TD =
+corail, TP = vert menthe, autre = bleu (même code partout, légende sous la grille de la semaine). Titres en
+Bricolage Grotesque, texte en Inter. Sur téléphone : barre d'onglets en bas avec icônes (Accueil, Emploi du
+temps, Ma classe pour les délégués, Admin, Profil) ; les pages admin ont leurs sous-onglets.
+
 ## 0. Page d'accueil
 
-1. Ouvrir http://localhost:3000 sans être connecté → ✅ redirection vers **/accueil** : titre « La fac, entre
-   nous. », deux captures en téléphone, 6 **cartes** de fonctionnalités, capture de l’administration, nombre réel de classes et de filières, boutons **Créer mon compte** / **Connexion**.
-2. Tester en mode sombre (thème du système) et en vue mobile → ✅ captures et cartes lisibles, aucun défilement
+1. Ouvrir http://localhost:3000 sans être connecté → ✅ redirection vers **/accueil** : titre « Le réseau des étudiants de la FSM. », téléphone avec l'application, nombre réel de classes et de filières, rubriques **Déjà disponible** et **Bientôt** (fil de la fac, clubs et événements, messages, salles libres : marquées « Bientôt »), boutons **Créer mon compte** / **Connexion**.
+2. Tester en mode sombre (thème du système) et en vue mobile → ✅ captures lisibles, aucun défilement
    horizontal.
 3. Sur les pages Connexion / Inscription, cliquer sur le logo → ✅ retour à l'accueil.
 4. Une fois connecté, ouvrir /accueil → ✅ bouton **Mon espace** à la place de Connexion / Inscription.
@@ -100,7 +107,7 @@ Sans le seed, la base ne contient que l'admin initial et les classes déjà sync
 
 ## 6. Profil et changement de classe
 
-1. Profil → **Changer de classe** → ✅ la classe actuelle est présélectionnée dans la cascade.
+1. **Profil** (menu, ou http://localhost:3000/profil) → **Changer de classe** → ✅ la classe actuelle est présélectionnée dans la cascade.
 2. Choisir une autre classe → ✅ « Classe enregistrée », profil à jour (libre pendant 24 h après l'inscription,
    puis 1 fois / 30 jours : le bouton est alors remplacé par la date du prochain changement possible).
 3. Profil → **Changer de mot de passe** → ✅ les autres appareils sont déconnectés.
@@ -152,14 +159,59 @@ Sans le seed, la base ne contient que l'admin initial et les classes déjà sync
 
 ---
 
+## 11. Emploi du temps par classe
+
+**Toujours disponible :** dès que la base ne contient aucun emploi du temps (démarrage, base neuve, remise à
+zéro), l'API le récupère **tout de suite** sur EduPage, puis réessaie seule (30 s, 1 min, 2 min… jusqu'à 15 min).
+Une visite d'étudiant peut déclencher un essai, **au plus un toutes les 5 minutes**. Après **24 h d'échecs
+d'affilée**, les essais automatiques s'arrêtent (log d'erreur) jusqu'à la synchro nocturne ou un clic admin ;
+Admin → Synchro affiche alors « Récupération automatique arrêtée » avec le nombre d'échecs et la dernière erreur.
+Une fois récupéré, l'emploi du temps reste en base même si EduPage tombe.
+
+1. Remettre la base à zéro (`scripts/reset-local.ps1`) puis ouvrir l'application en étudiant aussitôt → ✅ au
+   pire quelques secondes « Récupération de l'emploi du temps… », puis la page se remplit **toute seule**, sans
+   recharger. Jamais « reviens demain ». Admin → Synchro → carte **Emploi du temps** : « En vigueur », validité
+   13/09/2026 → 31/12/2026, environ 2 100 séances, 199 classes, semaine en cours A ou B.
+   (Si EduPage ne répond pas : « EduPage ne répond pas pour le moment », nouvel essai automatique.)
+2. **Accueil** (page d'accueil après connexion), avec un étudiant **non vérifié** (inscription en
+   LSI1ATD3TP6 par exemple) → ✅ bandeau « Accès limité », mais l'emploi du temps s'affiche :
+   - pendant un cours : grande carte violette **En cours · fin dans …** avec barre de progression ; la carte du
+     cours est entourée dans la liste ;
+   - entre deux cours : **Prochain cours · dans …** ;
+   - les cours passés sont atténués ; après le dernier cours : « Plus de cours aujourd'hui » + le prochain cours ;
+   - dimanche ou jour sans cours : « Pas de cours aujourd'hui » + le prochain cours (même la semaine suivante).
+3. Chaque séance montre l'horaire (aligné à gauche), une carte teintée selon le type (**Cours / TD / TP**), la matière, la salle, le
+   nom de l'enseignant tel qu'affiché sur EduPage, et si besoin **Commun à N classes**, **Semaine A/B seulement**,
+   **Groupe 1 / 2**.
+4. **Emploi du temps** (onglet) sur téléphone → ✅ pastilles des 6 jours avec le nombre de cours, ouvert sur
+   aujourd'hui ; **glisser** à gauche / à droite change de jour et la pastille suit ; toucher une pastille y va.
+   Badge **Semaine A / B**.
+5. Flèches **‹ ›** : semaine précédente / suivante → ✅ les séances « Semaine A » / « Semaine B » alternent ;
+   **Aujourd'hui** revient à la semaine en cours.
+6. Aller jusqu'en janvier (ou ouvrir http://localhost:3000/emploi-du-temps?semaine=2027-02-01) → ✅ « Pas
+   d'emploi du temps EduPage pour cette période (examens ou vacances) » + bouton **Aller à la dernière semaine**.
+7. Sur ordinateur → ✅ grille horaire : créneaux en lignes, jours en colonnes, cours de 2 créneaux sur deux
+   lignes, aujourd'hui entouré de violet, légende des couleurs en dessous.
+8. Se connecter en **enseignant** ou **admin** → page Accueil : ✅ « L'emploi du temps enseignant arrivera
+   bientôt » (jamais « choisis ta classe »).
+9. Admin → Synchro → **Inverser les semaines A et B** → ✅ la semaine en cours change de lettre, et côté
+   étudiant (après rechargement) le badge et les séances A/B s'inversent. Revenir avec **Revenir à l'alternance
+   par défaut**.
+10. Changer de classe (Profil → Changer de classe) → ✅ la page Accueil montre les cours de la nouvelle classe.
+
+Garde-fou (import EduPage vide ou avec moins de la moitié des séances) : impossible à provoquer à la main
+avec le vrai EduPage ; couvert par un test automatique. Si cela arrive, Admin → Synchro affiche un bandeau
+**Import bloqué par le garde-fou** avec les séances avant / après et un bouton **Appliquer quand même**.
+
 ## Couvert uniquement par les tests automatiques
 
-`dotnet test` (Docker requis) : délai de 30 jours entre deux changements de classe, réutilisation d'un refresh
+`dotnet test` (Docker requis) : garde-fou de l'emploi du temps et application forcée, calcul des semaines A/B,
+cours communs à plusieurs classes, délai de 30 jours entre deux changements de classe, réutilisation d'un refresh
 token volé, expiration de session (30 j glissants, 90 j max), synchro nocturne, nouvelle année automatique,
 rattachement des étudiants quand une classe change d'identifiant EduPage, migrations sur une base existante.
 
 ## Checklist avant fusion
 
 - [ ] `docker compose up -d --build` sans erreur, http://localhost:3000 s'ouvre
-- [ ] Sections 0 à 9 : comportements ✅ constatés
+- [ ] Sections 0 à 9 et 11 : comportements ✅ constatés
 - [ ] `dotnet test` vert ; `npm run build` (dans `web/`) sans erreur

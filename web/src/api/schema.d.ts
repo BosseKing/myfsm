@@ -722,8 +722,11 @@ export interface components {
             level: number;
             tds: components["schemas"]["GroupTreeTd"][];
         };
+        /** @description Program : code EduPage (LEEA) ; Name : nom complet affiché ; Category : type de diplôme. */
         GroupTreeProgram: {
             program: string;
+            name: string;
+            category: components["schemas"]["ProgramCategory"];
             levels: components["schemas"]["GroupTreeLevel"][];
         };
         /** @description Classes actives en cascade filière → niveau → TD → TP (formulaire d'inscription). */
@@ -787,6 +790,11 @@ export interface components {
             detail?: null | string;
             instance?: null | string;
         };
+        /**
+         * @description Type de diplôme, pour regrouper les filières dans les listes.
+         * @enum {unknown}
+         */
+        ProgramCategory: "CyclePreparatoire" | "Licence" | "MastereProfessionnel" | "MastereRecherche" | "Autre";
         RegisterRequest: {
             firstName: string;
             lastName: string;

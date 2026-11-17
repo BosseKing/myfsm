@@ -57,6 +57,11 @@ public sealed class StudentGroupSyncTests
 
         Assert.Equal(["LEEA", "MPI"], tree.Programs.Select(p => p.Program));
         var leea = tree.Programs[0];
+        Assert.Equal("Licence Électronique, Électrotechnique et Automatique", leea.Name);
+        Assert.Equal(ProgramCategory.Licence, leea.Category);
+        // Filière inconnue du catalogue : nom = code, catégorie déduite du préfixe.
+        Assert.Equal("MPI", tree.Programs[1].Name);
+        Assert.Equal(ProgramCategory.MastereProfessionnel, tree.Programs[1].Category);
         Assert.Equal([1, 2], leea.Levels.Select(l => l.Level));
         Assert.Equal([1, 2], leea.Levels[0].Tds.Select(t => t.Td));
         Assert.Equal([3, 4], leea.Levels[0].Tds[1].Tps.Select(t => t.Tp));

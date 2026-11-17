@@ -7,7 +7,9 @@ namespace FsmHub.Modules.Groups.Application;
 /// <summary>Classes actives en cascade filière → niveau → TD → TP (formulaire d'inscription).</summary>
 public sealed record GroupTreeResponse(IReadOnlyList<GroupTreeProgram> Programs, IReadOnlyList<GroupTreeLeaf> Unclassified);
 
-public sealed record GroupTreeProgram(string Program, IReadOnlyList<GroupTreeLevel> Levels);
+/// <summary>Program : code EduPage (LEEA) ; Name : nom complet affiché ; Category : type de diplôme.</summary>
+public sealed record GroupTreeProgram(
+    string Program, string Name, ProgramCategory Category, IReadOnlyList<GroupTreeLevel> Levels);
 
 public sealed record GroupTreeLevel(int Level, IReadOnlyList<GroupTreeTd> Tds);
 
@@ -40,9 +42,12 @@ internal sealed class GroupTreeService(IGroupsDbContext db, IOptions<GroupsOptio
         var programs = list
             .Where(g => g.IsParsed)
             .GroupBy(g => g.Program!)
-            .OrderBy(p => p.Key, StringComparer.Ordinal)
+            .OrderBy(p => ProgramCatalog.CategoryOf(p.Key))
+            .ThenBy(p => ProgramCatalog.NameOf(p.Key), StringComparer.OrdinalIgnoreCase)
             .Select(p => new GroupTreeProgram(
                 p.Key,
+                ProgramCatalog.NameOf(p.Key),
+                ProgramCatalog.CategoryOf(p.Key),
                 p.GroupBy(g => g.Level!.Value).OrderBy(l => l.Key).Select(l => new GroupTreeLevel(
                     l.Key,
                     // Un nœud par (TD, section) : sépare les parcours sans TD (MPSD1 info / maths).

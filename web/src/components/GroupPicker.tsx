@@ -14,6 +14,15 @@ export const groupTreeQuery = {
 };
 
 const OTHER = "__other__";
+
+/** Ordre et libellés des groupes de la liste des filières. */
+const CATEGORIES: [Schemas["ProgramCategory"], string][] = [
+  ["CyclePreparatoire", "Cycle préparatoire"],
+  ["Licence", "Licences"],
+  ["MastereProfessionnel", "Mastères professionnels"],
+  ["MastereRecherche", "Mastères de recherche"],
+  ["Autre", "Autres"],
+];
 const tdKey = (td: Td) => `${td.td ?? ""}|${td.section ?? ""}`;
 
 function tdLabel(td: Td): string {
@@ -103,9 +112,19 @@ export function GroupPicker({ value, onChange, initialGroupId }: Props) {
         }}
       >
         <option value="" disabled>Choisir…</option>
-        {programs.map((p) => (
-          <option key={p.program} value={p.program}>{p.program}</option>
-        ))}
+        {CATEGORIES.map(([category, label]) => {
+          const items = programs.filter((p) => p.category === category);
+          if (items.length === 0) return null;
+          return (
+            <optgroup key={category} label={label}>
+              {items.map((p) => (
+                <option key={p.program} value={p.program}>
+                  {p.name !== p.program ? `${p.name} (${p.program})` : p.program}
+                </option>
+              ))}
+            </optgroup>
+          );
+        })}
         {unclassified.length > 0 && <option value={OTHER}>Autre classe</option>}
       </SelectField>
 

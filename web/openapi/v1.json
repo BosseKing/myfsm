@@ -7,7 +7,7 @@
   },
   "servers": [
     {
-      "url": "http://localhost:5080/"
+      "url": "http://localhost:8080/"
     }
   ],
   "paths": {
@@ -1701,7 +1701,7 @@
             }
           }
         },
-        "description": "Résultat d'une synchronisation. `AcademicYearChanged` : une année EduPage plus récente que\r\nl'actuelle (`PreviousEdupageYear`) a été détectée et « nouvelle année universitaire » déclenchée.\r\n`StudentsFlaggedForReselection` : étudiants obligés de rechoisir leur classe suite à cet import.\r\n`StudentsReassigned` / `ReassignedGroups` : même année, étudiants rattachés automatiquement à\r\nla nouvelle classe de même nom (« ancienne → nouvelle »). `GroupsWithoutReplacement` : classes\r\ndisparues sans remplaçant, dont les étudiants doivent rechoisir leur classe.\r\n`Error` : raison de l'échec, ou erreur survenue lors de la mise à jour des étudiants."
+        "description": "Résultat d'une synchronisation. `AcademicYearChanged` : une année EduPage plus récente que\nl'actuelle (`PreviousEdupageYear`) a été détectée et « nouvelle année universitaire » déclenchée.\n`StudentsFlaggedForReselection` : étudiants obligés de rechoisir leur classe suite à cet import.\n`StudentsReassigned` / `ReassignedGroups` : même année, étudiants rattachés automatiquement à\nla nouvelle classe de même nom (« ancienne → nouvelle »). `GroupsWithoutReplacement` : classes\ndisparues sans remplaçant, dont les étudiants doivent rechoisir leur classe.\n`Error` : raison de l'échec, ou erreur survenue lors de la mise à jour des étudiants."
       },
       "GroupSyncItem": {
         "required": [
@@ -1827,6 +1827,8 @@
       "GroupTreeProgram": {
         "required": [
           "program",
+          "name",
+          "category",
           "levels"
         ],
         "type": "object",
@@ -1834,13 +1836,20 @@
           "program": {
             "type": "string"
           },
+          "name": {
+            "type": "string"
+          },
+          "category": {
+            "$ref": "#/components/schemas/ProgramCategory"
+          },
           "levels": {
             "type": "array",
             "items": {
               "$ref": "#/components/schemas/GroupTreeLevel"
             }
           }
-        }
+        },
+        "description": "Program : code EduPage (LEEA) ; Name : nom complet affiché ; Category : type de diplôme."
       },
       "GroupTreeResponse": {
         "required": [
@@ -1892,7 +1901,7 @@
             }
           }
         },
-        "description": "Td est null pour une classe sans TD (ex : MPITC1). Section : A, B, C… ou parcours (info, maths) ;\r\nles numéros de TD sont uniques au sein d'un niveau, toutes sections confondues."
+        "description": "Td est null pour une classe sans TD (ex : MPITC1). Section : A, B, C… ou parcours (info, maths) ;\nles numéros de TD sont uniques au sein d'un niveau, toutes sections confondues."
       },
       "GroupTreeTp": {
         "required": [
@@ -2066,6 +2075,16 @@
             ]
           }
         }
+      },
+      "ProgramCategory": {
+        "enum": [
+          "CyclePreparatoire",
+          "Licence",
+          "MastereProfessionnel",
+          "MastereRecherche",
+          "Autre"
+        ],
+        "description": "Type de diplôme, pour regrouper les filières dans les listes."
       },
       "RegisterRequest": {
         "required": [

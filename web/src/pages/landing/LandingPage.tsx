@@ -3,18 +3,27 @@ import { Link } from "react-router";
 import { useSession } from "../../auth/session";
 import { groupTreeQuery } from "../../components/GroupPicker";
 import adminShot from "../../assets/screens/admin.webp";
-import delegueShot from "../../assets/screens/delegue.webp";
 import inscriptionShot from "../../assets/screens/inscription.webp";
 import profilShot from "../../assets/screens/profil.webp";
-import verificationShot from "../../assets/screens/verification.webp";
 import "./landing.css";
 
-/** Captures réelles de l'application (données fictives). */
-const GALLERY = [
-  { src: inscriptionShot, caption: "Choisis ta classe" },
-  { src: verificationShot, caption: "Vérifie ton compte" },
-  { src: profilShot, caption: "Retrouve ton profil" },
-  { src: delegueShot, caption: "Valide ta classe", tag: "Délégués" },
+/** Icônes au trait, dessinées en SVG (couleur héritée de la carte). */
+const ICONS = {
+  classe: <path d="M3 9l9-5 9 5-9 5-9-5zm4 2.5V16c0 1.7 2.2 3 5 3s5-1.3 5-3v-4.5" />,
+  verifie: <><path d="M12 3l7 3v5c0 4.5-3 8-7 10-4-2-7-5.5-7-10V6l7-3z" /><path d="M9 12l2 2 4-4" /></>,
+  sync: <><path d="M20 12a8 8 0 0 1-14 5.3M4 12a8 8 0 0 1 14-5.3" /><path d="M18 3v4h-4M6 21v-4h4" /></>,
+  delegue: <><circle cx="9" cy="8" r="3.2" /><path d="M3 20c0-3.3 2.7-6 6-6s6 2.7 6 6" /><path d="M16 4.5a3 3 0 0 1 0 6M18 14.5c1.8.8 3 2.7 3 5" /></>,
+  mobile: <><rect x="7" y="2.5" width="10" height="19" rx="2.5" /><path d="M11 18.5h2" /></>,
+  securite: <><rect x="5" y="10.5" width="14" height="10" rx="2" /><path d="M8 10.5V7.5a4 4 0 0 1 8 0v3" /></>,
+};
+
+const FEATURES: { icon: keyof typeof ICONS; title: string; text: string }[] = [
+  { icon: "classe", title: "Ta classe en 4 clics", text: "Filière, niveau, TD, TP, avec les noms complets." },
+  { icon: "verifie", title: "Compte vérifié", text: "Un code sur ton adresse universitaire, ou ton délégué." },
+  { icon: "sync", title: "Toujours à jour", text: "Classes synchronisées chaque nuit avec EduPage." },
+  { icon: "delegue", title: "Espace délégué", text: "La liste de ta classe et la validation des comptes." },
+  { icon: "mobile", title: "Sur ton téléphone", text: "S'installe comme une appli, en clair ou en sombre." },
+  { icon: "securite", title: "Accès protégés", text: "Mot de passe oublié par code, déconnexion à distance." },
 ];
 
 function Phone({ src, alt, className = "" }: { src: string; alt: string; className?: string }) {
@@ -107,12 +116,13 @@ export function LandingPage() {
       )}
 
       <section className="lp-section">
-        <h2 className="lp-title">En images</h2>
-        <ul className="lp-gallery">
-          {GALLERY.map((g) => (
-            <li key={g.caption}>
-              <Phone src={g.src} alt={g.caption} />
-              <p>{g.tag && <span className="lp-tag">{g.tag}</span>}{g.caption}</p>
+        <h2 className="lp-title">Ce que tu y trouves</h2>
+        <ul className="lp-features">
+          {FEATURES.map((f) => (
+            <li key={f.title} className="lp-feature">
+              <svg viewBox="0 0 24 24" aria-hidden>{ICONS[f.icon]}</svg>
+              <h3>{f.title}</h3>
+              <p>{f.text}</p>
             </li>
           ))}
         </ul>

@@ -47,9 +47,9 @@ Sans le seed, la base ne contient que l'admin initial et les classes déjà sync
 ## 0. Page d'accueil
 
 1. Ouvrir http://localhost:3000 sans être connecté → ✅ redirection vers **/accueil** : titre « La fac, entre
-   nous. », **captures de l’application** (inscription, vérification, profil, délégué, administration), bandeau des
+   nous. », deux captures en téléphone, 6 **cartes** de fonctionnalités, capture de l’administration, bandeau des
    **vraies filières** qui défile, nombre réel de classes et de filières, boutons **Créer mon compte** / **Connexion**.
-2. Tester en mode sombre (thème du système) et en vue mobile → ✅ captures lisibles (défilement horizontal de la galerie sur mobile), aucun défilement
+2. Tester en mode sombre (thème du système) et en vue mobile → ✅ captures et cartes lisibles, aucun défilement
    horizontal.
 3. Sur les pages Connexion / Inscription, cliquer sur le logo → ✅ retour à l'accueil.
 4. Une fois connecté, ouvrir /accueil → ✅ bouton **Mon espace** à la place de Connexion / Inscription.

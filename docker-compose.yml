@@ -1,6 +1,6 @@
 # Environnement local complet : PostgreSQL, Redis, S3 (RustFS), Mailpit (SMTP de test) et l'API.
 #   cp .env.example .env
-#   docker compose up -d            # tout, API comprise
+#   docker compose up -d --build    # tout : frontend sur http://localhost:3000, API sur :8080
 #   docker compose up -d postgres redis s3 s3-init mailpit   # seulement les dépendances (API lancée avec dotnet run)
 # Toutes les images sont multi-architectures (amd64 + arm64).
 
@@ -124,6 +124,17 @@ services:
       EduPage__Sync__DailyAt: ${EDUPAGE_SYNC_DAILY_AT:-03:30}
       Bootstrap__AdminEmail: ${BOOTSTRAP_ADMIN_EMAIL:-}
       Bootstrap__AdminPassword: ${BOOTSTRAP_ADMIN_PASSWORD:-}
+
+  # Frontend (PWA React) servi par nginx, qui relaie /api vers le service api : http://localhost:3000
+  web:
+    build:
+      context: ./web
+      dockerfile: Dockerfile
+    image: fsmhub-web:local
+    depends_on:
+      - api
+    ports:
+      - "3000:80"
 
 volumes:
   postgres-data:

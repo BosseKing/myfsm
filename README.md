@@ -62,6 +62,7 @@ docker compose up -d --build
 
 | Service | URL |
 |---|---|
+| **Application web (PWA)** | **http://localhost:3000** |
 | API / Swagger | http://localhost:8080/swagger |
 | Mailpit (e-mails reçus) | http://localhost:8025 |
 | Console S3 (RustFS) | http://localhost:9001 (identifiants `S3_ACCESS_KEY` / `S3_SECRET_KEY`) |
@@ -80,8 +81,26 @@ uniquement** (aucun secret réel). Les migrations sont appliquées au démarrage
 `admin@fsmhub.local` / `Admin-dev-123`.
 
 Pour importer les vraies classes depuis EduPage (la synchronisation nocturne est désactivée en local) :
-connectez-vous en admin dans Swagger, changez le mot de passe (`POST /api/auth/password/change`),
-puis appelez `POST /api/admin/edupage/sync`.
+connectez-vous en admin sur http://localhost:3000, changez le mot de passe demandé, puis
+**Synchro → Synchroniser depuis EduPage**.
+
+### Frontend (`web/`)
+
+React + Vite + TypeScript, PWA installable et responsive, React Router, TanStack Query. Le client API est
+**généré depuis l'OpenAPI du backend** : `web/openapi/v1.json` → `src/api/schema.d.ts` (openapi-typescript),
+appelé avec `openapi-fetch`. En Docker, nginx sert l'application et relaie `/api` vers le backend
+(même origine : le cookie de refresh HttpOnly fonctionne sans CORS).
+
+```bash
+cd web
+npm install
+npm run dev        # http://localhost:3000, /api relayé vers http://localhost:8080 (API_URL pour changer)
+npm run api:pull   # après un changement d'API : récupère l'OpenAPI de l'API lancée et régénère le client
+npm run build      # régénère le client, vérifie les types, construit la PWA
+```
+
+L'access token reste en mémoire (jamais dans le stockage du navigateur) ; au chargement de la page et sur
+un 401, la session est renouvelée par `POST /api/auth/refresh` (cookie), un seul refresh à la fois.
 
 ### Premier admin (Bootstrap)
 
@@ -118,9 +137,8 @@ classe** ; changement de classe avec nouveaux tokens ; blocage « nouvelle anné
 
 ### Tests manuels
 
-Guide pas à pas (Swagger + Mailpit, corps JSON prêts à copier, résultats attendus) :
-[`docs/TESTS-MANUELS.md`](docs/TESTS-MANUELS.md). Requêtes dans l'ordre : [`api.http`](api.http)
-(VS Code REST Client) et [`api.rider.http`](api.rider.http) (Rider, généré par `scripts/generate-rider-http.ps1`).
+Dans l'application web (http://localhost:3000), scénario par fonctionnalité et résultats attendus :
+[`docs/TESTS-MANUELS.md`](docs/TESTS-MANUELS.md).
 
 ```powershell
 powershell -ExecutionPolicy Bypass -File scripts/reset-local.ps1          # base locale, Redis et Mailpit à zéro

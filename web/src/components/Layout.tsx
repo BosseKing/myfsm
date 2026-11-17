@@ -52,8 +52,10 @@ export function AuthLayout({ children, subtitle }: { children: ReactNode; subtit
   return (
     <main className="auth-shell">
       <div className="auth-brand">
-        <img src="/icon.svg" alt="" />
-        <strong>FSM Hub</strong>
+        <Link to="/accueil" aria-label="Accueil FSM Hub">
+          <img src="/icon.svg" alt="" />
+          <strong>FSM Hub</strong>
+        </Link>
         <span>{subtitle ?? "Faculté des Sciences de Monastir"}</span>
       </div>
       <div className="auth-card">{children}</div>

@@ -9,6 +9,7 @@ import { ChangePasswordPage } from "./pages/ChangePasswordPage";
 import { DelegatePage } from "./pages/DelegatePage";
 import { ForgotPasswordPage } from "./pages/ForgotPasswordPage";
 import { InvitationPage } from "./pages/InvitationPage";
+import { LandingPage } from "./pages/landing/LandingPage";
 import { LoginPage } from "./pages/LoginPage";
 import { ProfilePage } from "./pages/ProfilePage";
 import { RegisterPage } from "./pages/RegisterPage";
@@ -24,6 +25,7 @@ const router = createBrowserRouter([
     ],
   },
   { path: "/invitation", element: <InvitationPage /> },
+  { path: "/accueil", element: <LandingPage /> },
   {
     element: <RequireAuth />,
     children: [

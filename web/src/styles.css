@@ -220,3 +220,66 @@ details summary { cursor: pointer; font-weight: 600; }
 .muted.small, .list-item .muted { overflow-wrap: anywhere; }
 @media (max-width: 380px) { .kv { grid-template-columns: 1fr; } .kv dt { margin-top: .35rem; } }
 .grid-2 > .card + .card { margin-top: 0; }
+
+/* ---------- Page d'accueil ---------- */
+.landing { min-height: 100dvh; display: flex; flex-direction: column; }
+.landing-header {
+  position: sticky; top: 0; z-index: 10; display: flex; align-items: center; gap: .5rem;
+  padding: .6rem 1rem; background: color-mix(in srgb, var(--bg) 88%, transparent);
+  backdrop-filter: blur(8px); border-bottom: 1px solid var(--border);
+}
+.btn-large { min-height: 50px; padding: .75rem 1.4rem; font-size: 1.05rem; }
+.btn-inverse { background: var(--on-primary); color: var(--primary); }
+.btn-inverse:hover:not(:disabled) { background: var(--primary-soft); }
+.hero {
+  width: 100%; max-width: 1100px; margin: 0 auto; padding: 2rem 1rem 1rem;
+  display: grid; gap: 1.5rem; align-items: center;
+}
+.hero h1 { font-size: clamp(1.8rem, 6vw, 3rem); line-height: 1.12; margin: .4rem 0 .8rem; letter-spacing: -.02em; }
+.hero p { color: var(--muted); font-size: 1.05rem; max-width: 34rem; }
+.eyebrow {
+  display: inline-block; font-size: .8rem; font-weight: 700; text-transform: uppercase; letter-spacing: .06em;
+  color: var(--primary); background: var(--primary-soft); padding: .3rem .7rem; border-radius: 999px;
+}
+.hero-actions { display: flex; flex-wrap: wrap; gap: .75rem; margin: 1.5rem 0 .75rem; }
+.hero-actions .btn { flex: 1 1 200px; }
+.hero-illus { max-width: 440px; margin: 0 auto; width: 100%; }
+.illus { width: 100%; height: auto; display: block; }
+.landing-section { width: 100%; max-width: 1100px; margin: 0 auto; padding: 2rem 1rem; }
+.landing-section > h2 { font-size: clamp(1.35rem, 4vw, 1.8rem); margin-bottom: 1.25rem; text-align: center; }
+.feature-grid { display: grid; gap: 1rem; grid-template-columns: repeat(auto-fit, minmax(min(100%, 260px), 1fr)); }
+.feature {
+  background: var(--surface); border: 1px solid var(--border); border-radius: var(--radius);
+  padding: 1.25rem; box-shadow: var(--shadow);
+}
+.feature h3 { font-size: 1.05rem; margin: .5rem 0 .35rem; }
+.feature p { color: var(--muted); margin: 0; }
+.feature-icon {
+  display: inline-grid; place-items: center; width: 44px; height: 44px; font-size: 1.4rem;
+  background: var(--primary-soft); border-radius: 12px;
+}
+.steps { list-style: none; padding: 0; margin: 0; display: grid; gap: 1rem; grid-template-columns: repeat(auto-fit, minmax(min(100%, 260px), 1fr)); }
+.step { position: relative; text-align: center; background: var(--surface); border: 1px solid var(--border); border-radius: var(--radius); padding: 1.25rem; }
+.step-illus { max-width: 220px; margin: 0 auto .5rem; background: var(--bg); border-radius: 10px; padding: .5rem; }
+.step-num {
+  display: inline-grid; place-items: center; width: 30px; height: 30px; border-radius: 50%;
+  background: var(--primary); color: var(--on-primary); font-weight: 700;
+}
+.step h3 { margin: .5rem 0 .25rem; font-size: 1.05rem; }
+.step p { color: var(--muted); margin: 0; }
+.roles .soon { text-align: center; margin-top: 1.25rem; }
+.cta {
+  margin: 2rem auto; width: calc(100% - 2rem); max-width: 1068px; text-align: center; color: var(--on-primary);
+  background: linear-gradient(135deg, var(--primary), color-mix(in srgb, var(--primary) 70%, #7c3aed));
+  border-radius: calc(var(--radius) * 1.5); padding: 2.5rem 1.25rem;
+}
+.cta h2 { margin: 0 0 .4rem; }
+.cta p { margin: 0 0 1.25rem; opacity: .9; }
+.landing-footer { margin-top: auto; padding: 1.5rem 1rem; text-align: center; color: var(--muted); font-size: .875rem; border-top: 1px solid var(--border); }
+@media (min-width: 860px) {
+  .hero { grid-template-columns: 1.1fr 1fr; padding-top: 3.5rem; }
+  .hero-actions .btn { flex: 0 0 auto; }
+}
+@media (max-width: 479px) { .hide-mobile { display: none; } }
+.auth-brand a { display: flex; flex-direction: column; align-items: center; gap: .5rem; color: inherit; text-decoration: none; }
+optgroup { font-weight: 700; }

@@ -15,6 +15,8 @@ export function RequireAuth() {
 
   if (session.status === "loading") return <Loading />;
   if (session.status === "anonymous") {
+    // Un visiteur qui arrive sur la racine découvre d'abord l'application.
+    if (location.pathname === "/") return <Navigate to="/accueil" replace />;
     return <Navigate to="/connexion" replace state={{ from: location.pathname + location.search }} />;
   }
 

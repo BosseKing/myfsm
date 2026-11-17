@@ -2208,6 +2208,10 @@
             "items": {
               "$ref": "#/components/schemas/TimetableDayDto"
             }
+          },
+          "syncInProgress": {
+            "type": "boolean",
+            "default": false
           }
         },
         "description": "Emploi du temps de la classe de l'utilisateur pour une semaine (lundi → samedi)."

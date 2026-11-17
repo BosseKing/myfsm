@@ -22,6 +22,12 @@ public sealed class EduPageSyncOptions
     /// <summary>Active la synchronisation nocturne automatique.</summary>
     public bool Enabled { get; set; }
 
+    /// <summary>
+    /// Récupère tout de suite l'emploi du temps quand la base n'en contient aucun (démarrage, base neuve),
+    /// puis réessaie jusqu'à réussir. Indépendant de la synchro nocturne. Désactivé dans les tests.
+    /// </summary>
+    public bool FetchWhenMissing { get; set; } = true;
+
     /// <summary>Heure locale de la synchronisation quotidienne (HH:mm).</summary>
     [Required, RegularExpression(@"^([01]\d|2[0-3]):[0-5]\d$")] public string DailyAt { get; set; } = "03:30";
 

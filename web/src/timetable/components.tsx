@@ -1,6 +1,7 @@
 import "./timetable.css";
 import type { ReactNode } from "react";
 import { Link } from "react-router";
+import { Spinner } from "../components/ui";
 import { formatDayMonth, kindLabels, type MyTimetable, type Session } from "./timetable";
 
 /** Une séance : horaire, matière, type, salle, enseignant(s), sous-groupe, cours commun. */
@@ -55,9 +56,16 @@ export function TimetableStatusMessage({ data, onGoToWeek }: { data: MyTimetable
         </Empty>
       );
     case "not_synced":
-      return (
-        <Empty icon="⏳" title="Emploi du temps pas encore disponible">
-          Il est récupéré chaque nuit sur l'emploi du temps EduPage de la faculté. Reviens demain.
+      return data.syncInProgress ? (
+        <Empty icon="⏳" title="Récupération de l'emploi du temps…">
+          Ton emploi du temps est en train d'être récupéré sur EduPage. Ça ne prend que quelques secondes,
+          la page se met à jour toute seule.
+          <Spinner />
+        </Empty>
+      ) : (
+        <Empty icon="📡" title="EduPage ne répond pas pour le moment">
+          Un nouvel essai est fait automatiquement : la page se mettra à jour dès que l'emploi du temps sera récupéré.
+          <Spinner />
         </Empty>
       );
     case "no_sessions":

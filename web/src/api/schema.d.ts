@@ -850,6 +850,8 @@ export interface components {
             week: null | components["schemas"]["TimetableWeekDto"];
             periods: components["schemas"]["TimetablePeriodDto"][];
             days: components["schemas"]["TimetableDayDto"][];
+            /** @default false */
+            syncInProgress: boolean;
         };
         /**
          * @description Ce que l'écran doit afficher.

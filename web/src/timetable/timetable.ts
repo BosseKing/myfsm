@@ -12,6 +12,8 @@ export function useMyTimetable(week?: string | null, enabled = true) {
     queryFn: () => call(api.GET("/api/timetable/me", { params: { query: week ? { week } : {} } })),
     staleTime: 5 * 60_000,
     enabled,
+    // Pas encore d'emploi du temps : le serveur le récupère tout de suite ; la page se met à jour seule.
+    refetchInterval: (query) => (query.state.data?.status === "not_synced" ? 4000 : false),
   });
 }
 

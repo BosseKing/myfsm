@@ -10,7 +10,7 @@ namespace FsmHub.Modules.Timetable.Infrastructure;
 
 /// <summary>
 /// Synchronise les classes une fois par nuit (EduPage:Sync:DailyAt, fuseau EduPage:Sync:TimeZone).
-/// Jamais déclenché par une requête utilisateur. Verrou Redis : une seule instance à la fois.
+/// Verrou Redis partagé avec la synchro admin et la récupération automatique (TimetableCatchUpService).
 /// </summary>
 internal sealed partial class NightlyEduPageSyncService(
     IServiceScopeFactory scopes,

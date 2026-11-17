@@ -154,13 +154,15 @@ Sans le seed, la base ne contient que l'admin initial et les classes déjà sync
 
 ## 11. Emploi du temps par classe
 
-**Prérequis :** l'emploi du temps est récupéré sur EduPage pendant la synchro (nuit, ou bouton admin).
-En local la synchro nocturne est désactivée : se connecter en admin → **Synchro** → **Synchroniser depuis EduPage**
-(il faut qu'EduPage réponde). ✅ La carte **Emploi du temps** affiche « En vigueur », la validité
-(13/09/2026 → 31/12/2026), environ 2 100 séances et 199 classes, et la semaine en cours (A ou B).
+**Toujours disponible :** dès que la base ne contient aucun emploi du temps (démarrage, base neuve, remise à
+zéro), l'API le récupère **tout de suite** sur EduPage et réessaie seule jusqu'à réussir ; ensuite il reste en
+base même si EduPage tombe. Il est aussi mis à jour chaque nuit (production) et par Admin → **Synchro**.
 
-1. **Avant toute synchro** (base remise à zéro) : un étudiant ouvre l'application → ✅ « Emploi du temps pas
-   encore disponible… reviens demain » (jamais une page vide).
+1. Remettre la base à zéro (`scripts/reset-local.ps1`) puis ouvrir l'application en étudiant aussitôt → ✅ au
+   pire quelques secondes « Récupération de l'emploi du temps… », puis la page se remplit **toute seule**, sans
+   recharger. Jamais « reviens demain ». Admin → Synchro → carte **Emploi du temps** : « En vigueur », validité
+   13/09/2026 → 31/12/2026, environ 2 100 séances, 199 classes, semaine en cours A ou B.
+   (Si EduPage ne répond pas : « EduPage ne répond pas pour le moment », nouvel essai automatique.)
 2. **Aujourd'hui** (page d'accueil après connexion), avec un étudiant **non vérifié** (inscription en
    LSI1ATD3TP6 par exemple) → ✅ bandeau « Accès limité », mais l'emploi du temps s'affiche :
    - pendant un cours : carte bleue **En cours · fin dans …** avec barre de progression ;

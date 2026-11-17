@@ -56,6 +56,16 @@ internal interface IClassTimetableImporter
     Task<TimetableImportOutcome> ImportAsync(EduPageTimetableInfo source, EduPageTimetableData data, CancellationToken cancellationToken);
 }
 
+/// <summary>Récupération immédiate de l'emploi du temps quand il n'y en a encore aucun.</summary>
+internal interface ITimetableCatchUp
+{
+    /// <summary>Récupération en cours (ou programmée dans les secondes qui viennent).</summary>
+    bool IsActive { get; }
+
+    /// <summary>Demande un essai tout de suite (sans attendre la fin du délai entre deux essais). Ne bloque pas.</summary>
+    void Request();
+}
+
 internal interface IClassTimetableStore
 {
     Task<TimetableVersionInfo?> GetCurrentAsync(CancellationToken cancellationToken);

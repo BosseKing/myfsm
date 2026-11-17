@@ -16,6 +16,7 @@ internal sealed partial class ClassTimetableService(
     IClassTimetableStore store,
     IClassTimetableCache cache,
     IGroupLookup groups,
+    ITimetableCatchUp catchUp,
     IOptions<EduPageOptions> options,
     TimeProvider clock,
     ILogger<ClassTimetableService> logger) : IClassTimetableImporter
@@ -96,7 +97,9 @@ internal sealed partial class ClassTimetableService(
         var current = await store.GetCurrentAsync(cancellationToken);
         if (current is null)
         {
-            return Empty(MyTimetableStatus.NotSynced) with { Group = groupDto };
+            // Jamais de « reviens demain » : la récupération sur EduPage part tout de suite.
+            catchUp.Request();
+            return Empty(MyTimetableStatus.NotSynced) with { Group = groupDto, SyncInProgress = catchUp.IsActive };
         }
 
         var today = Today();

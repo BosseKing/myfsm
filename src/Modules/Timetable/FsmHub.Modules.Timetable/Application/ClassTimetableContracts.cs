@@ -32,7 +32,8 @@ public sealed record MyTimetableResponse(
     TimetableInfoDto? Timetable,
     TimetableWeekDto? Week,
     IReadOnlyList<TimetablePeriodDto> Periods,
-    IReadOnlyList<TimetableDayDto> Days);
+    IReadOnlyList<TimetableDayDto> Days,
+    bool SyncInProgress = false);
 
 public sealed record TimetableGroupDto(Guid Id, string FullName);
 

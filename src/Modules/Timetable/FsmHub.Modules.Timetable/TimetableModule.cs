@@ -48,6 +48,9 @@ public static class TimetableModule
         services.AddSingleton<ISyncLock, RedisSyncLock>();
         services.AddScoped<EduPageClassSyncService>();
         services.AddHostedService<NightlyEduPageSyncService>();
+        services.AddSingleton<TimetableCatchUpService>();
+        services.AddSingleton<ITimetableCatchUp>(sp => sp.GetRequiredService<TimetableCatchUpService>());
+        services.AddHostedService(sp => sp.GetRequiredService<TimetableCatchUpService>());
         return services;
     }
 

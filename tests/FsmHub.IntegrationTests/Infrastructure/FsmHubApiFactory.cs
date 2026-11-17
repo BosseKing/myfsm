@@ -148,6 +148,7 @@ public abstract class ApiFactoryBase : WebApplicationFactory<Program>, IAsyncLif
         builder.UseSetting("Bootstrap:AdminEmail", AdminEmail);
         builder.UseSetting("Bootstrap:AdminPassword", BootstrapAdminPassword);
         builder.UseSetting("EduPage:Sync:Enabled", "false");
+        builder.UseSetting("EduPage:Sync:FetchWhenMissing", "false"); // les tests pilotent eux-mêmes les synchros
         // Tous les clients de test partagent la même « IP » : on neutralise les limites par IP
         // (le blocage par e-mail reste actif et testé).
         builder.UseSetting("RateLimiting:Auth:PermitLimit", "10000");
@@ -226,4 +227,19 @@ public sealed class RoomOccupancyApiFactory : ApiFactoryBase
 public sealed class RoomOccupancyCollection : ICollectionFixture<RoomOccupancyApiFactory>
 {
     public const string Name = "room-occupancy";
+}
+
+/// <summary>Base neuve avec la récupération automatique activée (comme en production et en local).</summary>
+public sealed class CatchUpApiFactory : ApiFactoryBase
+{
+    protected override bool SeedGroups => false;
+
+    protected override IReadOnlyDictionary<string, string> ExtraSettings { get; } =
+        new Dictionary<string, string> { ["EduPage:Sync:FetchWhenMissing"] = "true" };
+}
+
+[CollectionDefinition(Name)]
+public sealed class CatchUpCollection : ICollectionFixture<CatchUpApiFactory>
+{
+    public const string Name = "catch-up";
 }

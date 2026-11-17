@@ -2,9 +2,30 @@ import { useQuery } from "@tanstack/react-query";
 import { Link } from "react-router";
 import { useSession } from "../../auth/session";
 import { groupTreeQuery } from "../../components/GroupPicker";
+import adminShot from "../../assets/screens/admin.webp";
+import delegueShot from "../../assets/screens/delegue.webp";
+import inscriptionShot from "../../assets/screens/inscription.webp";
+import profilShot from "../../assets/screens/profil.webp";
+import verificationShot from "../../assets/screens/verification.webp";
 import "./landing.css";
 
-/** Page d'accueil publique : présente FSM Hub aux étudiants et mène à l'inscription. */
+/** Captures réelles de l'application (données fictives). */
+const GALLERY = [
+  { src: inscriptionShot, caption: "Choisis ta classe" },
+  { src: verificationShot, caption: "Vérifie ton compte" },
+  { src: profilShot, caption: "Retrouve ton profil" },
+  { src: delegueShot, caption: "Valide ta classe", tag: "Délégués" },
+];
+
+function Phone({ src, alt, className = "" }: { src: string; alt: string; className?: string }) {
+  return (
+    <div className={`lp-phone ${className}`}>
+      <img src={src} alt={alt} loading="lazy" decoding="async" />
+    </div>
+  );
+}
+
+/** Page d'accueil publique : l'application montrée en images, peu de texte. */
 export function LandingPage() {
   const session = useSession();
   const connected = session.status === "authenticated";
@@ -34,7 +55,6 @@ export function LandingPage() {
         )}
       </header>
 
-      {/* ---------- Ouverture ---------- */}
       <section className="lp-hero">
         <div className="lp-hero-copy">
           <p className="lp-kicker"><span className="lp-sun" aria-hidden /> Faculté des Sciences de Monastir</p>
@@ -47,10 +67,7 @@ export function LandingPage() {
               </svg>
             </em>
           </h1>
-          <p className="lp-lede">
-            Ta classe, tes camarades et ton délégué au même endroit, avec les vraies classes de l'emploi du
-            temps, remises à jour chaque nuit.
-          </p>
+          <p className="lp-lede">Ta classe, ton délégué, ton compte vérifié. Une seule appli.</p>
           <div className="lp-actions">
             {connected ? (
               <Link className="btn lp-btn" to="/">Accéder à mon espace →</Link>
@@ -63,50 +80,18 @@ export function LandingPage() {
           </div>
           {classCount > 0 && (
             <p className="lp-proof">
-              <strong>{classCount}</strong> classes et <strong>{programs.length}</strong> filières déjà en ligne
+              <strong>{classCount}</strong> classes · <strong>{programs.length}</strong> filières
             </p>
           )}
         </div>
 
-        <div className="lp-collage" aria-hidden>
-          <div className="lp-card-id">
-            <div className="lp-card-id-band">
-              <span>FSM · Monastir</span>
-              <span>2026 – 2027</span>
-            </div>
-            <div className="lp-card-id-body">
-              <div className="lp-avatar">YB</div>
-              <div>
-                <b>Yasmine Ben Salah</b>
-                <span>Licence Sciences de l'Informatique</span>
-                <span className="lp-chip">LSI 2 · TD 3 · TP 5</span>
-              </div>
-            </div>
-            <div className="lp-barcode" />
-            <span className="lp-stamp">Vérifiée</span>
-          </div>
-
-          <div className="lp-note">
-            <span className="lp-note-dot" />
-            <div>
-              <b>Ton délégué a validé ton compte</b>
-              <span>Mohamed A. · il y a 2 min</span>
-            </div>
-          </div>
-
-          <div className="lp-code">
-            <span>Ton code</span>
-            <div>{"482913".split("").map((d, i) => <i key={i}>{d}</i>)}</div>
-          </div>
-
-          <svg className="lp-waves" viewBox="0 0 400 60" preserveAspectRatio="none">
-            <path d="M0 20c33-14 67-14 100 0s67 14 100 0 67-14 100 0 67 14 100 0" />
-            <path d="M0 42c33-14 67-14 100 0s67 14 100 0 67-14 100 0 67 14 100 0" />
-          </svg>
+        <div className="lp-hero-shots">
+          <span className="lp-blob" aria-hidden />
+          <Phone src={inscriptionShot} alt="Choix de la classe à l'inscription" className="lp-phone-back" />
+          <Phone src={profilShot} alt="Profil d'un étudiant vérifié" className="lp-phone-front" />
         </div>
       </section>
 
-      {/* ---------- Les vraies filières, qui défilent ---------- */}
       {programs.length > 0 && (
         <div className="lp-marquee" aria-label="Filières disponibles">
           <div className="lp-marquee-track">
@@ -121,102 +106,29 @@ export function LandingPage() {
         </div>
       )}
 
-      {/* ---------- Ce que ça change ---------- */}
       <section className="lp-section">
-        <div className="lp-section-head">
-          <span className="lp-eyebrow">Au quotidien</span>
-          <h2>Pensé pour ta vie d'étudiant, pas pour un formulaire.</h2>
-        </div>
-
-        <div className="lp-bento">
-          <article className="lp-tile lp-tile-wide">
-            <h3>Ta classe, sans te tromper</h3>
-            <p>Filière, niveau, TD, TP : quatre choix guidés, avec les noms complets. Fini les « LGLSI2ATD2TP4 » à recopier.</p>
-            <div className="lp-cascade" aria-hidden>
-              <span>Licence Sciences de l'Informatique</span>
-              <span>2<sup>e</sup> année</span>
-              <span>TD 3</span>
-              <span className="on">TP 5 ✓</span>
-            </div>
-          </article>
-
-          <article className="lp-tile">
-            <h3>Vérifié en deux minutes</h3>
-            <p>Un code à 6 chiffres sur ton adresse <span className="nowrap">@fsm.u-monastir.tn</span>. Pas de messagerie ? Ton délégué s'en charge.</p>
-          </article>
-
-          <article className="lp-tile lp-tile-ink">
-            <span className="lp-big">03:30</span>
-            <h3>Pendant que tu dors</h3>
-            <p>Chaque nuit, les classes sont comparées à EduPage. Si la tienne change de nom, tu suis automatiquement.</p>
-          </article>
-
-          <article className="lp-tile lp-tile-wide">
-            <div className="lp-faces" aria-hidden>
-              <i>AK</i><i>SM</i><i>RB</i><i>+24</i>
-            </div>
-            <h3>Ton délégué, ton relais</h3>
-            <p>Il voit la liste de sa classe et valide les camarades qui n'ont pas encore accès à leur messagerie.</p>
-          </article>
-
-          <article className="lp-tile lp-tile-sea lp-tile-wide">
-            <h3>Dans ta poche, comme une vraie appli</h3>
-            <p>Ajoute FSM Hub à ton écran d'accueil : ça s'ouvre en plein écran, ça charge vite, même en 3G dans le bus.
-              Et le mode sombre suit celui de ton téléphone.</p>
-          </article>
-
-          <article className="lp-tile">
-            <h3>Tes accès, protégés</h3>
-            <p>Mot de passe oublié par code, déconnexion de tous tes appareils en un geste.</p>
-          </article>
-        </div>
+        <h2 className="lp-title">En images</h2>
+        <ul className="lp-gallery">
+          {GALLERY.map((g) => (
+            <li key={g.caption}>
+              <Phone src={g.src} alt={g.caption} />
+              <p>{g.tag && <span className="lp-tag">{g.tag}</span>}{g.caption}</p>
+            </li>
+          ))}
+        </ul>
       </section>
 
-      {/* ---------- Comment ça marche ---------- */}
       <section className="lp-section">
-        <div className="lp-section-head">
-          <span className="lp-eyebrow">Trois minutes, montre en main</span>
-          <h2>Comment ça marche</h2>
+        <h2 className="lp-title">Côté administration</h2>
+        <div className="lp-browser">
+          <div className="lp-browser-bar" aria-hidden><i /><i /><i /><span>fsmhub · Synchro</span></div>
+          <img src={adminShot} alt="Synchronisation des classes avec EduPage" loading="lazy" decoding="async" />
         </div>
-        <ol className="lp-steps">
-          <li>
-            <span className="lp-num">01</span>
-            <h3>Tu t'inscris</h3>
-            <p>Ton nom, ton e-mail perso, un mot de passe et ta classe. C'est tout.</p>
-          </li>
-          <li>
-            <span className="lp-num">02</span>
-            <h3>Tu confirmes</h3>
-            <p>Le code arrive sur ta boîte universitaire ; tu le recopies, ton compte est vérifié.</p>
-          </li>
-          <li>
-            <span className="lp-num">03</span>
-            <h3>Tu n'y penses plus</h3>
-            <p>Changement de TP, nouvelle année : l'application te prévient au bon moment.</p>
-          </li>
-        </ol>
-      </section>
-
-      {/* ---------- Pour qui ---------- */}
-      <section className="lp-section">
-        <div className="lp-section-head">
-          <span className="lp-eyebrow">Pour qui ?</span>
-          <h2>Chacun son espace</h2>
-        </div>
-        <dl className="lp-roles">
-          <div><dt>Étudiant·e</dt><dd>Ton profil, ta classe, la vérification de ton compte et le changement de classe en cours d'année.</dd></div>
-          <div><dt>Délégué·e</dt><dd>La liste de ta classe et la validation des comptes de tes camarades.</dd></div>
-          <div><dt>Administration</dt><dd>Les comptes, les invitations des enseignants et la synchronisation des classes.</dd></div>
-        </dl>
-        <p className="lp-soon"><span className="lp-sun" aria-hidden /> Bientôt : ton emploi du temps personnel et les salles libres en temps réel.</p>
       </section>
 
       {!connected && (
         <section className="lp-ticket">
-          <div>
-            <h2>Ta place est déjà prête.</h2>
-            <p>L'inscription prend moins d'une minute, et c'est gratuit.</p>
-          </div>
+          <h2>Ta place est prête.</h2>
           <Link className="btn lp-btn" to="/inscription">Créer mon compte →</Link>
         </section>
       )}

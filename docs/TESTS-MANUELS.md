@@ -9,7 +9,7 @@ boîte** du destinataire (pensez aux spams). Sans elles, rien ne sort : tout arr
 
 > **Règle :** chaque nouvelle étape du projet ajoute ici ses scénarios (et ses pages dans `web/`) avant la fusion.
 
-Dernière mise à jour : nouvelle identité visuelle (polices, couleurs, icône), page d'accueil, noms complets des filières, envoi réel des e-mails par Gmail.
+Dernière mise à jour : fond blanc et bleu universitaire, accueil en captures, page d'accueil, noms complets des filières, envoi réel des e-mails par Gmail.
 
 ---
 
@@ -47,9 +47,9 @@ Sans le seed, la base ne contient que l'admin initial et les classes déjà sync
 ## 0. Page d'accueil
 
 1. Ouvrir http://localhost:3000 sans être connecté → ✅ redirection vers **/accueil** : titre « La fac, entre
-   nous. », carte d'étudiant en illustration, bandeau des **vraies filières** qui défile, nombre réel de
-   classes et de filières, « Comment ça marche », boutons **Créer mon compte** / **Connexion**.
-2. Tester en mode sombre (thème du système) et en vue mobile → ✅ illustrations lisibles, aucun défilement
+   nous. », **captures de l’application** (inscription, vérification, profil, délégué, administration), bandeau des
+   **vraies filières** qui défile, nombre réel de classes et de filières, boutons **Créer mon compte** / **Connexion**.
+2. Tester en mode sombre (thème du système) et en vue mobile → ✅ captures lisibles (défilement horizontal de la galerie sur mobile), aucun défilement
    horizontal.
 3. Sur les pages Connexion / Inscription, cliquer sur le logo → ✅ retour à l'accueil.
 4. Une fois connecté, ouvrir /accueil → ✅ bouton **Mon espace** à la place de Connexion / Inscription.

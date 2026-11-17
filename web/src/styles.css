@@ -1,31 +1,31 @@
 /*
- * Identité « Monastir » : papier chaud, encre profonde, bleu-vert de la Méditerranée,
- * terracotta et soleil. Titres en Fraunces (serif éditorial), texte en Figtree.
+ * Fond blanc, bleu universitaire en couleur principale, orange corail et jaune en touches.
+ * Titres en Fraunces (serif éditorial), texte en Figtree.
  */
 :root {
-  --bg: #f6f1e7;
-  --surface: #fffcf6;
-  --surface-2: #efe8db;
-  --text: #1c2230;
-  --muted: #6a6457;
-  --border: #e2d9c8;
-  --primary: #0e6b6f;
-  --primary-hover: #0a5559;
-  --primary-soft: #d9ece9;
-  --on-primary: #fffcf6;
-  --accent: #c9522a;
-  --accent-soft: #f6ddd0;
-  --sun: #f0b23a;
-  --ink: #18202c;
-  --on-ink: #f6f1e7;
-  --success: #2f7d4f;
-  --success-soft: #dcefe1;
-  --warning: #93600a;
-  --warning-soft: #f7ebc9;
-  --danger: #b3372b;
-  --danger-soft: #f7dcd6;
+  --bg: #ffffff;
+  --surface: #ffffff;
+  --surface-2: #f4f6fb;
+  --text: #121a2c;
+  --muted: #5d6679;
+  --border: #e4e8f0;
+  --primary: #2152d9;
+  --primary-hover: #1a41b0;
+  --primary-soft: #ebf0ff;
+  --on-primary: #ffffff;
+  --accent: #f0612b;
+  --accent-soft: #fff0e8;
+  --sun: #ffc233;
+  --ink: #111a30;
+  --on-ink: #f5f7fc;
+  --success: #1f8a4c;
+  --success-soft: #e3f5ea;
+  --warning: #9a6200;
+  --warning-soft: #fff4d6;
+  --danger: #c4321f;
+  --danger-soft: #fde6e2;
   --radius: 14px;
-  --shadow: 0 1px 0 rgb(28 34 48 / 4%), 0 10px 24px -14px rgb(28 34 48 / 22%);
+  --shadow: 0 1px 2px rgb(18 26 44 / 5%), 0 8px 24px -14px rgb(18 26 44 / 20%);
   --nav-height: 64px;
   --font-display: "Fraunces Variable", Georgia, "Times New Roman", serif;
   --font-body: "Figtree Variable", system-ui, -apple-system, "Segoe UI", Roboto, sans-serif;
@@ -41,37 +41,35 @@
 
 @media (prefers-color-scheme: dark) {
   :root {
-    --bg: #121619;
-    --surface: #1a2024;
-    --surface-2: #232b30;
-    --text: #efe8dc;
-    --muted: #a69f92;
-    --border: #2f383d;
-    --primary: #5fc4c0;
-    --primary-hover: #84d6d2;
-    --primary-soft: #173a3a;
-    --on-primary: #0d1416;
-    --accent: #f08a5d;
-    --accent-soft: #3d2219;
-    --sun: #f4c25b;
-    --ink: #0b0f12;
-    --on-ink: #efe8dc;
-    --success: #6fd39a;
-    --success-soft: #15301f;
-    --warning: #f1c15a;
-    --warning-soft: #3a2c0c;
-    --danger: #f28b7f;
-    --danger-soft: #3c1813;
+    --bg: #0d111a;
+    --surface: #151a26;
+    --surface-2: #1d2433;
+    --text: #edf0f7;
+    --muted: #9ba4b6;
+    --border: #283042;
+    --primary: #7d9dff;
+    --primary-hover: #a0b8ff;
+    --primary-soft: #1b2546;
+    --on-primary: #0a0f1f;
+    --accent: #ff8a5c;
+    --accent-soft: #3a1f14;
+    --sun: #ffcd57;
+    --ink: #070a12;
+    --on-ink: #edf0f7;
+    --success: #5fd394;
+    --success-soft: #12301f;
+    --warning: #f4c45a;
+    --warning-soft: #392b0c;
+    --danger: #ff8b7b;
+    --danger-soft: #3d1712;
     --shadow: 0 1px 0 rgb(0 0 0 / 30%), 0 12px 28px -16px rgb(0 0 0 / 70%);
     color-scheme: dark;
   }
 }
 
 *, *::before, *::after { box-sizing: border-box; }
-/* Grain de papier très léger : casse l'aplat « écran ». */
 body {
   margin: 0; min-height: 100dvh; background-color: var(--bg);
-  background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='180' height='180'%3E%3Cfilter id='n'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='.9' numOctaves='2' stitchTiles='stitch'/%3E%3CfeColorMatrix values='0 0 0 0 .5 0 0 0 0 .45 0 0 0 0 .35 0 0 0 .07 0'/%3E%3C/filter%3E%3Crect width='100%25' height='100%25' filter='url(%23n)'/%3E%3C/svg%3E");
 }
 h1, h2, h3 {
   font-family: var(--font-display); font-weight: 600; letter-spacing: -.012em;
@@ -89,8 +87,7 @@ code { font-size: .9em; background: var(--surface-2); padding: .1em .35em; borde
   position: sticky; top: 0; z-index: 10;
   display: flex; align-items: center; gap: 1rem;
   padding: .7rem 1rem; padding-top: max(.7rem, env(safe-area-inset-top));
-  background: color-mix(in srgb, var(--surface) 90%, transparent); backdrop-filter: blur(10px);
-  border-bottom: 1px solid var(--border);
+  background: var(--surface); border-bottom: 1px solid var(--border);
 }
 .brand {
   display: flex; align-items: center; gap: .55rem; color: var(--text); text-decoration: none;
@@ -136,12 +133,7 @@ code { font-size: .9em; background: var(--surface-2); padding: .1em .35em; borde
 }
 
 /* ---------- Pages publiques (connexion…) ---------- */
-.auth-shell {
-  min-height: 100dvh; display: flex; flex-direction: column; align-items: center; padding: 2rem 1rem;
-  background:
-    radial-gradient(ellipse 60% 40% at 0% 0%, color-mix(in srgb, var(--primary-soft) 80%, transparent), transparent 70%),
-    radial-gradient(ellipse 50% 35% at 100% 100%, color-mix(in srgb, var(--accent-soft) 80%, transparent), transparent 70%);
-}
+.auth-shell { min-height: 100dvh; display: flex; flex-direction: column; align-items: center; padding: 2rem 1rem; }
 .auth-brand { display: flex; flex-direction: column; align-items: center; gap: .5rem; margin: 1rem 0 1.5rem; text-align: center; }
 .auth-brand img { width: 64px; height: 64px; }
 .auth-brand strong { font-family: var(--font-display); font-size: 1.6rem; font-weight: 650; letter-spacing: -.02em; font-variation-settings: "SOFT" 100, "WONK" 1; }
@@ -265,3 +257,5 @@ details summary { cursor: pointer; font-weight: 600; }
 .auth-brand a { display: flex; flex-direction: column; align-items: center; gap: .5rem; color: inherit; text-decoration: none; }
 optgroup { font-weight: 700; }
 .selected-group { border: 1px dashed color-mix(in srgb, var(--primary) 40%, transparent); }
+.kv dd .badge { white-space: normal; text-align: left; }
+.selected-group { flex-wrap: wrap; gap: .15rem .5rem; } .selected-group .small { font-weight: 500; }

@@ -21,6 +21,9 @@ public sealed class FakeEduPageClient : IEduPageClient
     /// <summary>Modification libre des lignes de la table « classes ».</summary>
     public Action<JsonArray>? MutateClasses { get; set; }
 
+    /// <summary>Null = toutes les séances ; sinon nombre de séances (table « cards ») conservées.</summary>
+    public int? KeepOnlyFirstCards { get; set; }
+
     public bool Fail { get; set; }
 
     public void Reset()
@@ -28,6 +31,7 @@ public sealed class FakeEduPageClient : IEduPageClient
         KeepOnlyFirstClasses = null;
         EdupageYear = null;
         MutateClasses = null;
+        KeepOnlyFirstCards = null;
         Fail = false;
     }
 
@@ -55,6 +59,14 @@ public sealed class FakeEduPageClient : IEduPageClient
                 var rows = table["data_rows"]!.AsArray();
                 MutateClasses?.Invoke(rows);
                 while (KeepOnlyFirstClasses is { } keep && rows.Count > keep)
+                {
+                    rows.RemoveAt(rows.Count - 1);
+                }
+            }
+            else if (id == EduPageTables.Cards && KeepOnlyFirstCards is { } keepCards)
+            {
+                var rows = table["data_rows"]!.AsArray();
+                while (rows.Count > keepCards)
                 {
                     rows.RemoveAt(rows.Count - 1);
                 }

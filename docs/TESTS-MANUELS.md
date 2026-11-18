@@ -9,7 +9,7 @@ boîte** du destinataire (pensez aux spams). Sans elles, rien ne sort : tout arr
 
 > **Règle :** chaque nouvelle étape du projet ajoute ici ses scénarios (et ses pages dans `web/`) avant la fusion.
 
-Dernière mise à jour : design « réseau étudiant » coloré et organisé ; accueil connecté (cours du moment, journée, tuiles) ; semaine en grille horaire sur ordinateur.
+Dernière mise à jour : module **Ressources** (cours, résumés, TD/TP, examens partagés par matière ; dépôt depuis le téléphone, recherche, signalements, modération).
 
 ---
 
@@ -27,7 +27,7 @@ remettre après) :
 
 ```powershell
 powershell -ExecutionPolicy Bypass -File scripts/reset-local.ps1          # base, Redis et Mailpit vidés
-powershell -ExecutionPolicy Bypass -File scripts/seed-test-accounts.ps1   # 5 classes + comptes de test
+powershell -ExecutionPolicy Bypass -File scripts/seed-test-accounts.ps1   # classes, comptes de test, ressources
 ```
 
 | Compte | E-mail | Mot de passe |
@@ -38,6 +38,10 @@ powershell -ExecutionPolicy Bypass -File scripts/seed-test-accounts.ps1   # 5 cl
 | Étudiant vérifié (LEEA1ATD1TP1) | `etudiant.verifie@example.com` | `Test-1234` |
 | Étudiant non vérifié (LEEA1ATD1TP1) | `etudiant.nonverifie@example.com` | `Test-1234` |
 | Étudiant d'une autre classe (LEEA1ATD1TP2) | `etudiant.autreclasse@example.com` | `Test-1234` |
+
+Le seed dépose aussi des **ressources** en LEEA 1re année (dès que l'emploi du temps est récupéré) : un résumé
+PDF et un TD en photo (étudiant vérifié), un examen anonyme, un support de cours de l'**enseignant** (badge
+Enseignant), et une ressource **signalée 3 fois** (masquée, dans la file de modération du délégué).
 
 Sans le seed, la base ne contient que l'admin initial et les classes déjà synchronisées : commencer par
 **Admin → Synchro → Synchroniser depuis EduPage** si la liste des classes est vide.
@@ -203,9 +207,49 @@ Garde-fou (import EduPage vide ou avec moins de la moitié des séances) : impos
 avec le vrai EduPage ; couvert par un test automatique. Si cela arrive, Admin → Synchro affiche un bandeau
 **Import bloqué par le garde-fou** avec les séances avant / après et un bouton **Appliquer quand même**.
 
+## 12. Ressources (onglet **Ressources**)
+
+Réservé aux comptes **vérifiés**. Pas de couleur par type : Cours, TD, Examen… sont des libellés gris ; seul le
+filtre sélectionné est en couleur.
+
+1. `etudiant.nonverifie@example.com` → Ressources → ✅ « Les ressources sont réservées aux comptes vérifiés » +
+   bouton **Vérifier mon compte**.
+2. `etudiant.verifie@example.com` → Ressources → ✅ « LEEA · 1re année », les **matières de l'emploi du temps**
+   (avec le nombre de ressources), « Ajoutées récemment ». **Changer** permet de parcourir une autre filière / un
+   autre niveau (consultation libre).
+3. Ouvrir une matière → ✅ filtres **Tout / Cours / Résumé / TD / TP / Examen / Corrigé / Autre** (le filtre
+   choisi passe en couleur), tri **Récents / Plus téléchargés**. L'examen déposé anonymement affiche « Anonyme » ;
+   le support de cours affiche le badge **Enseignant**.
+4. Recherche : taper « resum » ou « chapitre » (sans accent, mot partiel) → ✅ résultats correspondants.
+5. Ouvrir une ressource PDF → **Voir l'aperçu** → ✅ le PDF s'affiche dans la page ; une image aussi.
+   **Télécharger** → ✅ le fichier s'enregistre avec un nom propre (« Matière - Titre.pdf ») ; le compteur
+   augmente d'**une seule** fois par personne. (L'URL vient de `localhost:9000`, signée et valable 5 minutes.)
+6. **Déposer depuis un téléphone** (ou mode responsive) : **Prendre une photo** / **Ajouter des photos** (2 ou 3
+   photos), les **réordonner** avec les flèches, **Assembler en PDF et envoyer** → ✅ barre de progression puis
+   « Fichier reçu : PDF de 3 pages » ; choisir la matière (liste issue de l'emploi du temps), le type (Examen ou
+   Corrigé → année et session obligatoires), un titre, cocher **J'ai lu les règles** → **Publier** → ✅ page de la
+   ressource, aperçu du PDF assemblé (une page par photo).
+7. Doublon : déposer de nouveau **exactement le même fichier** → ✅ « Ce fichier est déjà publié » avec la
+   ressource existante ; le publier dans la **même matière** → ✅ refusé avec un lien vers l'existante.
+8. Formats : renommer un fichier texte en `.pdf` et le déposer → ✅ refusé (« Formats acceptés… »). Fichier de plus
+   de 20 Mo → ✅ refusé.
+9. Droits de dépôt : l'étudiant ne peut choisir que **sa filière**, à son niveau ou en dessous ; l'enseignant
+   (`enseignant@example.com`) choisit librement la filière et le niveau.
+10. **Mes dépôts** → ✅ statut de chaque dépôt (en ligne, masqué, retiré avec le motif) ; **Modifier** et
+    **Supprimer** sur ses propres ressources.
+11. **Signaler** une ressource (motif + précision) → ✅ « Merci, ton signalement a été transmis ». Après 3 comptes
+    différents, elle disparaît des listes (masquée).
+12. `delegue@example.com` → Ressources → **Modération** → ✅ la ressource signalée par le seed, avec les motifs,
+    les commentaires et le **vrai déposant**. L'ouvrir → motif « Contenu protégé » + explication → **Retirer** →
+    ✅ « Retirée par un modérateur », historique : masquage automatique puis retrait (qui, quand, pourquoi). Côté
+    déposant, **Mes dépôts** affiche le motif. Redéposer le même fichier → ✅ refusé (contenu protégé).
+13. Quota : au 21e dépôt de la journée → ✅ « Limite de 20 dépôts par jour atteinte » (testé automatiquement).
+
 ## Couvert uniquement par les tests automatiques
 
-`dotnet test` (Docker requis) : garde-fou de l'emploi du temps et application forcée, calcul des semaines A/B,
+`dotnet test` (Docker requis) : ressources (vrai type des fichiers, photos assemblées en PDF sans EXIF avec
+empreinte stable, doublons, quota de 20 dépôts, limite de 100 aperçus / téléchargements par heure avec journalisation,
+masquage à 3 signalements, droits des délégués), garde-fou de l'emploi du temps et application forcée, calcul des semaines A/B,
 cours communs à plusieurs classes, délai de 30 jours entre deux changements de classe, réutilisation d'un refresh
 token volé, expiration de session (30 j glissants, 90 j max), synchro nocturne, nouvelle année automatique,
 rattachement des étudiants quand une classe change d'identifiant EduPage, migrations sur une base existante.
@@ -213,5 +257,5 @@ rattachement des étudiants quand une classe change d'identifiant EduPage, migra
 ## Checklist avant fusion
 
 - [ ] `docker compose up -d --build` sans erreur, http://localhost:3000 s'ouvre
-- [ ] Sections 0 à 9 et 11 : comportements ✅ constatés
+- [ ] Sections 0 à 9, 11 et 12 : comportements ✅ constatés
 - [ ] `dotnet test` vert ; `npm run build` (dans `web/`) sans erreur

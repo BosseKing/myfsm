@@ -65,6 +65,34 @@ function Invoke-Api {
     return [pscustomobject]@{ Status = $status; Body = $json }
 }
 
+# Envoi multipart (champ « files ») : PowerShell 5.1 n'a pas -Form, on passe par HttpClient. Renvoie { Status, Body }.
+function Invoke-Upload {
+    param(
+        [Parameter(Mandatory)] [string]$Url,
+        [Parameter(Mandatory)] [object[]]$Files,   # @(@{ Name = 'x.pdf'; Bytes = [byte[]] }, ...)
+        [string]$Token = $null
+    )
+
+    Add-Type -AssemblyName System.Net.Http
+    $client = New-Object System.Net.Http.HttpClient
+    try {
+        if ($Token) { $client.DefaultRequestHeaders.Authorization = New-Object System.Net.Http.Headers.AuthenticationHeaderValue('Bearer', $Token) }
+        $form = New-Object System.Net.Http.MultipartFormDataContent
+        foreach ($file in $Files) {
+            $part = New-Object System.Net.Http.ByteArrayContent(,[byte[]]$file.Bytes)
+            $part.Headers.ContentType = New-Object System.Net.Http.Headers.MediaTypeHeaderValue('application/octet-stream')
+            $form.Add($part, 'files', $file.Name)
+        }
+
+        $response = $client.PostAsync($Url, $form).GetAwaiter().GetResult()
+        $content = $response.Content.ReadAsStringAsync().GetAwaiter().GetResult()
+        $json = $null
+        if ($content) { try { $json = $content | ConvertFrom-Json } catch { $json = $content } }
+        return [pscustomobject]@{ Status = [int]$response.StatusCode; Body = $json }
+    }
+    finally { $client.Dispose() }
+}
+
 function Assert-Status($Response, [int[]]$Expected, [string]$What) {
     if ($Expected -notcontains $Response.Status) {
         $detail = if ($Response.Body) { $Response.Body | ConvertTo-Json -Depth 10 -Compress } else { '' }

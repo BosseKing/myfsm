@@ -133,6 +133,7 @@ code { font-size: var(--text-sm); background: var(--color-bg-subtle); padding: 2
 :focus-visible { outline: 3px solid var(--color-focus); outline-offset: 2px; }
 ::selection { background: var(--sun-soft); }
 .muted { color: var(--color-text-secondary); }
+.sr-only { position: absolute; width: 1px; height: 1px; padding: 0; margin: -1px; overflow: hidden; clip: rect(0 0 0 0); white-space: nowrap; border: 0; }
 .small { font-size: var(--text-sm); }
 .center { display: flex; align-items: center; justify-content: center; gap: var(--space-3); min-height: 40vh; color: var(--color-text-secondary); }
 .empty { text-align: center; color: var(--color-text-secondary); padding: var(--space-6) var(--space-4); }
@@ -158,6 +159,9 @@ code { font-size: var(--text-sm); background: var(--color-bg-subtle); padding: 2
 }
 .main-nav a:hover { color: var(--color-text); background: var(--color-surface); text-decoration: none; }
 .main-nav a.active { color: var(--color-accent); background: var(--color-accent-soft); }
+.nav-icon { position: relative; display: inline-flex; }
+/* Compteur de nouveautés (onglet Accueil) : pastille sombre, discrète mais lisible. */
+.nav-count { position: absolute; top: -6px; right: -10px; min-width: 18px; height: 18px; padding: 0 5px; display: grid; place-items: center; border-radius: var(--radius-pill); background: var(--color-text); color: var(--color-bg); font-size: 11px; font-weight: var(--weight-bold); line-height: 1; box-shadow: 0 0 0 2px var(--color-surface); }
 
 .sub-nav { display: flex; gap: var(--space-2); max-width: var(--page-width); margin: var(--space-4) auto 0; padding: 0 var(--gutter); overflow-x: auto; }
 .sub-nav a { flex: none; padding: var(--space-2) var(--space-4); border-radius: var(--radius-pill); background: var(--color-surface); color: var(--color-text-secondary); font-size: var(--text-sm); font-weight: var(--weight-semibold); box-shadow: var(--shadow); }
@@ -298,6 +302,11 @@ optgroup { font-weight: var(--weight-semibold); }
 .toolbar { display: flex; flex-wrap: wrap; gap: var(--space-3); align-items: flex-end; margin-bottom: var(--space-5); }
 .toolbar > .field { flex: 1 1 160px; }
 .toolbar > .field.search { flex: 2 1 240px; }
+/* Pastilles de filtre : grises, l'accent seulement pour la sélection */
+.chips { display: flex; flex-wrap: wrap; gap: var(--space-2); }
+.chip { min-height: 34px; padding: 0 var(--space-4); border: 1.5px solid var(--color-border); border-radius: var(--radius-pill); background: var(--color-surface); color: var(--color-text-secondary); font: inherit; font-size: var(--text-sm); font-weight: var(--weight-semibold); cursor: pointer; }
+.chip:hover { color: var(--color-text); }
+.chip[aria-pressed="true"] { border-color: var(--color-accent); background: var(--color-accent); color: var(--color-on-accent); }
 .tabs { display: inline-flex; gap: var(--space-1); padding: var(--space-1); margin-bottom: var(--space-4); border-radius: var(--radius-pill); background: var(--color-bg-subtle); }
 .tabs button { min-height: 34px; padding: 0 var(--space-4); border: 0; border-radius: var(--radius-pill); background: none; font: inherit; font-size: var(--text-sm); font-weight: var(--weight-semibold); color: var(--color-text-secondary); cursor: pointer; }
 .tabs button[aria-pressed="true"] { background: var(--color-surface); color: var(--color-text); box-shadow: var(--shadow); }

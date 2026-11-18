@@ -16,9 +16,12 @@ import { RegisterPage } from "./pages/RegisterPage";
 import { VerificationPage } from "./pages/VerificationPage";
 import { ResourcesHomePage, SubjectPage } from "./resources/BrowsePages";
 import { DepositPage } from "./resources/DepositPage";
-import { ModerationPage, MyResourcesPage } from "./resources/ManagePages";
+import { MyResourcesPage } from "./resources/ManagePages";
+import { AnnouncementPage } from "./announcements/AnnouncementPage";
+import { ComposePage } from "./announcements/ComposePage";
+import { FeedPage } from "./announcements/FeedPage";
+import { ExpiredAnnouncementsPage, ModerationPage, MyAnnouncementsPage } from "./announcements/ManagePages";
 import { ResourcePage } from "./resources/ResourcePage";
-import { TodayPage } from "./timetable/TodayPage";
 import { WeekPage } from "./timetable/WeekPage";
 
 const router = createBrowserRouter([
@@ -38,14 +41,20 @@ const router = createBrowserRouter([
       {
         element: <AppLayout />,
         children: [
-          { path: "/", element: <TodayPage /> },
+          { path: "/", element: <FeedPage /> },
+          { path: "/annonces/nouvelle", element: <ComposePage /> },
+          { path: "/annonces/mes-annonces", element: <MyAnnouncementsPage /> },
+          { path: "/annonces/expirees", element: <ExpiredAnnouncementsPage /> },
+          { path: "/annonces/:id", element: <AnnouncementPage /> },
+          { path: "/annonces/:id/modifier", element: <ComposePage /> },
+          { path: "/moderation", element: <ModerationPage /> },
           { path: "/emploi-du-temps", element: <WeekPage /> },
           { path: "/profil", element: <ProfilePage /> },
           { path: "/ressources", element: <ResourcesHomePage /> },
           { path: "/ressources/matiere/:subject", element: <SubjectPage /> },
           { path: "/ressources/deposer", element: <DepositPage /> },
           { path: "/ressources/mes-depots", element: <MyResourcesPage /> },
-          { path: "/ressources/moderation", element: <ModerationPage /> },
+          { path: "/ressources/moderation", element: <Navigate to="/moderation" replace /> },
           { path: "/ressources/:id", element: <ResourcePage /> },
           { path: "/ressources/:id/modifier", element: <DepositPage /> },
           { path: "/verification", element: <VerificationPage /> },

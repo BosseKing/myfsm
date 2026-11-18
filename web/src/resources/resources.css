@@ -49,10 +49,6 @@
 /* Filtres : pastilles grises, l'accent seulement pour la sélection */
 .res-toolbar { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: var(--space-3); margin-bottom: var(--space-4); }
 .res-toolbar .tabs { margin: 0; }
-.chips { display: flex; flex-wrap: wrap; gap: var(--space-2); }
-.chip { min-height: 34px; padding: 0 var(--space-4); border: 1.5px solid var(--color-border); border-radius: var(--radius-pill); background: var(--color-surface); color: var(--color-text-secondary); font: inherit; font-size: var(--text-sm); font-weight: var(--weight-semibold); cursor: pointer; }
-.chip:hover { color: var(--color-text); }
-.chip[aria-pressed="true"] { border-color: var(--color-accent); background: var(--color-accent); color: var(--color-on-accent); }
 
 /* Détail */
 .res-detail { display: grid; gap: var(--space-4); }

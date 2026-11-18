@@ -71,7 +71,7 @@ export function ResourcesHomePage() {
         <div className="actions">
           {data.canDeposit && <Link className="btn" to={`/ressources/deposer?filiere=${data.program}&niveau=${data.level}`}><Icon name="plus" size={18} /> Déposer</Link>}
           <Link className="btn btn-secondary" to="/ressources/mes-depots">Mes dépôts</Link>
-          {moderator && <Link className="btn btn-secondary" to="/ressources/moderation">Modération</Link>}
+          {moderator && <Link className="btn btn-secondary" to="/moderation">Modération</Link>}
         </div>
       </header>
 

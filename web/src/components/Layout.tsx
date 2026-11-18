@@ -1,6 +1,7 @@
 import type { ReactNode } from "react";
 import { Link, NavLink, Outlet, useLocation } from "react-router";
-import { useCurrentUser } from "../auth/session";
+import { useUnreadCount } from "../announcements/announcements";
+import { isStudent, useCurrentUser } from "../auth/session";
 import { useLogout } from "../auth/useAuthActions";
 import { Icon, type IconName } from "./Icon";
 import { Button } from "./ui";
@@ -14,6 +15,8 @@ export function AppLayout() {
   const isDelegate = user.role === "Delegue" && user.isVerified;
   const isAdmin = user.role === "Admin";
   const inAdmin = location.pathname.startsWith("/admin");
+  const unread = useUnreadCount(!incomplete && (!isStudent(user) || user.isVerified));
+  const count = location.pathname === "/" ? 0 : unread.data?.count ?? 0;
 
   return (
     <div className={incomplete ? "" : "has-bottom-nav"}>
@@ -23,7 +26,7 @@ export function AppLayout() {
         </Link>
         {!incomplete && (
           <nav className="main-nav" aria-label="Navigation principale">
-            <NavItem to="/" icon="home" end>Accueil</NavItem>
+            <NavItem to="/" icon="home" end count={count}>Accueil</NavItem>
             <NavItem to="/emploi-du-temps" icon="calendar">Emploi du temps</NavItem>
             <NavItem to="/ressources" icon="book">Ressources</NavItem>
             {isDelegate && <NavItem to="/delegue" icon="users">Ma classe</NavItem>}
@@ -42,6 +45,7 @@ export function AppLayout() {
           <NavLink to="/admin/comptes">Comptes</NavLink>
           <NavLink to="/admin/invitations">Invitations</NavLink>
           <NavLink to="/admin/synchro">Synchro</NavLink>
+          <NavLink to="/moderation">Modération</NavLink>
         </nav>
       )}
       <Outlet />
@@ -49,10 +53,15 @@ export function AppLayout() {
   );
 }
 
-function NavItem({ to, icon, end, active, children }: { to: string; icon: IconName; end?: boolean; active?: boolean; children: ReactNode }) {
+function NavItem({ to, icon, end, active, count = 0, children }: {
+  to: string; icon: IconName; end?: boolean; active?: boolean; count?: number; children: ReactNode;
+}) {
   return (
     <NavLink to={to} end={end} className={({ isActive }) => (isActive || active ? "active" : undefined)}>
-      <Icon name={icon} size={22} />
+      <span className="nav-icon">
+        <Icon name={icon} size={22} />
+        {count > 0 && <span className="nav-count" aria-label={`${count} nouveautés`}>{count > 99 ? "99+" : count}</span>}
+      </span>
       <span>{children}</span>
     </NavLink>
   );

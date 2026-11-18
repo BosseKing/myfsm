@@ -10,6 +10,7 @@ public sealed class ModuleBoundaryTests
     private static readonly Assembly Groups = typeof(FsmHub.Modules.Groups.GroupsModule).Assembly;
     private static readonly Assembly Timetable = typeof(FsmHub.Modules.Timetable.TimetableModule).Assembly;
     private static readonly Assembly Resources = typeof(FsmHub.Modules.Resources.ResourcesModule).Assembly;
+    private static readonly Assembly Announcements = typeof(FsmHub.Modules.Announcements.AnnouncementsModule).Assembly;
 
     public static TheoryData<string, string> Modules => new()
     {
@@ -17,6 +18,7 @@ public sealed class ModuleBoundaryTests
         { "Groups", "FsmHub.Modules.Groups" },
         { "Timetable", "FsmHub.Modules.Timetable" },
         { "Resources", "FsmHub.Modules.Resources" },
+        { "Announcements", "FsmHub.Modules.Announcements" },
     };
 
     private static Assembly AssemblyOf(string module) => module switch
@@ -24,6 +26,7 @@ public sealed class ModuleBoundaryTests
         "Identity" => Identity,
         "Groups" => Groups,
         "Resources" => Resources,
+        "Announcements" => Announcements,
         _ => Timetable,
     };
 
@@ -129,6 +132,32 @@ public sealed class ResourcesBoundaryTests
                 "FsmHub.Modules.Timetable.Application",
                 "FsmHub.Modules.Timetable.Infrastructure",
                 "FsmHub.Modules.Timetable.Api")
+            .GetResult();
+
+        Assert.True(result.IsSuccessful, "Types en infraction : " + string.Join(", ", result.FailingTypeNames ?? []));
+    }
+}
+
+public sealed class AnnouncementsBoundaryTests
+{
+    [Fact]
+    public void Announcements_only_uses_the_public_contracts_of_other_modules()
+    {
+        var result = Types.InAssembly(typeof(FsmHub.Modules.Announcements.AnnouncementsModule).Assembly)
+            .ShouldNot().HaveDependencyOnAny(
+                "FsmHub.Modules.Groups.Domain",
+                "FsmHub.Modules.Groups.Application",
+                "FsmHub.Modules.Groups.Infrastructure",
+                "FsmHub.Modules.Groups.Api",
+                "FsmHub.Modules.Identity.Domain",
+                "FsmHub.Modules.Identity.Application",
+                "FsmHub.Modules.Identity.Infrastructure",
+                "FsmHub.Modules.Identity.Api",
+                "FsmHub.Modules.Resources.Domain",
+                "FsmHub.Modules.Resources.Application",
+                "FsmHub.Modules.Resources.Infrastructure",
+                "FsmHub.Modules.Resources.Api",
+                "FsmHub.Modules.Timetable")
             .GetResult();
 
         Assert.True(result.IsSuccessful, "Types en infraction : " + string.Join(", ", result.FailingTypeNames ?? []));

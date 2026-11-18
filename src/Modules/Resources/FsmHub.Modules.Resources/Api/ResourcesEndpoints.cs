@@ -32,6 +32,11 @@ internal static class ResourcesEndpoints
                     var extensions = new Dictionary<string, object?>(ex.Extensions) { ["code"] = ex.Code };
                     return TypedResults.Problem(title: ex.Code, detail: ex.Message, statusCode: ex.Status, extensions: extensions);
                 }
+                catch (UnreadableFileException ex)
+                {
+                    return TypedResults.Problem(title: "unreadable_image", detail: ex.Message, statusCode: StatusCodes.Status415UnsupportedMediaType,
+                        extensions: new Dictionary<string, object?> { ["code"] = "unreadable_image" });
+                }
             })
             .ProducesProblem(StatusCodes.Status400BadRequest)
             .ProducesProblem(StatusCodes.Status403Forbidden)

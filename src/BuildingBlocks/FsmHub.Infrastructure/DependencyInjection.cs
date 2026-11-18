@@ -1,9 +1,11 @@
 using FluentValidation;
 using FsmHub.Infrastructure.Email;
+using FsmHub.Infrastructure.Files;
 using FsmHub.Infrastructure.Http;
 using FsmHub.Infrastructure.Security;
 using FsmHub.Infrastructure.Storage;
 using FsmHub.SharedKernel.Abstractions;
+using FsmHub.SharedKernel.Files;
 using Microsoft.Extensions.Configuration;
 using Microsoft.Extensions.DependencyInjection;
 using StackExchange.Redis;
@@ -43,9 +45,11 @@ public static class DependencyInjection
             return ConnectionMultiplexer.Connect(options);
         });
 
-        // Stockage S3-compatible (prévu, pas encore utilisé).
+        // Stockage S3-compatible et traitement des fichiers déposés (ressources, pièces jointes).
         services.AddOptions<StorageOptions>().BindConfiguration(StorageOptions.Section);
         services.AddSingleton<IFileStorage, S3FileStorage>();
+        services.AddSingleton<IDocumentProcessor, SkiaDocumentProcessor>();
+        services.AddSingleton<IFileUrlLimiter, RedisFileUrlLimiter>();
 
         // Clés d'API (empreintes SHA-256).
         services.AddOptions<ApiKeyOptions>().BindConfiguration(ApiKeyOptions.Section);

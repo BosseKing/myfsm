@@ -98,7 +98,7 @@ public sealed class ResourceRulesTests
         Assert.DoesNotContain("Exif", text);
         Assert.DoesNotContain("GPS 36.76N", text);
         using var bitmap = SKBitmap.Decode(result.Content);
-        Assert.Equal(ResourceLimits.ImageMaxSide, Math.Max(bitmap.Width, bitmap.Height));
+        Assert.Equal(FileLimits.ImageMaxSide, Math.Max(bitmap.Width, bitmap.Height));
     }
 
     [Fact]

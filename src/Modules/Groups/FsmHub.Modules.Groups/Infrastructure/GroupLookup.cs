@@ -11,9 +11,9 @@ internal sealed class GroupLookup(GroupsDbContext db, IOptions<GroupsOptions> op
     {
         var group = await db.Groups.AsNoTracking()
             .Where(g => g.Id == groupId)
-            .Select(g => new { g.Id, g.FullName, g.IsActive, g.EdupageId, g.Program, g.Level })
+            .Select(g => new { g.Id, g.FullName, g.IsActive, g.EdupageId, g.Program, g.Level, g.Section, g.Td })
             .FirstOrDefaultAsync(cancellationToken);
-        return group is null ? null : ToInfo(group.Id, group.FullName, group.IsActive, group.EdupageId, group.Program, group.Level);
+        return group is null ? null : ToInfo(group.Id, group.FullName, group.IsActive, group.EdupageId, group.Program, group.Level, group.Section, group.Td);
     }
 
     public async Task<IReadOnlyDictionary<Guid, GroupInfo>> FindManyAsync(IEnumerable<Guid> groupIds, CancellationToken cancellationToken = default)
@@ -26,9 +26,9 @@ internal sealed class GroupLookup(GroupsDbContext db, IOptions<GroupsOptions> op
 
         var groups = await db.Groups.AsNoTracking()
             .Where(g => ids.Contains(g.Id))
-            .Select(g => new { g.Id, g.FullName, g.IsActive, g.EdupageId, g.Program, g.Level })
+            .Select(g => new { g.Id, g.FullName, g.IsActive, g.EdupageId, g.Program, g.Level, g.Section, g.Td })
             .ToListAsync(cancellationToken);
-        return groups.ToDictionary(g => g.Id, g => ToInfo(g.Id, g.FullName, g.IsActive, g.EdupageId, g.Program, g.Level));
+        return groups.ToDictionary(g => g.Id, g => ToInfo(g.Id, g.FullName, g.IsActive, g.EdupageId, g.Program, g.Level, g.Section, g.Td));
     }
 
     public async Task<IReadOnlyList<string>> FindEdupageIdsAsync(string program, int level, CancellationToken cancellationToken = default) =>
@@ -37,6 +37,18 @@ internal sealed class GroupLookup(GroupsDbContext db, IOptions<GroupsOptions> op
             .Select(g => g.EdupageId)
             .ToListAsync(cancellationToken);
 
-    private GroupInfo ToInfo(Guid id, string fullName, bool isActive, string edupageId, string? program, int? level) =>
-        new(id, fullName, isActive, isActive && !options.Value.IsExcluded(fullName), edupageId, program, level);
+    public async Task<IReadOnlyList<GroupInfo>> ListSelectableAsync(CancellationToken cancellationToken = default)
+    {
+        var groups = await db.Groups.AsNoTracking()
+            .Where(g => g.IsActive)
+            .Select(g => new { g.Id, g.FullName, g.IsActive, g.EdupageId, g.Program, g.Level, g.Section, g.Td })
+            .ToListAsync(cancellationToken);
+        return groups
+            .Select(g => ToInfo(g.Id, g.FullName, g.IsActive, g.EdupageId, g.Program, g.Level, g.Section, g.Td))
+            .Where(g => g.IsSelectable)
+            .ToList();
+    }
+
+    private GroupInfo ToInfo(Guid id, string fullName, bool isActive, string edupageId, string? program, int? level, string? section, int? td) =>
+        new(id, fullName, isActive, isActive && !options.Value.IsExcluded(fullName), edupageId, program, level, section, td);
 }

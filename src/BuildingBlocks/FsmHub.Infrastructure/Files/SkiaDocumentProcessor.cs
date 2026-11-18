@@ -1,15 +1,14 @@
-using FsmHub.Modules.Resources.Application;
-using FsmHub.Modules.Resources.Domain;
+using FsmHub.SharedKernel.Files;
 using SkiaSharp;
 
-namespace FsmHub.Modules.Resources.Infrastructure;
+namespace FsmHub.Infrastructure.Files;
 
 /// <summary>
 /// Traitement des images avec SkiaSharp (licence MIT) : l'image est décodée, remise à l'endroit selon son
 /// orientation EXIF, réduite (côté le plus long ≤ 2 400 px) puis réencodée — ce qui supprime toutes les
 /// métadonnées (EXIF, position GPS). Les photos multiples deviennent un PDF, une page par photo.
 /// </summary>
-internal sealed class SkiaDocumentProcessor : IDocumentProcessor
+public sealed class SkiaDocumentProcessor : IDocumentProcessor
 {
     public ProcessedFile Prepare(byte[] content, FileKind kind)
     {
@@ -23,7 +22,7 @@ internal sealed class SkiaDocumentProcessor : IDocumentProcessor
         // PNG (captures d'écran, schémas) : sans perte ; photos : JPEG.
         using var data = kind == FileKind.Png
             ? image.Encode(SKEncodedImageFormat.Png, 100)
-            : image.Encode(SKEncodedImageFormat.Jpeg, ResourceLimits.JpegQuality);
+            : image.Encode(SKEncodedImageFormat.Jpeg, FileLimits.JpegQuality);
         return new ProcessedFile(data.ToArray(), kind, 1);
     }
 
@@ -37,14 +36,14 @@ internal sealed class SkiaDocumentProcessor : IDocumentProcessor
             Modified = null,
             Producer = "myFsm",
             RasterDpi = 150,
-            EncodingQuality = ResourceLimits.JpegQuality,
+            EncodingQuality = FileLimits.JpegQuality,
         }))
         {
             foreach (var photo in photos)
             {
                 using var bitmap = DecodeUpright(photo);
                 // Recompression JPEG avant insertion : pages légères, aucune métadonnée.
-                using var jpeg = SKImage.FromBitmap(bitmap).Encode(SKEncodedImageFormat.Jpeg, ResourceLimits.JpegQuality);
+                using var jpeg = SKImage.FromBitmap(bitmap).Encode(SKEncodedImageFormat.Jpeg, FileLimits.JpegQuality);
                 using var compressed = SKImage.FromEncodedData(jpeg);
                 var canvas = document.BeginPage(bitmap.Width, bitmap.Height);
                 canvas.DrawImage(compressed, 0, 0, SKSamplingOptions.Default);
@@ -61,16 +60,16 @@ internal sealed class SkiaDocumentProcessor : IDocumentProcessor
     private static SKBitmap DecodeUpright(byte[] content)
     {
         using var codec = SKCodec.Create(new MemoryStream(content))
-            ?? throw new ResourceException(415, "unreadable_image", "Image illisible.");
+            ?? throw new UnreadableFileException();
         var info = new SKImageInfo(codec.Info.Width, codec.Info.Height, SKColorType.Rgba8888, SKAlphaType.Premul);
         using var decoded = new SKBitmap(info);
         if (codec.GetPixels(info, decoded.GetPixels()) is not (SKCodecResult.Success or SKCodecResult.IncompleteInput))
         {
-            throw new ResourceException(415, "unreadable_image", "Image illisible.");
+            throw new UnreadableFileException();
         }
 
         using var upright = Orient(decoded, codec.EncodedOrigin);
-        var scale = Math.Min(1.0, (double)ResourceLimits.ImageMaxSide / Math.Max(upright.Width, upright.Height));
+        var scale = Math.Min(1.0, (double)FileLimits.ImageMaxSide / Math.Max(upright.Width, upright.Height));
         if (scale >= 1.0)
         {
             return upright.Copy();

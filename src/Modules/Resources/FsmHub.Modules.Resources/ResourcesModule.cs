@@ -1,5 +1,6 @@
 using FsmHub.Modules.Resources.Api;
 using FsmHub.Modules.Resources.Application;
+using FsmHub.Modules.Resources.Contracts;
 using FsmHub.Modules.Resources.Infrastructure;
 using Microsoft.AspNetCore.Routing;
 using Microsoft.EntityFrameworkCore;
@@ -18,9 +19,8 @@ public static class ResourcesModule
             ?? throw new InvalidOperationException("ConnectionStrings:Postgres manquant.")));
         services.AddScoped<IResourcesDb>(sp => sp.GetRequiredService<ResourcesDbContext>());
         services.AddScoped<IResourceSearch, ResourceSearch>();
-        services.AddSingleton<IDocumentProcessor, SkiaDocumentProcessor>();
-        services.AddSingleton<IFileUrlLimiter, RedisFileUrlLimiter>();
         services.AddScoped<ResourceService>();
+        services.AddScoped<IResourceFeed, ResourceFeed>();
         services.AddHostedService<PendingFileCleanupService>();
         return services;
     }

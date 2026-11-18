@@ -120,8 +120,8 @@ internal sealed partial class ResourceService(
 
         var fileName = FileNameFor(r);
         var url = await storage.GetPresignedDownloadUrlAsync(
-            r.File.StorageKey, ResourceLimits.UrlValidity, download ? fileName : null, inline: !download, r.File.ContentType);
-        return new FileUrlResponse(url, fileName, r.File.ContentType, clock.GetUtcNow() + ResourceLimits.UrlValidity);
+            r.File.StorageKey, FileLimits.UrlValidity, download ? fileName : null, inline: !download, r.File.ContentType);
+        return new FileUrlResponse(url, fileName, r.File.ContentType, clock.GetUtcNow() + FileLimits.UrlValidity);
     }
 
     // ======================= Dépôt =======================

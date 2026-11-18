@@ -12,5 +12,6 @@
     <ProjectReference Include="..\..\src\Modules\Identity\FsmHub.Modules.Identity\FsmHub.Modules.Identity.csproj" />
     <ProjectReference Include="..\..\src\Modules\Groups\FsmHub.Modules.Groups\FsmHub.Modules.Groups.csproj" />
     <ProjectReference Include="..\..\src\Modules\Timetable\FsmHub.Modules.Timetable\FsmHub.Modules.Timetable.csproj" />
+    <ProjectReference Include="..\..\src\Modules\Resources\FsmHub.Modules.Resources\FsmHub.Modules.Resources.csproj" />
   </ItemGroup>
 </Project>

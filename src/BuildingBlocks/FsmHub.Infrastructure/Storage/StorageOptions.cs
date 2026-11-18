@@ -13,6 +13,12 @@ public sealed class StorageOptions
     /// <summary>"auto" pour R2, "us-east-1" pour MinIO.</summary>
     public string Region { get; set; } = "us-east-1";
 
+    /// <summary>
+    /// Adresse du stockage vue par le NAVIGATEUR, pour signer les URL de téléchargement (ex : http://localhost:9000
+    /// en local, alors que l'API parle à http://s3:9000). Vide : même adresse que ServiceUrl.
+    /// </summary>
+    public string? PublicUrl { get; set; }
+
     /// <summary>true pour MinIO (http://host/bucket/key).</summary>
     public bool ForcePathStyle { get; set; } = true;
 }

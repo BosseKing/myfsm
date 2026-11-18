@@ -7,6 +7,7 @@ using FsmHub.Infrastructure;
 using FsmHub.Infrastructure.Security;
 using FsmHub.Modules.Groups;
 using FsmHub.Modules.Identity;
+using FsmHub.Modules.Resources;
 using FsmHub.Modules.Timetable;
 using FsmHub.SharedKernel.Security;
 using Microsoft.AspNetCore.Authentication;
@@ -20,6 +21,7 @@ builder.Services.AddFsmHubInfrastructure(config);
 builder.Services.AddGroupsModule(config);
 builder.Services.AddIdentityModule(config);
 builder.Services.AddTimetableModule(config);
+builder.Services.AddResourcesModule(config);
 // Futurs modules : Annonces, Ressources, Classroom (Timetable accueillera emplois du temps et salles).
 
 builder.Services.AddAuthentication()
@@ -102,6 +104,7 @@ if (config.GetValue("Database:MigrateOnStartup", false))
     await scope.ServiceProvider.MigrateGroupsDatabaseAsync();   // en premier : users.group_id → groups.student_groups
     await scope.ServiceProvider.MigrateIdentityDatabaseAsync();
     await scope.ServiceProvider.MigrateTimetableDatabaseAsync();
+    await scope.ServiceProvider.MigrateResourcesDatabaseAsync();
 }
 
 await using (var scope = app.Services.CreateAsyncScope())
@@ -137,6 +140,7 @@ app.UseRateLimiter();
 app.MapGroupsModule();
 app.MapIdentityModule();
 app.MapTimetableModule();
+app.MapResourcesModule();
 app.MapHealthChecks("/health").AllowAnonymous();
 
 app.Run();

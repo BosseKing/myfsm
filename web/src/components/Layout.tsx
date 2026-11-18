@@ -25,6 +25,7 @@ export function AppLayout() {
           <nav className="main-nav" aria-label="Navigation principale">
             <NavItem to="/" icon="home" end>Accueil</NavItem>
             <NavItem to="/emploi-du-temps" icon="calendar">Emploi du temps</NavItem>
+            <NavItem to="/ressources" icon="book">Ressources</NavItem>
             {isDelegate && <NavItem to="/delegue" icon="users">Ma classe</NavItem>}
             {isAdmin && <NavItem to="/admin" icon="shield" active={inAdmin}>Admin</NavItem>}
             <NavItem to="/profil" icon="user">Profil</NavItem>

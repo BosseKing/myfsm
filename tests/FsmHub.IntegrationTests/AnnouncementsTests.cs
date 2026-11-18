@@ -243,7 +243,8 @@ public sealed partial class AnnouncementsTests(EduPageApiFactory factory) : IAsy
     [Fact]
     public async Task Top_three_pinned_sorted_by_author_role_then_date_and_one_pin_per_delegate()
     {
-        var until = DateTimeOffset.UtcNow.AddDays(5);
+        // Date envoyée avec le fuseau de Tunis (+01:00), comme le fait le navigateur.
+        var until = DateTimeOffset.UtcNow.AddDays(5).ToOffset(TimeSpan.FromHours(1));
         var delegue = await DelegateAsync("LGLSI2BTD5TP9");
         var student = await StudentAsync("LGLSI2BTD5TP10");
         var teacher = await TeacherAsync();
@@ -288,7 +289,7 @@ public sealed partial class AnnouncementsTests(EduPageApiFactory factory) : IAsy
     {
         var teacher = await TeacherAsync();
         var student = await StudentAsync("LEEA1CTD7TP13");
-        var a = await PublishOkAsync(teacher, Request("Inscriptions au club", Section("LEEA", 1, "C")) with { ExpiresAt = DateTimeOffset.UtcNow.AddDays(2) });
+        var a = await PublishOkAsync(teacher, Request("Inscriptions au club", Section("LEEA", 1, "C")) with { ExpiresAt = DateTimeOffset.UtcNow.AddDays(2).ToOffset(TimeSpan.FromHours(1)) });
         Assert.Contains(a.Announcement.Id, Ids(await GetAsync<FeedPage>("/api/feed", student.AccessToken)));
 
         using (var scope = factory.Services.CreateScope())
@@ -499,8 +500,8 @@ public sealed partial class AnnouncementsTests(EduPageApiFactory factory) : IAsy
         var first = await GetAsync<FeedPage>("/api/feed?type=Annonces", student.AccessToken);
         Assert.Equal(20, first.Items.Count);
         Assert.NotNull(first.NextCursor);
-        var cursor = Uri.EscapeDataString(first.NextCursor!.Value.ToString("O"));
-        var since = Uri.EscapeDataString(first.Since.ToString("O"));
+        var cursor = Uri.EscapeDataString(first.NextCursor!.Value.ToOffset(TimeSpan.FromHours(1)).ToString("O"));
+        var since = Uri.EscapeDataString(first.Since.ToOffset(TimeSpan.FromHours(1)).ToString("O"));
         var second = await GetAsync<FeedPage>($"/api/feed?type=Annonces&cursor={cursor}&since={since}", student.AccessToken);
         Assert.Empty(second.Pinned);
 

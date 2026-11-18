@@ -579,6 +579,8 @@ internal sealed partial class AnnouncementService(
 
     private (DateTimeOffset? PinnedUntil, DateTimeOffset? ExpiresAt) ValidateDates(AnnouncementRequest request, DateTimeOffset now)
     {
+        // Dates reçues avec le fuseau du navigateur (ex : +01:00) : stockées en UTC (exigence de PostgreSQL).
+        request = request with { PinnedUntil = request.PinnedUntil?.ToUniversalTime(), ExpiresAt = request.ExpiresAt?.ToUniversalTime() };
         if (request.ExpiresAt is { } expires && expires <= now)
         {
             throw new AnnouncementException(400, "invalid_expiry", "La date d'expiration doit être dans le futur.");

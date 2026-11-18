@@ -18,7 +18,8 @@ internal sealed class FeedService(IAnnouncementsDb db, AnnouncementService annou
         Caller caller, FeedFilter filter, AnnouncementCategory? category, DateTimeOffset? cursor, DateTimeOffset? since, CancellationToken ct)
     {
         var now = clock.GetUtcNow();
-        var seen = since ?? await LastSeenAsync(caller.UserId, now, ct);
+        cursor = cursor?.ToUniversalTime();
+        var seen = since?.ToUniversalTime() ?? await LastSeenAsync(caller.UserId, now, ct);
         var size = AnnouncementLimits.FeedPageSize;
         var wantAnnouncements = filter != FeedFilter.Ressources;
         var wantResources = filter != FeedFilter.Annonces && category is null && caller.Class is { Program: not null, Level: not null };

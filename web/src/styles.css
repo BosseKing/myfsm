@@ -329,3 +329,30 @@ details ul { margin: var(--space-2) 0 0; padding-left: var(--space-5); color: va
 .btn .spinner { width: 16px; height: 16px; border-color: currentColor; border-top-color: transparent; }
 @keyframes spin { to { transform: rotate(360deg); } }
 @media (prefers-reduced-motion: reduce) { .spinner { animation-duration: 2s; } }
+
+/* ======================= Mobile : interface resserrée =======================
+ * Sur téléphone, on gagne de la place : marges intérieures 16 px, coins moins arrondis, titres plus
+ * petits, sections plus proches. Les valeurs restent celles de la grille 4 / 8 px.
+ */
+@media (max-width: 719px) {
+  :root { --radius-lg: 18px; --radius: 14px; }
+  h1 { font-size: 28px; }
+  h2 { font-size: var(--text-lg); }
+  .page { padding-top: var(--space-4); }
+  .card { padding: var(--space-4); }
+  .home-head, .page-header { margin-bottom: var(--space-4); }
+  .ann-card, .feed-res { padding: var(--space-3) var(--space-4); }
+  .ann-card h3 { font-size: var(--text-base); }
+  .feed-list { gap: var(--space-2); }
+  .feed-pinned { margin-bottom: var(--space-4); }
+  .feed-layout { gap: var(--space-4); }
+  .now-card { padding: var(--space-4); }
+  .now-card h2 { font-size: var(--text-lg); }
+  .now-card::after { width: 110px; height: 110px; right: -36px; top: -36px; }
+  .res-row, .comment { padding: var(--space-3); }
+  .dash-head { margin-bottom: var(--space-4); }
+  .dash-actions { width: 100%; }
+  .dash-actions .btn { flex: 1 1 0; }
+  .tabs button { padding: 0 var(--space-3); }
+  .app-header { padding-left: var(--space-4); padding-right: var(--space-4); }
+}

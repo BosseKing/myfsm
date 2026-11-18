@@ -120,3 +120,40 @@
 .gate { display: flex; flex-direction: column; align-items: flex-start; gap: var(--space-3); padding: var(--space-6) var(--space-5); border-radius: var(--radius-lg); background: var(--color-surface); box-shadow: var(--shadow); }
 .gate-icon { display: grid; place-items: center; width: 44px; height: 44px; border-radius: var(--radius); background: var(--color-accent-soft); color: var(--color-accent); }
 .gate h2 { font-size: var(--text-xl); }
+
+/* Délégué : « Ma classe » dans la colonne de l'accueil */
+.class-card { display: flex; flex-direction: column; padding: var(--space-3) var(--space-4); border-radius: var(--radius); background: var(--color-surface); box-shadow: var(--shadow); }
+.class-card h2 { margin-bottom: var(--space-1); font-family: var(--font); font-size: var(--text-sm); font-weight: var(--weight-semibold); color: var(--color-text-secondary); letter-spacing: 0; }
+.class-row { display: flex; align-items: center; justify-content: space-between; gap: var(--space-3); min-height: 40px; border-top: 1px solid var(--color-border); color: var(--color-text); font-size: var(--text-sm); font-weight: var(--weight-medium); }
+.class-row:first-of-type { border-top: 0; }
+.class-row:hover { text-decoration: none; color: var(--color-accent); }
+.class-row strong { min-width: 24px; padding: 0 var(--space-2); border-radius: var(--radius-pill); background: var(--color-bg-subtle); text-align: center; font-variant-numeric: tabular-nums; }
+.class-row strong.has-count { background: var(--color-text); color: var(--color-bg); }
+
+/* Enseignant : tableau de bord */
+.page.page-dash { max-width: 1080px; }
+.dash-head { display: flex; flex-wrap: wrap; align-items: flex-end; justify-content: space-between; gap: var(--space-4); margin-bottom: var(--space-5); }
+.dash-head > div:first-child { display: flex; flex-direction: column; gap: var(--space-1); }
+.dash-actions { display: flex; flex-wrap: wrap; gap: var(--space-2); }
+.dash-stats { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: var(--space-3); margin-bottom: var(--space-5); }
+@media (min-width: 720px) { .dash-stats { grid-template-columns: repeat(4, minmax(0, 1fr)); } }
+.dash-stat { display: flex; flex-direction: column; gap: 2px; padding: var(--space-3) var(--space-4); border-radius: var(--radius); background: var(--color-surface); box-shadow: var(--shadow); }
+.dash-stat strong { font-size: var(--text-xl); font-variant-numeric: tabular-nums; }
+.dash-stat span { color: var(--color-text-secondary); font-size: var(--text-sm); }
+.dash-grid { display: grid; gap: var(--space-4); margin-bottom: var(--space-6); }
+@media (min-width: 900px) { .dash-grid { grid-template-columns: repeat(2, minmax(0, 1fr)); } }
+.dash-panel { padding: var(--space-4); border-radius: var(--radius); background: var(--color-surface); box-shadow: var(--shadow); min-width: 0; }
+.dash-panel-head { display: flex; align-items: center; justify-content: space-between; gap: var(--space-3); margin-bottom: var(--space-2); }
+.dash-panel-head h2 { font-family: var(--font); font-size: var(--text-base); font-weight: var(--weight-semibold); letter-spacing: 0; }
+.dash-panel-head a { font-size: var(--text-sm); font-weight: var(--weight-semibold); }
+.dash-list { list-style: none; margin: 0; padding: 0; }
+.dash-list li + li { border-top: 1px solid var(--color-border); }
+.dash-list a { display: flex; align-items: center; gap: var(--space-3); padding: var(--space-3) 0; color: var(--color-text); }
+.dash-list a:hover { text-decoration: none; }
+.dash-list a:hover strong { color: var(--color-accent); }
+.dash-item-main { display: flex; flex-direction: column; gap: 2px; flex: 1; min-width: 0; }
+.dash-item-main strong { font-weight: var(--weight-semibold); overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.dash-item-main .small { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.dash-item-side { display: flex; flex-direction: column; align-items: flex-end; gap: 2px; color: var(--color-text-secondary); flex: none; }
+.dash-empty { padding: var(--space-3) 0; color: var(--color-text-secondary); font-size: var(--text-sm); }
+.dash-section { margin-top: var(--space-2); }

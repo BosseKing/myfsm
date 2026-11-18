@@ -20,6 +20,10 @@ import { MyResourcesPage } from "./resources/ManagePages";
 import { AnnouncementPage } from "./announcements/AnnouncementPage";
 import { ComposePage } from "./announcements/ComposePage";
 import { FeedPage } from "./announcements/FeedPage";
+import { TeacherHomePage } from "./announcements/TeacherHomePage";
+import { AdminAnnouncementsPage, AdminResourcesPage } from "./pages/admin/AdminContentPages";
+import { AdminDashboardPage } from "./pages/admin/AdminDashboardPage";
+import { useCurrentUser } from "./auth/session";
 import { ExpiredAnnouncementsPage, ModerationPage, MyAnnouncementsPage } from "./announcements/ManagePages";
 import { ResourcePage } from "./resources/ResourcePage";
 import { WeekPage } from "./timetable/WeekPage";
@@ -41,7 +45,7 @@ const router = createBrowserRouter([
       {
         element: <AppLayout />,
         children: [
-          { path: "/", element: <FeedPage /> },
+          { path: "/", element: <HomeRoute /> },
           { path: "/annonces/nouvelle", element: <ComposePage /> },
           { path: "/annonces/mes-annonces", element: <MyAnnouncementsPage /> },
           { path: "/annonces/expirees", element: <ExpiredAnnouncementsPage /> },
@@ -67,7 +71,10 @@ const router = createBrowserRouter([
           {
             element: <RequireRole roles={["Admin"]} />,
             children: [
-              { path: "/admin", element: <Navigate to="/admin/comptes" replace /> },
+              { path: "/admin", element: <AdminDashboardPage /> },
+              { path: "/admin/annonces", element: <AdminAnnouncementsPage /> },
+              { path: "/admin/moderation", element: <ModerationPage /> },
+              { path: "/admin/ressources", element: <AdminResourcesPage /> },
               { path: "/admin/comptes", element: <AdminUsersPage /> },
               { path: "/admin/invitations", element: <AdminInvitePage /> },
               { path: "/admin/synchro", element: <AdminSyncPage /> },
@@ -90,6 +97,14 @@ const router = createBrowserRouter([
     ),
   },
 ]);
+
+/** Accueil selon le rôle : tableau de bord admin, tableau de bord enseignant, fil pour les étudiants. */
+function HomeRoute() {
+  const user = useCurrentUser();
+  if (user.role === "Admin") return <Navigate to="/admin" replace />;
+  if (user.role === "Enseignant") return <TeacherHomePage />;
+  return <FeedPage />;
+}
 
 export function App() {
   return <RouterProvider router={router} />;

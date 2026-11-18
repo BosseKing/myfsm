@@ -1,4 +1,4 @@
-import { useInfiniteQuery, useMutation, useQueryClient } from "@tanstack/react-query";
+import { useInfiniteQuery, useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { useEffect, useRef, useState } from "react";
 import { Link, useLocation, useSearchParams } from "react-router";
 import { api, call } from "../api/client";
@@ -46,9 +46,7 @@ export function FeedPage() {
               <Link className="btn btn-secondary btn-block" to="/annonces/mes-annonces">Mes annonces</Link>
             </div>
           )}
-          {verified && (user.role === "Admin" || (user.role === "Delegue" && user.isVerified)) && (
-            <Link className="feed-mod-link" to="/moderation"><Icon name="flag" size={16} /> Modération</Link>
-          )}
+          {user.role === "Delegue" && user.isVerified && <DelegateCard />}
         </aside>
 
         <section className="feed-main" aria-label="Fil d'actualité">
@@ -61,6 +59,27 @@ export function FeedPage() {
         </section>
       </div>
     </main>
+  );
+}
+
+/** Délégué : ce qui attend une action dans sa classe (comptes à valider, contenus à modérer). */
+function DelegateCard() {
+  const pending = useQuery({ queryKey: ["delegate", "pending"], queryFn: () => call(api.GET("/api/delegate/students", { params: { query: { verified: false } } })) });
+  const resources = useQuery({ queryKey: ["resources", "moderation"], queryFn: () => call(api.GET("/api/resources/moderation")) });
+  const comments = useQuery({ queryKey: ["moderation", "comments"], queryFn: () => call(api.GET("/api/moderation/comments")) });
+  const toValidate = pending.data?.length ?? 0;
+  const toModerate = (resources.data?.length ?? 0) + (comments.data?.length ?? 0);
+  return (
+    <section className="class-card" aria-label="Ma classe">
+      <h2>Ma classe</h2>
+      <Link to="/delegue" className="class-row">
+        <span>Comptes à valider</span><strong className={toValidate ? "has-count" : undefined}>{pending.isPending ? "…" : toValidate}</strong>
+      </Link>
+      <Link to="/moderation" className="class-row">
+        <span>Contenus à modérer</span><strong className={toModerate ? "has-count" : undefined}>{resources.isPending || comments.isPending ? "…" : toModerate}</strong>
+      </Link>
+      <Link to="/annonces/mes-annonces" className="class-row"><span>Mes annonces</span><Icon name="chevronRight" size={16} /></Link>
+    </section>
   );
 }
 

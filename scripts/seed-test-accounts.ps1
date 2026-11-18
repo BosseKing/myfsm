@@ -29,7 +29,9 @@ param(
     [string]$ApiUrl = 'http://localhost:8080',
     [string]$MailpitUrl = 'http://localhost:8025',
     [string]$Password = 'Test-1234',
-    [string]$AdminPassword = 'Admin-test-123'
+    [string]$AdminPassword = 'Admin-test-123',
+    # L'API visée envoie ses e-mails dans Mailpit même si .env configure un vrai SMTP (environnement de test).
+    [switch]$SkipSmtpCheck
 )
 
 . (Join-Path $PSScriptRoot '_common.ps1')
@@ -41,7 +43,7 @@ $bootstrapPassword = Get-Setting $envFile 'BOOTSTRAP_ADMIN_PASSWORD' 'Admin-dev-
 # Le seed lit les codes et liens d'invitation dans Mailpit : avec un vrai SMTP (Gmail), les e-mails
 # partiraient vers les adresses fictives des comptes de test et le seed ne pourrait pas les lire.
 $smtpHost = Get-Setting $envFile 'SMTP_HOST' 'mailpit'
-if ($smtpHost -ne 'mailpit') {
+if ($smtpHost -ne 'mailpit' -and -not $SkipSmtpCheck) {
     throw "SMTP_HOST=$smtpHost dans .env : le seed a besoin de Mailpit. Commentez les lignes SMTP_* de .env, " +
         "relancez « docker compose up -d », lancez le seed, puis remettez-les."
 }
@@ -155,6 +157,72 @@ else {
     $accept = Invoke-Api POST "$ApiUrl/api/invitations/accept" @{ token = $token; password = $Password; confirmPassword = $Password }
     Assert-Status $accept 204 'Acceptation de l''invitation'
     Write-Host "Enseignant : $teacherEmail (invitation acceptée)"
+}
+
+# ---------- 5. Ressources (LEEA 1re année) ----------
+# Les matières viennent de l'emploi du temps EduPage, récupéré automatiquement par l'API au démarrage.
+function Get-Token([string]$Email, [string]$Pwd) {
+    $r = Invoke-Api POST "$ApiUrl/api/auth/login" @{ email = $Email; password = $Pwd }
+    Assert-Status $r 200 "Connexion $Email"
+    return $r.Body.accessToken
+}
+
+$studentToken = Get-Token 'etudiant.verifie@example.com' $Password   # nouveau token : compte vérifié
+$subjects = @()
+$deadline = (Get-Date).AddSeconds(90)
+Write-Host 'Ressources : attente des matières de l''emploi du temps...' -NoNewline
+while ((Get-Date) -lt $deadline) {
+    $catalog = Invoke-Api GET "$ApiUrl/api/resources/catalog?program=LEEA&level=1" $null $studentToken
+    if ($catalog.Status -eq 200 -and @($catalog.Body.subjects).Count -gt 0) { $subjects = @($catalog.Body.subjects); break }
+    Write-Host '.' -NoNewline
+    Start-Sleep -Seconds 3
+}
+
+if ($subjects.Count -eq 0) {
+    Write-Host ' aucune (emploi du temps EduPage indisponible) : ressources non créées.'
+}
+else {
+    Write-Host " $($subjects.Count) matières"
+    $s1 = $subjects[0].key
+    $s2 = if ($subjects.Count -gt 1) { $subjects[1].key } else { $s1 }
+
+    # PDF minimal et déterministe : relancer le seed retrouve les mêmes fichiers (doublons détectés).
+    function New-Pdf([string]$Text) { [Text.Encoding]::ASCII.GetBytes("%PDF-1.4`n% myFsm seed : $Text`n1 0 obj << /Type /Page >> endobj`n%%EOF") }
+
+    function Publish-Resource([string]$Token, [object[]]$Files, [hashtable]$Fields, [string]$What) {
+        $up = Invoke-Upload -Url "$ApiUrl/api/resources/files" -Files $Files -Token $Token
+        Assert-Status $up 200 "Envoi ($What)"
+        $body = @{ fileId = $up.Body.fileId; program = 'LEEA'; level = 1; acceptRules = $true; anonymous = $false; description = $null; examYear = $null; examSession = $null }
+        foreach ($k in $Fields.Keys) { $body[$k] = $Fields[$k] }
+        $created = Invoke-Api POST "$ApiUrl/api/resources" $body $Token
+        if ($created.Status -eq 409 -and $created.Body.code -eq 'duplicate_resource') {
+            Write-Host "  $What : déjà publiée"
+            return $created.Body.existingId
+        }
+        Assert-Status $created 200 "Publication ($What)"
+        Write-Host "  $What : publiée"
+        return $created.Body.resource.id
+    }
+
+    $teacherToken = Get-Token $teacherEmail $Password
+    $null = Publish-Resource $studentToken @(@{ Name = 'resume.pdf'; Bytes = (New-Pdf 'resume chapitre 1') }) `
+        @{ subjectKey = $s1; type = 'Resume'; title = 'Résumé du chapitre 1'; description = 'Les définitions et théorèmes à connaître.' } 'Résumé (étudiant, PDF)'
+    $photo = [IO.File]::ReadAllBytes((Join-Path $PSScriptRoot 'fixtures/seed-photo.jpg'))
+    $null = Publish-Resource $studentToken @(@{ Name = 'td2.jpg'; Bytes = $photo }) `
+        @{ subjectKey = $s1; type = 'TD'; title = 'TD 2 (photo du tableau)' } 'TD (étudiant, photo)'
+    $null = Publish-Resource $studentToken @(@{ Name = 'examen.pdf'; Bytes = (New-Pdf 'examen 2025 principale') }) `
+        @{ subjectKey = $s2; type = 'Examen'; examYear = 2025; examSession = 'Principale'; title = 'Examen 2025 (session principale)'; anonymous = $true } 'Examen (anonyme)'
+    $null = Publish-Resource $teacherToken @(@{ Name = 'cours.pdf'; Bytes = (New-Pdf 'cours enseignant chapitre 1-3') }) `
+        @{ subjectKey = $s1; type = 'Cours'; title = 'Support de cours, chapitres 1 à 3' } 'Cours (enseignant)'
+    $flagged = Publish-Resource $studentToken @(@{ Name = 'livre.pdf'; Bytes = (New-Pdf 'livre scanne') }) `
+        @{ subjectKey = $s2; type = 'Cours'; title = 'Livre complet scanné (à modérer)' } 'Ressource à modérer'
+
+    # 3 signalements de comptes différents : masquage automatique, visible dans la file du délégué.
+    foreach ($reporter in @(@{ Email = 'delegue@example.com'; Pwd = $Password }, @{ Email = $teacherEmail; Pwd = $Password }, @{ Email = $adminEmail; Pwd = $AdminPassword })) {
+        $r = Invoke-Api POST "$ApiUrl/api/resources/$flagged/reports" @{ reason = 'ContenuProtege'; comment = 'Livre sous droit d''auteur' } (Get-Token $reporter.Email $reporter.Pwd)
+        if (@(204, 409, 404) -notcontains $r.Status) { Assert-Status $r 204 "Signalement par $($reporter.Email)" }
+    }
+    Write-Host '  ressource à modérer : signalée 3 fois (masquée, file de modération du délégué)'
 }
 
 Write-Host ''

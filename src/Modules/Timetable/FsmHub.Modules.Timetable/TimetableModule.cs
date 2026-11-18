@@ -41,6 +41,7 @@ public static class TimetableModule
         services.AddMemoryCache();
         services.AddScoped<IRoomOccupancyStore, RoomOccupancyStore>();
         services.AddScoped<IClassTimetableStore, ClassTimetableStore>();
+        services.AddScoped<FsmHub.Modules.Timetable.Contracts.ISubjectCatalog, SubjectCatalog>();
         services.AddSingleton<IClassTimetableCache, RedisClassTimetableCache>();
         services.AddScoped<ClassTimetableService>();
         services.AddScoped<IClassTimetableImporter>(sp => sp.GetRequiredService<ClassTimetableService>());

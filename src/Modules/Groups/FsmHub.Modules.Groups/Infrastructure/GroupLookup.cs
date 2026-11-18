@@ -11,9 +11,9 @@ internal sealed class GroupLookup(GroupsDbContext db, IOptions<GroupsOptions> op
     {
         var group = await db.Groups.AsNoTracking()
             .Where(g => g.Id == groupId)
-            .Select(g => new { g.Id, g.FullName, g.IsActive, g.EdupageId })
+            .Select(g => new { g.Id, g.FullName, g.IsActive, g.EdupageId, g.Program, g.Level })
             .FirstOrDefaultAsync(cancellationToken);
-        return group is null ? null : ToInfo(group.Id, group.FullName, group.IsActive, group.EdupageId);
+        return group is null ? null : ToInfo(group.Id, group.FullName, group.IsActive, group.EdupageId, group.Program, group.Level);
     }
 
     public async Task<IReadOnlyDictionary<Guid, GroupInfo>> FindManyAsync(IEnumerable<Guid> groupIds, CancellationToken cancellationToken = default)
@@ -26,11 +26,17 @@ internal sealed class GroupLookup(GroupsDbContext db, IOptions<GroupsOptions> op
 
         var groups = await db.Groups.AsNoTracking()
             .Where(g => ids.Contains(g.Id))
-            .Select(g => new { g.Id, g.FullName, g.IsActive, g.EdupageId })
+            .Select(g => new { g.Id, g.FullName, g.IsActive, g.EdupageId, g.Program, g.Level })
             .ToListAsync(cancellationToken);
-        return groups.ToDictionary(g => g.Id, g => ToInfo(g.Id, g.FullName, g.IsActive, g.EdupageId));
+        return groups.ToDictionary(g => g.Id, g => ToInfo(g.Id, g.FullName, g.IsActive, g.EdupageId, g.Program, g.Level));
     }
 
-    private GroupInfo ToInfo(Guid id, string fullName, bool isActive, string edupageId) =>
-        new(id, fullName, isActive, isActive && !options.Value.IsExcluded(fullName), edupageId);
+    public async Task<IReadOnlyList<string>> FindEdupageIdsAsync(string program, int level, CancellationToken cancellationToken = default) =>
+        await db.Groups.AsNoTracking()
+            .Where(g => g.IsActive && g.Program == program && g.Level == level)
+            .Select(g => g.EdupageId)
+            .ToListAsync(cancellationToken);
+
+    private GroupInfo ToInfo(Guid id, string fullName, bool isActive, string edupageId, string? program, int? level) =>
+        new(id, fullName, isActive, isActive && !options.Value.IsExcluded(fullName), edupageId, program, level);
 }

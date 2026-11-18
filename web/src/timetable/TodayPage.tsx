@@ -111,6 +111,11 @@ export function TodayPage() {
             <span className="tile-label">Mon compte</span>
             <strong className="tile-value">{!student || user.isVerified ? "Vérifié" : "À vérifier"}</strong>
           </Link>
+          <Link to="/ressources" className="tile tone-violet">
+            <span className="tile-icon"><Icon name="book" /></span>
+            <span className="tile-label">Ressources</span>
+            <strong className="tile-value">Cours, TD, examens</strong>
+          </Link>
           {user.role === "Delegue" && user.isVerified && (
             <Link to="/delegue" className="tile tone-sun">
               <span className="tile-icon"><Icon name="users" /></span>

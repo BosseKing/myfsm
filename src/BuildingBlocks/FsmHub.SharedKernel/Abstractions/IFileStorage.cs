@@ -12,6 +12,10 @@ public interface IFileStorage
 
     Task DeleteAsync(string key, CancellationToken cancellationToken = default);
 
-    /// <summary>URL signée temporaire pour un téléchargement direct par le navigateur.</summary>
-    Task<string> GetPresignedDownloadUrlAsync(string key, TimeSpan validity);
+    /// <summary>
+    /// URL signée temporaire, lisible directement par le navigateur (jamais d'URL publique permanente).
+    /// downloadFileName : propose ce nom à l'enregistrement (Content-Disposition: attachment) ;
+    /// inline : affichage dans le navigateur (aperçu PDF / image).
+    /// </summary>
+    Task<string> GetPresignedDownloadUrlAsync(string key, TimeSpan validity, string? downloadFileName = null, bool inline = false, string? contentType = null);
 }

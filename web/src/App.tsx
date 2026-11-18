@@ -14,6 +14,10 @@ import { LoginPage } from "./pages/LoginPage";
 import { ProfilePage } from "./pages/ProfilePage";
 import { RegisterPage } from "./pages/RegisterPage";
 import { VerificationPage } from "./pages/VerificationPage";
+import { ResourcesHomePage, SubjectPage } from "./resources/BrowsePages";
+import { DepositPage } from "./resources/DepositPage";
+import { ModerationPage, MyResourcesPage } from "./resources/ManagePages";
+import { ResourcePage } from "./resources/ResourcePage";
 import { TodayPage } from "./timetable/TodayPage";
 import { WeekPage } from "./timetable/WeekPage";
 
@@ -37,6 +41,13 @@ const router = createBrowserRouter([
           { path: "/", element: <TodayPage /> },
           { path: "/emploi-du-temps", element: <WeekPage /> },
           { path: "/profil", element: <ProfilePage /> },
+          { path: "/ressources", element: <ResourcesHomePage /> },
+          { path: "/ressources/matiere/:subject", element: <SubjectPage /> },
+          { path: "/ressources/deposer", element: <DepositPage /> },
+          { path: "/ressources/mes-depots", element: <MyResourcesPage /> },
+          { path: "/ressources/moderation", element: <ModerationPage /> },
+          { path: "/ressources/:id", element: <ResourcePage /> },
+          { path: "/ressources/:id/modifier", element: <DepositPage /> },
           { path: "/verification", element: <VerificationPage /> },
           { path: "/classe", element: <ChangeGroupPage /> },
           { path: "/mot-de-passe", element: <ChangePasswordPage /> },

@@ -50,6 +50,7 @@ public abstract class ApiFactoryBase : WebApplicationFactory<Program>, IAsyncLif
 
     public FakeEmailSender Emails { get; } = new();
     public FakeEduPageClient EduPage { get; } = new();
+    public FakeFileStorage Storage { get; } = new();
     public TestLogSink Logs { get; } = new();
 
     /// <summary>Mot de passe admin courant (changé au premier login).</summary>
@@ -165,6 +166,8 @@ public abstract class ApiFactoryBase : WebApplicationFactory<Program>, IAsyncLif
             services.AddSingleton<IEmailSender>(Emails);
             services.RemoveAll<IEduPageClient>();
             services.AddSingleton<IEduPageClient>(EduPage);
+            services.RemoveAll<FsmHub.SharedKernel.Abstractions.IFileStorage>();
+            services.AddSingleton<FsmHub.SharedKernel.Abstractions.IFileStorage>(Storage);
         });
     }
 

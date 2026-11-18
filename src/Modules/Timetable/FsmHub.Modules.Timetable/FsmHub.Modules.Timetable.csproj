@@ -13,6 +13,7 @@
   <ItemGroup>
     <ProjectReference Include="..\..\..\BuildingBlocks\FsmHub.Infrastructure\FsmHub.Infrastructure.csproj" />
     <ProjectReference Include="..\..\Groups\FsmHub.Modules.Groups.Contracts\FsmHub.Modules.Groups.Contracts.csproj" />
+    <ProjectReference Include="..\FsmHub.Modules.Timetable.Contracts\FsmHub.Modules.Timetable.Contracts.csproj" />
   </ItemGroup>
   <ItemGroup>
     <InternalsVisibleTo Include="FsmHub.UnitTests" />

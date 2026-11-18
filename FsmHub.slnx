@@ -17,7 +17,11 @@
     <Project Path="src/Modules/Identity/FsmHub.Modules.Identity/FsmHub.Modules.Identity.csproj" />
   </Folder>
   <Folder Name="/src/Modules/Timetable/">
+    <Project Path="src/Modules/Timetable/FsmHub.Modules.Timetable.Contracts/FsmHub.Modules.Timetable.Contracts.csproj" />
     <Project Path="src/Modules/Timetable/FsmHub.Modules.Timetable/FsmHub.Modules.Timetable.csproj" />
+  </Folder>
+  <Folder Name="/src/Modules/Resources/">
+    <Project Path="src/Modules/Resources/FsmHub.Modules.Resources/FsmHub.Modules.Resources.csproj" />
   </Folder>
   <Folder Name="/tests/">
     <Project Path="tests/FsmHub.ArchitectureTests/FsmHub.ArchitectureTests.csproj" />

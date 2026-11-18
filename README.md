@@ -186,6 +186,7 @@ obligatoires sont validées au démarrage (l'API refuse de démarrer si elles ma
 | `Smtp__FromAddress`, `Smtp__FromName` | oui / non | expéditeur |
 | `Storage__ServiceUrl` | quand utilisé | ex : `https://<compte>.r2.cloudflarestorage.com` |
 | `Storage__AccessKey`, `Storage__SecretKey`, `Storage__Bucket` | quand utilisé | |
+| `Storage__PublicUrl` | ressources | adresse du stockage vue par le navigateur, pour signer les URL d'aperçu / téléchargement (local : `http://localhost:9000`, en Docker : `STORAGE_PUBLIC_URL`) |
 | `Storage__Region`, `Storage__ForcePathStyle` | non | R2 : `auto` / `false` ; local : `us-east-1` / `true` |
 | `ApiKeys__Keys__GroupSync` | pour le scraper | **SHA-256 (hex)** de la clé : `printf '%s' 'cle' \| sha256sum` |
 | `LoginThrottle__MaxFailuresPerEmail` / `__MaxFailuresPerIp` / `__WindowMinutes` | non | défaut 5 / 30 / 15 |

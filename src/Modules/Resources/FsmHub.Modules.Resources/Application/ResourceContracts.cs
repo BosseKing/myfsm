@@ -77,6 +77,14 @@ public sealed record UpdateResourceRequest(
     string? Description,
     bool Anonymous);
 
+/// <summary>Chiffres des ressources pour le tableau de bord de l'administration.</summary>
+public sealed record ResourceStatsResponse(
+    int Visible, int AddedLast7Days, int Hidden, int Reported, int Removed, long Downloads,
+    IReadOnlyList<ResourceProgramStat> ByProgram, IReadOnlyList<ResourceListItem> MostDownloaded);
+
+/// <summary>Ressources en ligne d'une filière et d'un niveau.</summary>
+public sealed record ResourceProgramStat(string Program, int Level, int Visible, int AddedLast7Days, int Subjects);
+
 public sealed record QuotaResponse(int Used, int Limit, DateTimeOffset ResetsAt);
 
 public sealed record ReportRequest(ReportReason Reason, string? Comment);

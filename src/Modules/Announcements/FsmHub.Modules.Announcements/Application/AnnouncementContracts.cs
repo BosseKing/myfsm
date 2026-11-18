@@ -32,7 +32,8 @@ public sealed record AnnouncementSummary(
     int CommentCount,
     AnnouncementStatus Status,
     bool IsMine,
-    bool IsNew);
+    bool IsNew,
+    DateTimeOffset? LastCommentAt = null);
 
 /// <summary>Détail, avec les droits de l'appelant. ReportCount : visible par l'auteur et l'administration.</summary>
 public sealed record AnnouncementDetail(
@@ -82,6 +83,14 @@ public sealed record UploadedAttachmentResponse(Guid FileId, string Name, FileKi
 public sealed record AttachmentUrlResponse(string Url, string FileName, string ContentType, DateTimeOffset ExpiresAt);
 
 public sealed record CommentsEnabledRequest(bool Enabled);
+
+/// <summary>Chiffres des annonces pour le tableau de bord de l'administration.</summary>
+public sealed record AnnouncementStatsResponse(
+    int Online, int PublishedLast7Days, int CommentsLast7Days, int Pinned, int ReportedAnnouncements, int CommentsToModerate,
+    IReadOnlyDictionary<AuthorRole, int> PublishedLast7DaysByRole);
+
+/// <summary>Toutes les annonces (admin) : Status null = toutes sauf supprimées ; Expired : expirées seulement.</summary>
+public sealed record AdminAnnouncementPage(IReadOnlyList<AnnouncementSummary> Items, int Total, int Page, int PageSize);
 
 // ======================= Commentaires =======================
 

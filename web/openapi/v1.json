@@ -7,7 +7,7 @@
   },
   "servers": [
     {
-      "url": "http://localhost:5080/"
+      "url": "http://localhost:8080/"
     }
   ],
   "paths": {
@@ -141,6 +141,32 @@
               "application/json": {
                 "schema": {
                   "$ref": "#/components/schemas/MyTimetableResponse"
+                }
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "Bearer": []
+          }
+        ]
+      }
+    },
+    "/api/admin/stats/resources": {
+      "get": {
+        "tags": [
+          "Resources"
+        ],
+        "summary": "Chiffres des ressources (tableau de bord) : en ligne, signalées, par filière, les plus téléchargées.",
+        "operationId": "AdminResourceStats",
+        "responses": {
+          "200": {
+            "description": "OK",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ResourceStatsResponse"
                 }
               }
             }
@@ -739,6 +765,32 @@
               "application/json": {
                 "schema": {
                   "$ref": "#/components/schemas/ClassmateResponse"
+                }
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "Bearer": []
+          }
+        ]
+      }
+    },
+    "/api/admin/stats/accounts": {
+      "get": {
+        "tags": [
+          "Admin"
+        ],
+        "summary": "Chiffres des comptes (tableau de bord).",
+        "operationId": "AdminAccountStats",
+        "responses": {
+          "200": {
+            "description": "OK",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/AccountStatsResponse"
                 }
               }
             }
@@ -4468,6 +4520,156 @@
           }
         ]
       }
+    },
+    "/api/admin/stats/announcements": {
+      "get": {
+        "tags": [
+          "Announcements"
+        ],
+        "summary": "Chiffres des annonces et des commentaires (tableau de bord).",
+        "operationId": "AdminAnnouncementStats",
+        "responses": {
+          "200": {
+            "description": "OK",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/AnnouncementStatsResponse"
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "Bad Request",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "Forbidden",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "Not Found",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "Bearer": []
+          }
+        ]
+      }
+    },
+    "/api/admin/announcements": {
+      "get": {
+        "tags": [
+          "Announcements"
+        ],
+        "summary": "Toutes les annonces (admin), avec filtres : statut, catégorie, expirées, recherche (titre, auteur).",
+        "operationId": "AdminListAnnouncements",
+        "parameters": [
+          {
+            "name": "status",
+            "in": "query",
+            "schema": {
+              "$ref": "#/components/schemas/AnnouncementStatus"
+            }
+          },
+          {
+            "name": "category",
+            "in": "query",
+            "schema": {
+              "$ref": "#/components/schemas/AnnouncementCategory"
+            }
+          },
+          {
+            "name": "expired",
+            "in": "query",
+            "schema": {
+              "type": "boolean"
+            }
+          },
+          {
+            "name": "q",
+            "in": "query",
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "name": "page",
+            "in": "query",
+            "schema": {
+              "type": "integer",
+              "format": "int32"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "OK",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/AdminAnnouncementPage"
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "Bad Request",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "Forbidden",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "Not Found",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "Bearer": []
+          }
+        ]
+      }
     }
   },
   "components": {
@@ -4502,6 +4704,99 @@
             "type": "string"
           }
         }
+      },
+      "AccountStatsResponse": {
+        "required": [
+          "total",
+          "students",
+          "delegates",
+          "teachers",
+          "admins",
+          "verifiedStudents",
+          "unverifiedStudents",
+          "suspended",
+          "pendingInvitations",
+          "newThisWeek",
+          "mustReselectGroup"
+        ],
+        "type": "object",
+        "properties": {
+          "total": {
+            "type": "integer",
+            "format": "int32"
+          },
+          "students": {
+            "type": "integer",
+            "format": "int32"
+          },
+          "delegates": {
+            "type": "integer",
+            "format": "int32"
+          },
+          "teachers": {
+            "type": "integer",
+            "format": "int32"
+          },
+          "admins": {
+            "type": "integer",
+            "format": "int32"
+          },
+          "verifiedStudents": {
+            "type": "integer",
+            "format": "int32"
+          },
+          "unverifiedStudents": {
+            "type": "integer",
+            "format": "int32"
+          },
+          "suspended": {
+            "type": "integer",
+            "format": "int32"
+          },
+          "pendingInvitations": {
+            "type": "integer",
+            "format": "int32"
+          },
+          "newThisWeek": {
+            "type": "integer",
+            "format": "int32"
+          },
+          "mustReselectGroup": {
+            "type": "integer",
+            "format": "int32"
+          }
+        },
+        "description": "Chiffres des comptes pour le tableau de bord. UnverifiedStudents : étudiants actifs pas encore vérifiés.\r\nNewThisWeek : comptes créés ces 7 derniers jours."
+      },
+      "AdminAnnouncementPage": {
+        "required": [
+          "items",
+          "total",
+          "page",
+          "pageSize"
+        ],
+        "type": "object",
+        "properties": {
+          "items": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/AnnouncementSummary"
+            }
+          },
+          "total": {
+            "type": "integer",
+            "format": "int32"
+          },
+          "page": {
+            "type": "integer",
+            "format": "int32"
+          },
+          "pageSize": {
+            "type": "integer",
+            "format": "int32"
+          }
+        },
+        "description": "Toutes les annonces (admin) : Status null = toutes sauf supprimées ; Expired : expirées seulement."
       },
       "AdminUserPageResponse": {
         "required": [
@@ -4755,6 +5050,52 @@
         },
         "description": "Création ou modification. IsImportant : épinglée jusqu'à PinnedUntil (30 jours au plus).\r\nExpiresAt : facultatif, l'annonce sort du fil ensuite. FileIds : pièces jointes envoyées avant (5 au plus)."
       },
+      "AnnouncementStatsResponse": {
+        "required": [
+          "online",
+          "publishedLast7Days",
+          "commentsLast7Days",
+          "pinned",
+          "reportedAnnouncements",
+          "commentsToModerate",
+          "publishedLast7DaysByRole"
+        ],
+        "type": "object",
+        "properties": {
+          "online": {
+            "type": "integer",
+            "format": "int32"
+          },
+          "publishedLast7Days": {
+            "type": "integer",
+            "format": "int32"
+          },
+          "commentsLast7Days": {
+            "type": "integer",
+            "format": "int32"
+          },
+          "pinned": {
+            "type": "integer",
+            "format": "int32"
+          },
+          "reportedAnnouncements": {
+            "type": "integer",
+            "format": "int32"
+          },
+          "commentsToModerate": {
+            "type": "integer",
+            "format": "int32"
+          },
+          "publishedLast7DaysByRole": {
+            "type": "object",
+            "additionalProperties": {
+              "type": "integer",
+              "format": "int32"
+            }
+          }
+        },
+        "description": "Chiffres des annonces pour le tableau de bord de l'administration."
+      },
       "AnnouncementStatus": {
         "enum": [
           "Visible",
@@ -4861,6 +5202,13 @@
           },
           "isNew": {
             "type": "boolean"
+          },
+          "lastCommentAt": {
+            "type": [
+              "null",
+              "string"
+            ],
+            "format": "date-time"
           }
         },
         "description": "Annonce dans une liste (fil, mes annonces). IsPinned : épinglée en ce moment. IsNew : arrivée depuis la\r\ndernière visite du fil (jamais pour mes propres annonces)."
@@ -6812,6 +7160,90 @@
           }
         }
       },
+      "ResourceProgramStat": {
+        "required": [
+          "program",
+          "level",
+          "visible",
+          "addedLast7Days",
+          "subjects"
+        ],
+        "type": "object",
+        "properties": {
+          "program": {
+            "type": "string"
+          },
+          "level": {
+            "type": "integer",
+            "format": "int32"
+          },
+          "visible": {
+            "type": "integer",
+            "format": "int32"
+          },
+          "addedLast7Days": {
+            "type": "integer",
+            "format": "int32"
+          },
+          "subjects": {
+            "type": "integer",
+            "format": "int32"
+          }
+        },
+        "description": "Ressources en ligne d'une filière et d'un niveau."
+      },
+      "ResourceStatsResponse": {
+        "required": [
+          "visible",
+          "addedLast7Days",
+          "hidden",
+          "reported",
+          "removed",
+          "downloads",
+          "byProgram",
+          "mostDownloaded"
+        ],
+        "type": "object",
+        "properties": {
+          "visible": {
+            "type": "integer",
+            "format": "int32"
+          },
+          "addedLast7Days": {
+            "type": "integer",
+            "format": "int32"
+          },
+          "hidden": {
+            "type": "integer",
+            "format": "int32"
+          },
+          "reported": {
+            "type": "integer",
+            "format": "int32"
+          },
+          "removed": {
+            "type": "integer",
+            "format": "int32"
+          },
+          "downloads": {
+            "type": "integer",
+            "format": "int64"
+          },
+          "byProgram": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/ResourceProgramStat"
+            }
+          },
+          "mostDownloaded": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/ResourceListItem"
+            }
+          }
+        },
+        "description": "Chiffres des ressources pour le tableau de bord de l'administration."
+      },
       "ResourceStatus": {
         "enum": [
           "Visible",
@@ -7735,6 +8167,9 @@
       "name": "Timetable"
     },
     {
+      "name": "Resources"
+    },
+    {
       "name": "Groups"
     },
     {
@@ -7751,9 +8186,6 @@
     },
     {
       "name": "Rooms"
-    },
-    {
-      "name": "Resources"
     },
     {
       "name": "Announcements"

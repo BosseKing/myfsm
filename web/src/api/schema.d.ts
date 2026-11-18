@@ -72,6 +72,23 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/admin/stats/resources": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Chiffres des ressources (tableau de bord) : en ligne, signalées, par filière, les plus téléchargées. */
+        get: operations["AdminResourceStats"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/groups/tree": {
         parameters: {
             query?: never;
@@ -355,6 +372,23 @@ export interface paths {
         put?: never;
         /** Valide manuellement un étudiant de SA classe (404 sinon). */
         post: operations["VerifyClassmate"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/admin/stats/accounts": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Chiffres des comptes (tableau de bord). */
+        get: operations["AdminAccountStats"];
+        put?: never;
+        post?: never;
         delete?: never;
         options?: never;
         head?: never;
@@ -1202,6 +1236,40 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/admin/stats/announcements": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Chiffres des annonces et des commentaires (tableau de bord). */
+        get: operations["AdminAnnouncementStats"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/admin/announcements": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Toutes les annonces (admin), avec filtres : statut, catégorie, expirées, recherche (titre, auteur). */
+        get: operations["AdminListAnnouncements"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
 }
 export type webhooks = Record<string, never>;
 export interface components {
@@ -1214,6 +1282,44 @@ export interface components {
             token: string;
             password: string;
             confirmPassword: string;
+        };
+        /**
+         * @description Chiffres des comptes pour le tableau de bord. UnverifiedStudents : étudiants actifs pas encore vérifiés.
+         *     NewThisWeek : comptes créés ces 7 derniers jours.
+         */
+        AccountStatsResponse: {
+            /** Format: int32 */
+            total: number;
+            /** Format: int32 */
+            students: number;
+            /** Format: int32 */
+            delegates: number;
+            /** Format: int32 */
+            teachers: number;
+            /** Format: int32 */
+            admins: number;
+            /** Format: int32 */
+            verifiedStudents: number;
+            /** Format: int32 */
+            unverifiedStudents: number;
+            /** Format: int32 */
+            suspended: number;
+            /** Format: int32 */
+            pendingInvitations: number;
+            /** Format: int32 */
+            newThisWeek: number;
+            /** Format: int32 */
+            mustReselectGroup: number;
+        };
+        /** @description Toutes les annonces (admin) : Status null = toutes sauf supprimées ; Expired : expirées seulement. */
+        AdminAnnouncementPage: {
+            items: components["schemas"]["AnnouncementSummary"][];
+            /** Format: int32 */
+            total: number;
+            /** Format: int32 */
+            page: number;
+            /** Format: int32 */
+            pageSize: number;
         };
         AdminUserPageResponse: {
             items: components["schemas"]["AdminUserResponse"][];
@@ -1279,6 +1385,24 @@ export interface components {
             /** @default true */
             commentsEnabled: boolean;
         };
+        /** @description Chiffres des annonces pour le tableau de bord de l'administration. */
+        AnnouncementStatsResponse: {
+            /** Format: int32 */
+            online: number;
+            /** Format: int32 */
+            publishedLast7Days: number;
+            /** Format: int32 */
+            commentsLast7Days: number;
+            /** Format: int32 */
+            pinned: number;
+            /** Format: int32 */
+            reportedAnnouncements: number;
+            /** Format: int32 */
+            commentsToModerate: number;
+            publishedLast7DaysByRole: {
+                [key: string]: number;
+            };
+        };
         /** @enum {unknown} */
         AnnouncementStatus: "Visible" | "Retiree" | "Supprimee";
         /**
@@ -1312,6 +1436,8 @@ export interface components {
             status: components["schemas"]["AnnouncementStatus"];
             isMine: boolean;
             isNew: boolean;
+            /** Format: date-time */
+            lastCommentAt?: null | string;
         };
         AttachmentDto: {
             /** Format: uuid */
@@ -1897,6 +2023,35 @@ export interface components {
             /** Format: int32 */
             pageSize: number;
         };
+        /** @description Ressources en ligne d'une filière et d'un niveau. */
+        ResourceProgramStat: {
+            program: string;
+            /** Format: int32 */
+            level: number;
+            /** Format: int32 */
+            visible: number;
+            /** Format: int32 */
+            addedLast7Days: number;
+            /** Format: int32 */
+            subjects: number;
+        };
+        /** @description Chiffres des ressources pour le tableau de bord de l'administration. */
+        ResourceStatsResponse: {
+            /** Format: int32 */
+            visible: number;
+            /** Format: int32 */
+            addedLast7Days: number;
+            /** Format: int32 */
+            hidden: number;
+            /** Format: int32 */
+            reported: number;
+            /** Format: int32 */
+            removed: number;
+            /** Format: int64 */
+            downloads: number;
+            byProgram: components["schemas"]["ResourceProgramStat"][];
+            mostDownloaded: components["schemas"]["ResourceListItem"][];
+        };
         /** @enum {unknown} */
         ResourceStatus: "Visible" | "Masquee" | "Retiree" | "Supprimee";
         /** @enum {unknown} */
@@ -2282,6 +2437,26 @@ export interface operations {
                 };
                 content: {
                     "application/json": components["schemas"]["MyTimetableResponse"];
+                };
+            };
+        };
+    };
+    AdminResourceStats: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ResourceStatsResponse"];
                 };
             };
         };
@@ -2742,6 +2917,26 @@ export interface operations {
                 };
                 content: {
                     "application/json": components["schemas"]["ClassmateResponse"];
+                };
+            };
+        };
+    };
+    AdminAccountStats: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["AccountStatsResponse"];
                 };
             };
         };
@@ -5402,6 +5597,106 @@ export interface operations {
                 };
                 content: {
                     "application/json": components["schemas"]["FeedSeenResponse"];
+                };
+            };
+            /** @description Bad Request */
+            400: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ProblemDetails"];
+                };
+            };
+            /** @description Forbidden */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ProblemDetails"];
+                };
+            };
+            /** @description Not Found */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ProblemDetails"];
+                };
+            };
+        };
+    };
+    AdminAnnouncementStats: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["AnnouncementStatsResponse"];
+                };
+            };
+            /** @description Bad Request */
+            400: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ProblemDetails"];
+                };
+            };
+            /** @description Forbidden */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ProblemDetails"];
+                };
+            };
+            /** @description Not Found */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ProblemDetails"];
+                };
+            };
+        };
+    };
+    AdminListAnnouncements: {
+        parameters: {
+            query?: {
+                status?: components["schemas"]["AnnouncementStatus"];
+                category?: components["schemas"]["AnnouncementCategory"];
+                expired?: boolean;
+                q?: string;
+                page?: number;
+            };
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["AdminAnnouncementPage"];
                 };
             };
             /** @description Bad Request */

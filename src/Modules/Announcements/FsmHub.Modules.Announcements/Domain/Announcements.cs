@@ -90,6 +90,10 @@ public sealed class Announcement
     public int ReportCount { get; set; }
 
     public int CommentCount { get; set; }
+
+    /// <summary>Dernier commentaire publié (tableau de bord de l'auteur).</summary>
+    public DateTimeOffset? LastCommentAt { get; set; }
+
     public DateTimeOffset CreatedAt { get; set; }
 
     /// <summary>Dernière modification du contenu (titre, texte, catégorie) : mention « modifiée ».</summary>

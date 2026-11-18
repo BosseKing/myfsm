@@ -78,6 +78,7 @@ internal sealed partial class CommentService(
         };
         db.Comments.Add(comment);
         a.CommentCount++;
+        a.LastCommentAt = now;
         await db.SaveChangesAsync(ct);
         return ToDto(comment, a, caller, reportedByMe: false);
     }

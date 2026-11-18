@@ -136,6 +136,12 @@ internal static class ResourcesEndpoints
                 TypedResults.Ok(await s.HistoryAsync(await Caller(user, s, ct), id, ct)))
             .WithName("GetResourceModerationHistory");
 
+        app.MapGet("/api/admin/stats/resources", async (ResourceService s, CancellationToken ct) => TypedResults.Ok(await s.StatsAsync(ct)))
+            .WithTags("Resources")
+            .RequireAuthorization(AuthPolicies.Admin)
+            .WithName("AdminResourceStats")
+            .WithSummary("Chiffres des ressources (tableau de bord) : en ligne, signalées, par filière, les plus téléchargées.");
+
         return app;
     }
 

@@ -431,13 +431,57 @@ internal sealed partial class AnnouncementService(
             .Select(m => new ModerationLogDto(m.Action, m.ModeratorName, m.Reason, m.Note, m.CreatedAt)).ToListAsync(ct);
     }
 
+    // ======================= Administration =======================
+
+    public async Task<AnnouncementStatsResponse> StatsAsync(Caller caller, CancellationToken ct)
+    {
+        EnsureAdmin(caller);
+        var now = clock.GetUtcNow();
+        var weekAgo = now.AddDays(-7);
+        var online = db.Announcements.AsNoTracking().Where(a => a.Status == AnnouncementStatus.Visible);
+        var byRole = await online.Where(a => a.CreatedAt >= weekAgo).GroupBy(a => a.AuthorRole)
+            .Select(g => new { g.Key, Count = g.Count() }).ToListAsync(ct);
+        return new AnnouncementStatsResponse(
+            await online.CountAsync(a => a.ExpiresAt == null || a.ExpiresAt > now, ct),
+            byRole.Sum(r => r.Count),
+            await db.Comments.CountAsync(c => c.CreatedAt >= weekAgo && c.Status == CommentStatus.Visible, ct),
+            await online.CountAsync(a => a.IsImportant && a.PinnedUntil > now && (a.ExpiresAt == null || a.ExpiresAt > now), ct),
+            await online.CountAsync(a => a.ReportCount > 0, ct),
+            await db.Comments.CountAsync(c => c.Status == CommentStatus.Masque || (c.Status == CommentStatus.Visible && c.ReportCount > 0), ct),
+            byRole.ToDictionary(r => r.Key, r => r.Count));
+    }
+
+    /// <summary>Toutes les annonces de la plateforme, avec filtres (admin).</summary>
+    public async Task<AdminAnnouncementPage> ListAllAsync(
+        Caller caller, AnnouncementStatus? status, AnnouncementCategory? category, bool? expired, string? q, int page, CancellationToken ct)
+    {
+        EnsureAdmin(caller);
+        var now = clock.GetUtcNow();
+        const int size = 20;
+        page = Math.Max(1, page);
+        var query = db.Announcements.AsNoTracking().Where(a => a.Status != AnnouncementStatus.Supprimee);
+        if (status is { } s) query = query.Where(a => a.Status == s);
+        if (category is { } c) query = query.Where(a => a.Category == c);
+        if (expired is { } e) query = e ? query.Where(a => a.ExpiresAt != null && a.ExpiresAt <= now) : query.Where(a => a.ExpiresAt == null || a.ExpiresAt > now);
+        if (!string.IsNullOrWhiteSpace(q))
+        {
+            var pattern = $"%{q.Trim().Replace("%", "\\%").Replace("_", "\\_")}%";
+            query = query.Where(a => EF.Functions.ILike(a.Title, pattern) || EF.Functions.ILike(a.AuthorLastName, pattern) || EF.Functions.ILike(a.AuthorFirstName, pattern));
+        }
+
+        var total = await query.CountAsync(ct);
+        var items = await query.Include(a => a.Targets).Include(a => a.Files)
+            .OrderByDescending(a => a.CreatedAt).Skip((page - 1) * size).Take(size).ToListAsync(ct);
+        return new AdminAnnouncementPage(items.Select(a => Summary(a, caller, now, DateTimeOffset.MaxValue)).ToList(), total, page, size);
+    }
+
     // ======================= Utilitaires (partagés avec les commentaires et le fil) =======================
 
     internal AnnouncementSummary Summary(Announcement a, Caller caller, DateTimeOffset now, DateTimeOffset since) =>
         new(a.Id, a.Title, Excerpt(a.Body), a.Category, AuthorNames.Display(a.AuthorFirstName, a.AuthorLastName, a.AuthorRole.ToString()),
             a.AuthorRole, a.Targets.Select(t => t.Label).ToList(), a.IsImportant, a.Status == AnnouncementStatus.Visible && a.IsPinnedAt(now),
             a.PinnedUntil, a.ExpiresAt, a.IsExpiredAt(now), a.CreatedAt, a.EditedAt, a.Files.Count(f => !f.BlobDeleted), a.CommentCount,
-            a.Status, a.AuthorId == caller.UserId, a.AuthorId != caller.UserId && a.CreatedAt > since);
+            a.Status, a.AuthorId == caller.UserId, a.AuthorId != caller.UserId && a.CreatedAt > since, a.LastCommentAt);
 
     internal static ContentReport NewReport(ReportedContent type, Guid id, Caller caller, ContentReportRequest request) => new()
     {

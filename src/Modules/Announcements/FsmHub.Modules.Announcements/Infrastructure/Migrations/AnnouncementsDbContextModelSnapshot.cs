@@ -87,6 +87,10 @@ namespace FsmHub.Modules.Announcements.Infrastructure.Migrations
                         .HasColumnType("boolean")
                         .HasColumnName("is_important");
 
+                    b.Property<DateTimeOffset?>("LastCommentAt")
+                        .HasColumnType("timestamp with time zone")
+                        .HasColumnName("last_comment_at");
+
                     b.Property<DateTimeOffset?>("PinnedUntil")
                         .HasColumnType("timestamp with time zone")
                         .HasColumnName("pinned_until");

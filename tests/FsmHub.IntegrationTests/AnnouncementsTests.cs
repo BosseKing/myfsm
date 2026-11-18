@@ -451,6 +451,34 @@ public sealed partial class AnnouncementsTests(EduPageApiFactory factory) : IAsy
         Assert.DoesNotContain(a.Announcement.Id, (await GetAsync<List<ReportedAnnouncementItem>>("/api/moderation/announcements", _adminToken)).Select(x => x.Announcement.Id));
     }
 
+    // ---------- Tableau de bord de l'administration ----------
+
+    [Fact]
+    public async Task Admin_dashboard_figures_and_full_list_are_reserved_to_the_admin()
+    {
+        var teacher = await TeacherAsync();
+        var student = await StudentAsync("LEEA1BTD5TP10");
+        var a = await PublishOkAsync(teacher, Request("Bilan de mi-semestre", Niveau("LEEA", 1)));
+        await _api.SendAsync(HttpMethod.Post, $"/api/announcements/{a.Announcement.Id}/comments", new CommentRequest("Merci"), student.AccessToken);
+
+        foreach (var url in new[] { "/api/admin/stats/announcements", "/api/admin/stats/resources", "/api/admin/stats/accounts", "/api/admin/announcements" })
+        {
+            Assert.Equal(HttpStatusCode.Forbidden, (await _api.SendAsync(HttpMethod.Get, url, accessToken: teacher)).StatusCode);
+        }
+
+        var stats = await GetAsync<AnnouncementStatsResponse>("/api/admin/stats/announcements", _adminToken);
+        Assert.True(stats.PublishedLast7Days >= 1 && stats.CommentsLast7Days >= 1);
+        Assert.True(stats.PublishedLast7DaysByRole[AuthorRole.Enseignant] >= 1);
+        var accounts = await GetAsync<FsmHub.Modules.Identity.Application.AccountStatsResponse>("/api/admin/stats/accounts", _adminToken);
+        Assert.True(accounts.Teachers >= 1 && accounts.VerifiedStudents >= 1 && accounts.Admins >= 1);
+        Assert.Equal(HttpStatusCode.OK, (await _api.SendAsync(HttpMethod.Get, "/api/admin/stats/resources", accessToken: _adminToken)).StatusCode);
+
+        var found = await GetAsync<AdminAnnouncementPage>("/api/admin/announcements?q=mi-semestre", _adminToken);
+        var item = Assert.Single(found.Items);
+        Assert.NotNull(item.LastCommentAt);
+        Assert.Empty((await GetAsync<AdminAnnouncementPage>("/api/admin/announcements?q=mi-semestre&expired=true", _adminToken)).Items);
+    }
+
     // ---------- Fil ----------
 
     [Fact]

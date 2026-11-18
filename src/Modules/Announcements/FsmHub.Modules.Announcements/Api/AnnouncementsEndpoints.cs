@@ -21,6 +21,7 @@ internal static class AnnouncementsEndpoints
         MapComments(Group(app, "/api/comments", "Comments"));
         MapModeration(Group(app, "/api/moderation", "Moderation"));
         MapFeed(Group(app, "/api/feed", "Feed"));
+        MapAdmin(Group(app, "/api/admin", "Announcements"));
         return app;
     }
 
@@ -201,6 +202,20 @@ internal static class AnnouncementsEndpoints
                 TypedResults.Ok(await comments.QueueAsync(await Caller(user, s, ct), ct)))
             .WithName("GetReportedComments")
             .WithSummary("Commentaires masqués ou signalés : délégué (auteurs de sa filière et de son niveau) ou admin.");
+    }
+
+    private static void MapAdmin(RouteGroupBuilder g)
+    {
+        g.MapGet("/stats/announcements", async (ClaimsPrincipal user, AnnouncementService s, CancellationToken ct) =>
+                TypedResults.Ok(await s.StatsAsync(await Caller(user, s, ct), ct)))
+            .WithName("AdminAnnouncementStats")
+            .WithSummary("Chiffres des annonces et des commentaires (tableau de bord).");
+
+        g.MapGet("/announcements", async (ClaimsPrincipal user, AnnouncementService s, AnnouncementStatus? status, AnnouncementCategory? category,
+                    bool? expired, string? q, int? page, CancellationToken ct) =>
+                TypedResults.Ok(await s.ListAllAsync(await Caller(user, s, ct), status, category, expired, q, page ?? 1, ct)))
+            .WithName("AdminListAnnouncements")
+            .WithSummary("Toutes les annonces (admin), avec filtres : statut, catégorie, expirées, recherche (titre, auteur).");
     }
 
     private static void MapFeed(RouteGroupBuilder g)

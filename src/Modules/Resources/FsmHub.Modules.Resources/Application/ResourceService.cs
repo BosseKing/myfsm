@@ -340,6 +340,31 @@ internal sealed partial class ResourceService(
         return new QuotaResponse(used, ResourceLimits.DailyDeposits, NextDay());
     }
 
+    // ======================= Tableau de bord (admin) =======================
+
+    public async Task<ResourceStatsResponse> StatsAsync(CancellationToken ct)
+    {
+        var weekAgo = clock.GetUtcNow().AddDays(-7);
+        var all = db.Resources.AsNoTracking();
+        var visible = all.Where(r => r.Status == ResourceStatus.Visible);
+        var byProgram = await visible
+            .GroupBy(r => new { r.Program, r.Level })
+            .Select(g => new ResourceProgramStat(g.Key.Program, g.Key.Level, g.Count(), g.Count(r => r.CreatedAt >= weekAgo),
+                g.Select(r => r.SubjectKey).Distinct().Count()))
+            .ToListAsync(ct);
+        var top = await visible.Include(r => r.File).Where(r => r.DownloadCount > 0)
+            .OrderByDescending(r => r.DownloadCount).Take(5).ToListAsync(ct);
+        return new ResourceStatsResponse(
+            await visible.CountAsync(ct),
+            await visible.CountAsync(r => r.CreatedAt >= weekAgo, ct),
+            await all.CountAsync(r => r.Status == ResourceStatus.Masquee, ct),
+            await visible.CountAsync(r => r.ReportCount > 0, ct),
+            await all.CountAsync(r => r.Status == ResourceStatus.Retiree, ct),
+            await visible.SumAsync(r => (long)r.DownloadCount, ct),
+            byProgram.OrderBy(p => p.Program).ThenBy(p => p.Level).ToList(),
+            top.Select(r => ToItem(r, reveal: true)).ToList());
+    }
+
     // ======================= Signalements et modération =======================
 
     /// <summary>Ne renvoie rien : au 3e signalement la ressource est masquée et le signaleur ne peut plus la voir.</summary>

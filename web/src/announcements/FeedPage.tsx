@@ -43,7 +43,7 @@ export function FeedPage() {
           {verified && canPublish(user) && (
             <div className="feed-actions">
               <Link className="btn btn-block" to="/annonces/nouvelle"><Icon name="plus" size={18} /> Publier une annonce</Link>
-              <Link className="btn btn-secondary btn-block" to="/annonces/mes-annonces">Mes annonces</Link>
+              {user.role !== "Delegue" && <Link className="btn btn-secondary btn-block" to="/annonces/mes-annonces">Mes annonces</Link>}
             </div>
           )}
           {user.role === "Delegue" && user.isVerified && <DelegateCard />}

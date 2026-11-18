@@ -41,7 +41,7 @@ function MemberShell() {
             <NavItem to="/" icon="home" end count={count}>Accueil</NavItem>
             {isTeacher
               ? <NavItem to="/annonces/mes-annonces" icon="feed" active={location.pathname.startsWith("/annonces")}>Annonces</NavItem>
-              : <NavItem to="/emploi-du-temps" icon="calendar">Emploi du temps</NavItem>}
+              : <NavItem to="/emploi-du-temps" icon="calendar"><span className="label-long">Emploi du temps</span><span className="label-short">Emploi</span></NavItem>}
             <NavItem to="/ressources" icon="book">Ressources</NavItem>
             {isDelegate && <NavItem to="/delegue" icon="users">Ma classe</NavItem>}
             <NavItem to="/profil" icon="user">Profil</NavItem>

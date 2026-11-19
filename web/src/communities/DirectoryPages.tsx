@@ -297,13 +297,26 @@ export function PostPage() {
   const { id = "" } = useParams();
   const navigate = useNavigate();
   const post = useQuery({ queryKey: ["posts", "detail", id], queryFn: () => call(api.GET("/api/posts/{id}", { params: { path: { id } } })), retry: false });
-  if (post.isPending) return <main className="page page-narrow-md"><SkeletonFeed count={1} /></main>;
-  if (post.isError) return <main className="page">{isForbidden(post.error) ? <Gate /> : <><ErrorAlert error={post.error} /><Link to="/">Retour au fil</Link></>}</main>;
+  if (post.isPending) return <main className="page page-detail"><SkeletonFeed count={1} /></main>;
+  if (post.isError) return <main className="page"><BackLink to="/">Fil</BackLink>{isForbidden(post.error) ? <Gate /> : <ErrorAlert error={post.error} />}</main>;
+  const p = post.data.post;
+  const path = communityPath({ kind: p.communityKind, slug: p.communitySlug });
   return (
-    <main className="page page-narrow-md">
-      <BackLink to={communityPath({ kind: post.data.post.communityKind, slug: post.data.post.communitySlug })}>{post.data.post.communityName}</BackLink>
-      <PostItem dto={post.data} onDeleted={() => navigate(-1)} />
-      <PostComments postId={id} />
+    <main className="page page-detail">
+      <BackLink to={path}>{p.communityName}</BackLink>
+      <h1 className="sr-only">Publication de {p.communityName}</h1>
+      <div className="detail-layout">
+        <div className="detail-main">
+          <PostItem dto={post.data} onDeleted={() => navigate(-1)} />
+          <PostComments postId={id} />
+        </div>
+        <aside className="detail-aside">
+          <Link to={path} className="info-card info-community">
+            <CommunityAvatar name={p.communityName} url={p.communityImageUrl} size={56} />
+            <span><strong>{p.communityName}</strong><span className="muted small">{p.communityKind === "Club" ? "Club" : "Groupe"} · voir la page</span></span>
+          </Link>
+        </aside>
+      </div>
     </main>
   );
 }

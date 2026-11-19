@@ -1,31 +1,42 @@
 import { useState } from "react";
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
-import { Link, useNavigate, useParams } from "react-router";
+import { useNavigate, useParams } from "react-router";
 import { api, call } from "../api/client";
 import { Icon } from "../components/Icon";
-import { Alert, Button, ErrorAlert, Loading } from "../components/ui";
+import { Alert, Button, ErrorAlert } from "../components/ui";
+import { BackLink, PersonAvatar, SocialCard } from "../components/Social";
+import { DetailSkeleton } from "../announcements/AnnouncementPage";
+import "../components/detail.css";
 import { formatDate, formatDateTime } from "../format";
 import { statusLabel, VerifyGate } from "./components";
 import { fileLabel, isForbidden, levelLabel, REASONS, reasonLabel, typeLine, type ReportReason } from "./resources";
-import { confirmAction } from "../components/Feedback";
+import { confirmAction, Skeleton, toast } from "../components/Feedback";
 
-/** Détail : aperçu (PDF, image), téléchargement par URL signée, signalement, modération. */
+/**
+ * Ressource : une carte (déposant, type · date, titre, description, aperçu intégré), puis sur ordinateur une colonne
+ * avec « Télécharger » et les informations. Sur mobile, « Télécharger » reste en bas de l'écran.
+ */
 export function ResourcePage() {
   const { id = "" } = useParams();
   const queryClient = useQueryClient();
   const navigate = useNavigate();
   const detail = useQuery({ queryKey: ["resources", "detail", id], queryFn: () => call(api.GET("/api/resources/{id}", { params: { path: { id } } })), retry: false });
-  const [previewUrl, setPreviewUrl] = useState<string | null>(null);
   const [reporting, setReporting] = useState(false);
   const [reported, setReported] = useState(false);
+  // Les navigateurs mobiles n'affichent pas un PDF intégré : bouton qui ouvre l'aperçu dans un onglet.
+  const narrow = typeof window !== "undefined" && matchMedia("(max-width: 719px)").matches;
 
   const refresh = () => {
     void queryClient.invalidateQueries({ queryKey: ["resources"] });
   };
-
-  const preview = useMutation({
-    mutationFn: () => call(api.GET("/api/resources/{id}/preview", { params: { path: { id } } })),
-    onSuccess: (r) => setPreviewUrl(r.url),
+  const r0 = detail.data?.resource;
+  // Aperçu chargé dès l'ouverture (PDF, image), sans clic supplémentaire.
+  const preview = useQuery({
+    queryKey: ["resources", "preview", id],
+    queryFn: () => call(api.GET("/api/resources/{id}/preview", { params: { path: { id } } })),
+    enabled: !!r0 && r0.previewable && r0.status !== "Retiree",
+    staleTime: 4 * 60_000,
+    retry: false,
   });
   const download = useMutation({
     mutationFn: () => call(api.POST("/api/resources/{id}/download", { params: { path: { id } } })),
@@ -36,90 +47,104 @@ export function ResourcePage() {
   });
   const remove = useMutation({
     mutationFn: () => call(api.DELETE("/api/resources/{id}", { params: { path: { id } } })),
-    onSuccess: () => { refresh(); navigate("/ressources/mes-depots", { replace: true }); },
+    onSuccess: () => { refresh(); toast("Ressource supprimée."); navigate("/ressources/mes-depots", { replace: true }); },
   });
 
-  if (detail.isPending) return <main className="page"><Loading /></main>;
-  if (detail.isError) return <main className="page">{isForbidden(detail.error) ? <VerifyGate /> : <ErrorAlert error={detail.error} />}</main>;
+  if (detail.isPending) return <main className="page page-detail"><BackLink to="/ressources">Ressources</BackLink><DetailSkeleton /></main>;
+  if (detail.isError) return <main className="page"><BackLink to="/ressources">Ressources</BackLink>{isForbidden(detail.error) ? <VerifyGate /> : <ErrorAlert error={detail.error} />}</main>;
 
   const d = detail.data;
   const r = d.resource;
   const online = r.status === "Visible";
+  const canDownload = r.status !== "Retiree";
+  const alreadyReported = d.reportedByMe || reported;
+  const downloadButton = (
+    <Button block loading={download.isPending} onClick={() => download.mutate()}>
+      <Icon name="arrowDown" size={18} /> Télécharger · {fileLabel(r)}
+    </Button>
+  );
 
   return (
-    <main className="page page-wide-md">
-      <header className="res-head">
-        <div>
-          <p className="home-date">
-            <Link to={`/ressources/matiere/${r.subjectKey}?filiere=${r.program}&niveau=${r.level}`}>{r.subjectName}</Link> · {r.program} · {levelLabel(r.level)}
-          </p>
-          <h1>{r.title}</h1>
-          <p className="res-type res-type-lg">{typeLine(r)}</p>
-        </div>
-      </header>
-
-      {r.status !== "Visible" && (
-        <Alert kind={r.status === "Retiree" ? "error" : "warning"}>
-          <strong>{statusLabel(r.status)}.</strong>{d.removalReason && <> Motif : {d.removalReason}</>}
-        </Alert>
-      )}
-
-      <div className="res-detail">
-        <section className="res-viewer">
-          {previewUrl ? (
-            r.fileKind === "Pdf"
-              ? <iframe src={previewUrl} title={`Aperçu : ${r.title}`} />
-              : <img src={previewUrl} alt={`Aperçu : ${r.title}`} />
-          ) : (
-            <div className="res-viewer-empty">
-              <Icon name="file" size={36} />
-              <p>{fileLabel(r)}</p>
-              {r.status === "Retiree"
-                ? <p className="muted small">Fichier retiré : il n'est plus disponible.</p>
-                : r.previewable
-                  ? <Button variant="secondary" loading={preview.isPending} onClick={() => preview.mutate()}>Voir l'aperçu</Button>
-                  : <p className="muted small">Aperçu indisponible pour ce format : télécharge le fichier.</p>}
-              <ErrorAlert error={preview.error} />
-            </div>
-          )}
-        </section>
-
-        <aside className="res-side">
-          <div className="card">
-            {r.status !== "Retiree" && (
-              <Button block loading={download.isPending} onClick={() => download.mutate()}>
-                <Icon name="arrowDown" size={18} /> Télécharger
-              </Button>
+    <main className={`page page-detail${canDownload ? " has-sticky-action" : ""}`}>
+      <BackLink to={`/ressources/matiere/${r.subjectKey}?filiere=${r.program}&niveau=${r.level}`}>{r.subjectName}</BackLink>
+      <div className="detail-layout">
+        <div className="detail-main">
+          <SocialCard className="detail-card"
+            avatar={<PersonAvatar name={r.uploader} size={44} />}
+            title={<>{r.uploader} {r.uploaderIsTeacher && <span className="role-badge">Enseignant</span>}</>}
+            subtitle={<><span>{typeLine(r)}</span><span>{formatDate(r.createdAt)}</span></>}
+            menu={[
+              d.isMine && r.status !== "Retiree" && { label: "Modifier", icon: "feed", to: `/ressources/${r.id}/modifier` },
+              !d.isMine && online && !alreadyReported && { label: "Signaler", icon: "flag", onSelect: () => setReporting(true) },
+              d.isMine && r.status !== "Retiree" && { label: "Supprimer", icon: "trash", danger: true, onSelect: () => void confirmAction({ title: "Supprimer définitivement cette ressource ?", danger: true }).then((ok) => { if (ok) remove.mutate(); }) },
+            ]}
+            stats={<><span><Icon name="arrowDown" size={15} /> {r.downloadCount} téléchargement{r.downloadCount > 1 ? "s" : ""}</span><span>{r.subjectName} · {r.program} {levelLabel(r.level)}</span></>}
+          >
+            <h1>{r.title}</h1>
+            {r.status !== "Visible" && (
+              <Alert kind={r.status === "Retiree" ? "error" : "warning"}>
+                <strong>{statusLabel(r.status)}.</strong>{d.removalReason && <> Motif : {d.removalReason}</>}
+              </Alert>
             )}
-            <ErrorAlert error={download.error} />
-            <dl className="kv res-kv">
-              <dt>Déposé par</dt>
-              <dd>{r.uploader} {r.uploaderIsTeacher && <span className="res-teacher">Enseignant</span>}</dd>
-              <dt>Date</dt><dd>{formatDate(r.createdAt)}</dd>
-              <dt>Fichier</dt><dd>{fileLabel(r)}</dd>
-              <dt>Téléchargé</dt><dd>{r.downloadCount} fois</dd>
-            </dl>
-            {d.description && <p className="res-description">{d.description}</p>}
-          </div>
-
-          {d.isMine && r.status !== "Retiree" && (
-            <div className="actions">
-              <Link className="btn btn-secondary btn-small" to={`/ressources/${r.id}/modifier`}>Modifier</Link>
-              <Button variant="secondary" size="small" loading={remove.isPending}
-                onClick={() => void confirmAction({ title: "Supprimer définitivement cette ressource ?", danger: true }).then((ok) => { if (ok) remove.mutate(); })}>Supprimer</Button>
+            {d.description && <p className="info-text res-description-text">{d.description}</p>}
+            <div className="s-media">
+              <div className="file-preview res-preview">
+                {r.status === "Retiree" ? (
+                  <PreviewPlaceholder text="Fichier retiré : il n'est plus disponible." />
+                ) : !r.previewable ? (
+                  <PreviewPlaceholder text={`Aperçu indisponible pour ce format (${fileLabel(r)}) : télécharge le fichier.`} />
+                ) : preview.isPending ? (
+                  <Skeleton width="100%" height={360} radius={0} />
+                ) : preview.isError ? (
+                  <PreviewPlaceholder text="L'aperçu n'a pas pu être chargé. Tu peux télécharger le fichier." />
+                ) : r.fileKind === "Pdf" && narrow ? (
+                  <div className="res-preview-empty">
+                    <span className="i-avatar" style={{ width: 56, height: 56 }}><Icon name="file" size={28} /></span>
+                    <p className="muted small">{fileLabel(r)}</p>
+                    <a className="btn btn-secondary" href={preview.data.url} target="_blank" rel="noopener noreferrer">Ouvrir l'aperçu</a>
+                  </div>
+                ) : r.fileKind === "Pdf" ? (
+                  <>
+                    <iframe src={preview.data.url} title={`Aperçu : ${r.title}`} />
+                    <a className="res-preview-open" href={preview.data.url} target="_blank" rel="noopener noreferrer">Ouvrir l'aperçu dans un nouvel onglet</a>
+                  </>
+                ) : (
+                  <img src={preview.data.url} alt={`Aperçu : ${r.title}`} />
+                )}
+              </div>
             </div>
-          )}
+            {alreadyReported && <p className="s-note"><Icon name="flag" size={14} /> Tu as signalé cette ressource.</p>}
+            <ErrorAlert error={remove.error ?? download.error} />
+          </SocialCard>
+          {reporting && <ReportForm id={r.id} onDone={() => { setReporting(false); setReported(true); refresh(); toast("Merci, ton signalement a été transmis aux modérateurs."); }} onCancel={() => setReporting(false)} />}
+        </div>
 
-          {!d.isMine && online && !d.reportedByMe && !reported && (
-            reporting ? <ReportForm id={r.id} onDone={() => { setReporting(false); setReported(true); refresh(); }} onCancel={() => setReporting(false)} />
-              : <button type="button" className="btn-link small res-report-link" onClick={() => setReporting(true)}><Icon name="flag" size={16} /> Signaler</button>
-          )}
-          {(d.reportedByMe || reported) && <p className="muted small">Merci, ton signalement a été transmis aux modérateurs.</p>}
-
+        <aside className="detail-aside">
+          <section className="info-card" aria-label="Informations">
+            {canDownload && <div className="res-download">{downloadButton}</div>}
+            <dl className="info-rows">
+              <div><dt>Matière</dt><dd>{r.subjectName}</dd></div>
+              <div><dt>Filière</dt><dd>{r.program} · {levelLabel(r.level)}</dd></div>
+              <div><dt>Type</dt><dd>{typeLine(r)}</dd></div>
+              <div><dt>Fichier</dt><dd>{fileLabel(r)}</dd></div>
+              <div><dt>Déposé le</dt><dd>{formatDate(r.createdAt)}</dd></div>
+              <div><dt>Téléchargements</dt><dd>{r.downloadCount}</dd></div>
+            </dl>
+          </section>
           {d.canModerate && <ModerationPanel id={r.id} status={r.status} reportCount={d.reportCount} onChange={refresh} />}
         </aside>
       </div>
+      {canDownload && <div className="sticky-action">{downloadButton}</div>}
     </main>
+  );
+}
+
+function PreviewPlaceholder({ text }: { text: string }) {
+  return (
+    <div className="res-preview-empty">
+      <span className="i-avatar" style={{ width: 56, height: 56 }}><Icon name="file" size={28} /></span>
+      <p className="muted small">{text}</p>
+    </div>
   );
 }
 
@@ -131,7 +156,7 @@ function ReportForm({ id, onDone, onCancel }: { id: string; onDone: () => void; 
     onSuccess: onDone,
   });
   return (
-    <form className="card form" onSubmit={(e) => { e.preventDefault(); report.mutate(); }}>
+    <form className="info-card form" onSubmit={(e) => { e.preventDefault(); report.mutate(); }}>
       <h2>Signaler cette ressource</h2>
       <fieldset className="radio-list">
         {REASONS.map(([key, label]) => (
@@ -158,7 +183,7 @@ function ModerationPanel({ id, status, reportCount, onChange }: { id: string; st
   const done = () => { onChange(); void history.refetch(); setNote(""); };
   const removeIt = useMutation({
     mutationFn: () => call(api.POST("/api/resources/{id}/moderation/remove", { params: { path: { id } }, body: { reason, note } })),
-    onSuccess: done,
+    onSuccess: () => { done(); toast("Ressource retirée."); },
   });
   const restore = useMutation({
     mutationFn: () => call(api.POST("/api/resources/{id}/moderation/restore", { params: { path: { id } }, body: { reason: null, note: note || null } })),
@@ -167,7 +192,7 @@ function ModerationPanel({ id, status, reportCount, onChange }: { id: string; st
   const live = status === "Visible" || status === "Masquee";
 
   return (
-    <section className="card">
+    <section className="info-card">
       <h2>Modération</h2>
       {reportCount > 0 && <p className="small">{reportCount} signalement{reportCount > 1 ? "s" : ""} actif{reportCount > 1 ? "s" : ""}.</p>}
       {live && (

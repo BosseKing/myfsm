@@ -1,18 +1,24 @@
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { useState } from "react";
-import { Link, useNavigate, useParams } from "react-router";
+import { useNavigate, useParams } from "react-router";
 import { api, call } from "../api/client";
+import { CommentBubble, CommentComposer, CommentSection } from "../components/Comments";
+import { confirmAction, Skeleton, SkeletonCard, toast } from "../components/Feedback";
 import { Icon } from "../components/Icon";
-import { Alert, Button, ErrorAlert, Loading } from "../components/ui";
+import { BackLink, PersonAvatar, SocialCard } from "../components/Social";
+import { Alert, Button, ErrorAlert } from "../components/ui";
 import { formatDateTime } from "../format";
 import {
   attachmentLabel, categoryLabel, contentReasonLabel, CONTENT_REASONS, formatRelative,
   type AnnouncementDetail, type CommentDto, type ReportReason,
 } from "./announcements";
 import { Markdown, ReportBox, RoleBadge } from "./components";
-import { confirmAction } from "../components/Feedback";
 
-/** Détail d'une annonce : texte, pièces jointes, historique, commentaires, signalement, modération (admin). */
+/**
+ * Annonce : une carte (auteur, catégorie · cibles · date, titre, texte, pièces jointes, menu ⋯), puis les
+ * commentaires. Sur ordinateur, la colonne de droite résume l'annonce (catégorie, cibles, épinglage, expiration)
+ * et accueille la modération (admin).
+ */
 export function AnnouncementPage() {
   const { id = "" } = useParams();
   const queryClient = useQueryClient();
@@ -29,90 +35,103 @@ export function AnnouncementPage() {
   const report = useMutation({
     mutationFn: (v: { reason: ReportReason; comment: string | null }) =>
       call(api.POST("/api/announcements/{id}/reports", { params: { path: { id } }, body: v })),
-    onSuccess: () => { setReporting(false); refresh(); },
+    onSuccess: () => { setReporting(false); refresh(); toast("Merci, ton signalement a été transmis à l'administration."); },
   });
   const remove = useMutation({
     mutationFn: () => call(api.DELETE("/api/announcements/{id}", { params: { path: { id } } })),
     onSuccess: () => {
       refresh();
       void queryClient.invalidateQueries({ queryKey: ["feed"] });
+      toast("Annonce supprimée.");
       navigate("/annonces/mes-annonces", { replace: true });
     },
   });
   const toggleComments = useMutation({
     mutationFn: (enabled: boolean) =>
       call(api.PUT("/api/announcements/{id}/comments-enabled", { params: { path: { id } }, body: { enabled } })),
-    onSuccess: (d) => queryClient.setQueryData(["announcements", "detail", id], d),
+    onSuccess: (d) => {
+      queryClient.setQueryData(["announcements", "detail", id], d);
+      toast(d.commentsEnabled ? "Commentaires réactivés." : "Commentaires désactivés.");
+    },
   });
 
-  if (detail.isPending) return <main className="page"><Loading /></main>;
-  if (detail.isError) return <main className="page"><ErrorAlert error={detail.error} /><Link to="/">Retour au fil</Link></main>;
+  if (detail.isPending) return <main className="page page-detail"><BackLink to="/">Fil</BackLink><DetailSkeleton /></main>;
+  if (detail.isError) return <main className="page"><BackLink to="/">Fil</BackLink><ErrorAlert error={detail.error} /></main>;
 
   const d = detail.data;
   const a = d.announcement;
   const online = a.status === "Visible";
+  const reported = d.reportedByMe || report.isSuccess;
 
   return (
-    <main className="page page-wide-md">
-      <p className="home-date"><Link to="/">Fil</Link></p>
-      <article className="ann-detail">
-        <header className="ann-head">
-          <p className="ann-line">
-            <span>{categoryLabel(a.category)}</span><span aria-hidden>·</span><span className="ann-targets">{a.targets.join(", ")}</span>
-          </p>
-          <h1>{a.title}</h1>
-          <p className="ann-meta">
-            <span className="ann-author">{a.authorName} <RoleBadge role={a.authorRole} /></span>
-            <span title={formatDateTime(a.createdAt)}>{formatRelative(a.createdAt)}</span>
-            {a.editedAt && (
-              <button type="button" className="btn-link small" aria-expanded={showHistory} onClick={() => setShowHistory((v) => !v)}>
-                modifiée {formatRelative(a.editedAt)}
-              </button>
-            )}
-          </p>
-          {a.isPinned && a.pinnedUntil && (
-            <p className="ann-pin"><Icon name="pin" size={15} /> Épinglée en haut du fil jusqu'au {formatDateTime(a.pinnedUntil)}</p>
+    <main className="page page-detail">
+      <BackLink to="/">Fil</BackLink>
+      <div className="detail-layout">
+        <div className="detail-main">
+          <SocialCard className="detail-card"
+            avatar={<PersonAvatar name={a.authorName} size={44} />}
+            title={<>{a.authorName} <RoleBadge role={a.authorRole} /></>}
+            subtitle={<>
+              <span>{categoryLabel(a.category)}</span>
+              <span className="ann-targets">{a.targets.join(", ")}</span>
+              <span title={formatDateTime(a.createdAt)}>{formatRelative(a.createdAt)}{a.editedAt && " · modifiée"}</span>
+            </>}
+            menu={[
+              d.canEdit && { label: "Modifier", icon: "feed", to: `/annonces/${id}/modifier` },
+              d.canEdit && { label: d.commentsEnabled ? "Désactiver les commentaires" : "Réactiver les commentaires", icon: "chat", onSelect: () => toggleComments.mutate(!d.commentsEnabled) },
+              !!a.editedAt && { label: showHistory ? "Masquer les versions précédentes" : "Voir les versions précédentes", icon: "clock", onSelect: () => setShowHistory((v) => !v) },
+              !a.isMine && online && !reported && { label: "Signaler", icon: "flag", onSelect: () => setReporting(true) },
+              d.canEdit && { label: "Supprimer", icon: "trash", danger: true, onSelect: () => void confirmAction({ title: "Supprimer définitivement cette annonce ?", danger: true }).then((ok) => { if (ok) remove.mutate(); }) },
+            ]}
+            stats={a.isPinned && a.pinnedUntil ? <span><Icon name="pin" size={15} /> Épinglée en haut du fil jusqu'au {formatDateTime(a.pinnedUntil)}</span> : undefined}
+          >
+            <h1>{a.title}</h1>
+            <div className="detail-alerts">
+              {a.status === "Retiree" && <Alert kind="error"><strong>Retirée par l'administration.</strong>{d.removalReason && <> Motif : {d.removalReason}</>}</Alert>}
+              {online && a.isExpired && <Alert kind="info">Cette annonce a expiré : elle n'apparaît plus dans le fil.</Alert>}
+              {d.canEdit && d.reportCount > 0 && <Alert kind="warning">{d.reportCount} signalement{d.reportCount > 1 ? "s" : ""} transmis à l'administration.</Alert>}
+            </div>
+            <Markdown source={d.body} />
+            {d.attachments.length > 0 && <Attachments id={id} detail={d} />}
+            {reported && <p className="s-note"><Icon name="flag" size={14} /> Tu as signalé cette annonce.</p>}
+            <ErrorAlert error={remove.error ?? toggleComments.error} />
+          </SocialCard>
+
+          {reporting && (
+            <ReportBox title="Signaler cette annonce" pending={report.isPending} error={report.error}
+              onSubmit={(reason, comment) => report.mutate({ reason, comment })} onCancel={() => setReporting(false)} />
           )}
-        </header>
+          {showHistory && <Revisions id={id} />}
+          {online && <Comments id={id} detail={d} />}
+        </div>
 
-        {a.status === "Retiree" && (
-          <Alert kind="error"><strong>Retirée par l'administration.</strong>{d.removalReason && <> Motif : {d.removalReason}</>}</Alert>
-        )}
-        {online && a.isExpired && <Alert kind="info">Cette annonce a expiré : elle n'apparaît plus dans le fil.</Alert>}
-        {online && !a.isExpired && a.expiresAt && <p className="muted small">Disparaîtra du fil le {formatDateTime(a.expiresAt)}.</p>}
-
-        {showHistory && <Revisions id={id} />}
-
-        <div className="card ann-body"><Markdown source={d.body} /></div>
-
-        {d.attachments.length > 0 && <Attachments id={id} detail={d} />}
-
-        {d.canEdit && (
-          <div className="actions">
-            <Link className="btn btn-secondary btn-small" to={`/annonces/${id}/modifier`}>Modifier</Link>
-            <Button variant="secondary" size="small" loading={toggleComments.isPending} onClick={() => toggleComments.mutate(!d.commentsEnabled)}>
-              {d.commentsEnabled ? "Désactiver les commentaires" : "Réactiver les commentaires"}
-            </Button>
-            <Button variant="secondary" size="small" loading={remove.isPending}
-              onClick={() => void confirmAction({ title: "Supprimer définitivement cette annonce ?", danger: true }).then((ok) => { if (ok) remove.mutate(); })}>Supprimer</Button>
-          </div>
-        )}
-        {d.canEdit && d.reportCount > 0 && <p className="muted small">{d.reportCount} signalement{d.reportCount > 1 ? "s" : ""} transmis à l'administration.</p>}
-        <ErrorAlert error={remove.error ?? toggleComments.error} />
-
-        {!a.isMine && online && !d.reportedByMe && !report.isSuccess && (
-          reporting
-            ? <ReportBox title="Signaler cette annonce" pending={report.isPending} error={report.error}
-                onSubmit={(reason, comment) => report.mutate({ reason, comment })} onCancel={() => setReporting(false)} />
-            : <button type="button" className="btn-link small report-link" onClick={() => setReporting(true)}><Icon name="flag" size={16} /> Signaler</button>
-        )}
-        {(d.reportedByMe || report.isSuccess) && <p className="muted small">Merci, ton signalement a été transmis à l'administration.</p>}
-
-        {d.canModerate && <AdminPanel id={id} detail={d} onChange={refresh} />}
-
-        {online && <Comments id={id} detail={d} />}
-      </article>
+        <aside className="detail-aside">
+          <section className="info-card detail-about" aria-label="À propos de l'annonce">
+            <h2>À propos</h2>
+            <dl className="info-rows">
+              <div><dt>Catégorie</dt><dd>{categoryLabel(a.category)}</dd></div>
+              <div><dt>Pour</dt><dd>{a.targets.join(", ")}</dd></div>
+              <div><dt>Publiée</dt><dd>{formatDateTime(a.createdAt)}</dd></div>
+              {a.editedAt && <div><dt>Modifiée</dt><dd>{formatDateTime(a.editedAt)}</dd></div>}
+              {a.isPinned && a.pinnedUntil && <div><dt>Épinglée jusqu'au</dt><dd>{formatDateTime(a.pinnedUntil)}</dd></div>}
+              {a.expiresAt && <div><dt>Retirée du fil le</dt><dd>{formatDateTime(a.expiresAt)}</dd></div>}
+              {d.attachments.length > 0 && <div><dt>Pièces jointes</dt><dd>{d.attachments.length}</dd></div>}
+            </dl>
+          </section>
+          {d.canModerate && <AdminPanel id={id} detail={d} onChange={refresh} />}
+        </aside>
+      </div>
     </main>
+  );
+}
+
+/** Squelette d'une page de détail : carte principale et colonne. */
+export function DetailSkeleton() {
+  return (
+    <div className="detail-layout" role="status" aria-label="Chargement">
+      <div className="detail-main"><SkeletonCard media /></div>
+      <aside className="detail-aside"><div className="info-card"><Skeleton width="40%" /><Skeleton width="100%" /><Skeleton width="80%" /><Skeleton width="90%" /></div></aside>
+    </div>
   );
 }
 
@@ -121,10 +140,10 @@ function Revisions({ id }: { id: string }) {
     queryKey: ["announcements", "revisions", id],
     queryFn: () => call(api.GET("/api/announcements/{id}/revisions", { params: { path: { id } } })),
   });
-  if (revisions.isPending) return <Loading />;
+  if (revisions.isPending) return <SkeletonCard />;
   if (revisions.isError) return <ErrorAlert error={revisions.error} />;
   return (
-    <section className="card">
+    <section className="info-card">
       <h2>Versions précédentes</h2>
       <ol className="ann-history">
         {revisions.data.map((r, i) => (
@@ -150,27 +169,28 @@ function Attachments({ id, detail }: { id: string; detail: AnnouncementDetail })
     onSuccess: (r) => window.location.assign(r.url),
   });
   return (
-    <section className="ann-files" aria-label="Pièces jointes">
-      <h2 className="feed-section-title">Pièces jointes</h2>
+    <section className="file-list" aria-label="Pièces jointes">
       {detail.attachments.map((f) => (
-        <div key={f.id} className="ann-file">
-          <Icon name="file" />
-          <span className="ann-file-main"><strong>{f.name}</strong><span className="muted small">{attachmentLabel(f)}</span></span>
-          {f.previewable && (
-            <Button variant="secondary" size="small" loading={open.isPending && open.variables === f.id}
-              onClick={() => (preview?.fileId === f.id ? setPreview(null) : open.mutate(f.id))}>
-              {preview?.fileId === f.id ? "Fermer" : "Aperçu"}
-            </Button>
+        <div key={f.id}>
+          <div className="file-row">
+            <span className="i-avatar" style={{ width: 36, height: 36 }}><Icon name="file" size={18} /></span>
+            <span className="file-row-main"><strong>{f.name}</strong><span className="muted small">{attachmentLabel(f)}</span></span>
+            {f.previewable && (
+              <Button variant="secondary" size="small" loading={open.isPending && open.variables === f.id}
+                onClick={() => (preview?.fileId === f.id ? setPreview(null) : open.mutate(f.id))}>
+                {preview?.fileId === f.id ? "Fermer" : "Aperçu"}
+              </Button>
+            )}
+            <button type="button" className="icon-btn" aria-label={`Télécharger ${f.name}`} disabled={download.isPending && download.variables === f.id}
+              onClick={() => download.mutate(f.id)}><Icon name="arrowDown" size={16} /></button>
+          </div>
+          {preview?.fileId === f.id && (
+            <div className="file-preview">
+              {preview.kind === "Pdf" ? <iframe src={preview.url} title={`Aperçu : ${f.name}`} /> : <img src={preview.url} alt={`Aperçu : ${f.name}`} />}
+            </div>
           )}
-          <Button variant="secondary" size="small" aria-label={`Télécharger ${f.name}`} loading={download.isPending && download.variables === f.id}
-            onClick={() => download.mutate(f.id)}><Icon name="arrowDown" size={16} /></Button>
         </div>
       ))}
-      {preview && (
-        <div className="res-viewer ann-viewer">
-          {preview.kind === "Pdf" ? <iframe src={preview.url} title="Aperçu de la pièce jointe" /> : <img src={preview.url} alt="Aperçu de la pièce jointe" />}
-        </div>
-      )}
       <ErrorAlert error={open.error ?? download.error} />
     </section>
   );
@@ -184,18 +204,18 @@ function AdminPanel({ id, detail, onChange }: { id: string; detail: Announcement
     queryKey: ["announcements", "moderation", id],
     queryFn: () => call(api.GET("/api/announcements/{id}/moderation/history", { params: { path: { id } } })),
   });
-  const done = () => { onChange(); void history.refetch(); setNote(""); };
+  const done = (message: string) => { onChange(); void history.refetch(); setNote(""); toast(message); };
   const removeIt = useMutation({
     mutationFn: () => call(api.POST("/api/announcements/{id}/moderation/remove", { params: { path: { id } }, body: { reason, note } })),
-    onSuccess: done,
+    onSuccess: () => done("Annonce retirée."),
   });
   const dismiss = useMutation({
     mutationFn: () => call(api.POST("/api/announcements/{id}/moderation/dismiss", { params: { path: { id } }, body: { reason: null, note: note || null } })),
-    onSuccess: done,
+    onSuccess: () => done("Signalements classés sans suite."),
   });
   const online = detail.announcement.status === "Visible";
   return (
-    <section className="card">
+    <section className="info-card">
       <h2>Modération</h2>
       {detail.reportCount > 0 && <p className="small">{detail.reportCount} signalement{detail.reportCount > 1 ? "s" : ""} actif{detail.reportCount > 1 ? "s" : ""}.</p>}
       {online && (
@@ -212,7 +232,7 @@ function AdminPanel({ id, detail, onChange }: { id: string; detail: Announcement
           </label>
           <ErrorAlert error={removeIt.error ?? dismiss.error} />
           <div className="actions">
-            <Button size="small" disabled={!note.trim()} loading={removeIt.isPending}
+            <Button size="small" variant="danger" disabled={!note.trim()} loading={removeIt.isPending}
               onClick={() => void confirmAction({ title: "Retirer cette annonce ? L'action est tracée.", danger: true }).then((ok) => { if (ok) removeIt.mutate(); })}>Retirer</Button>
             {detail.reportCount > 0 && <Button variant="secondary" size="small" loading={dismiss.isPending} onClick={() => dismiss.mutate()}>Classer sans suite</Button>}
           </div>
@@ -249,30 +269,15 @@ function Comments({ id, detail }: { id: string; detail: AnnouncementDetail }) {
 
   const list = comments.data ?? [];
   return (
-    <section className="ann-comments" id="commentaires" aria-label="Commentaires">
-      <h2 className="feed-section-title">Commentaires{list.length > 0 && ` (${list.filter((c) => c.status === "Visible").length})`}</h2>
-      {comments.isPending ? <Loading /> : comments.isError ? <ErrorAlert error={comments.error} /> : list.length === 0 ? (
-        <p className="muted small">{detail.canComment ? "Pas encore de commentaire." : ""}</p>
-      ) : (
-        <ul className="comment-list">{list.map((c) => <CommentItem key={c.id} c={c} onChange={refresh} />)}</ul>
-      )}
-
-      {detail.canComment ? (
-        <form className="comment-form" onSubmit={(e) => { e.preventDefault(); if (body.trim()) post.mutate(); }}>
-          <label className="field">
-            <span className="sr-only">Ton commentaire</span>
-            <textarea rows={2} maxLength={1000} placeholder="Écrire un commentaire…" value={body} onChange={(e) => setBody(e.target.value)} />
-          </label>
-          <ErrorAlert error={post.error} />
-          <div className="actions">
-            <Button type="submit" size="small" disabled={!body.trim()} loading={post.isPending}>Commenter</Button>
-            <span className="muted small">{body.length}/1000</span>
-          </div>
-        </form>
-      ) : (
-        <p className="muted small">L'auteur a désactivé les commentaires sur cette annonce.</p>
-      )}
-    </section>
+    <CommentSection count={list.filter((c) => c.status === "Visible").length}
+      composer={detail.canComment
+        ? <><CommentComposer value={body} onChange={setBody} onSubmit={() => post.mutate()} pending={post.isPending} /><ErrorAlert error={post.error} /></>
+        : <p className="cm-closed">L'auteur a désactivé les commentaires sur cette annonce.</p>}
+      empty={comments.isPending ? undefined : comments.isError ? <ErrorAlert error={comments.error} /> : detail.canComment ? "Sois le premier à commenter." : null}>
+      {comments.isPending
+        ? <li><Skeleton width="70%" height={44} radius={14} /></li>
+        : list.map((c) => <CommentItem key={c.id} c={c} onChange={refresh} />)}
+    </CommentSection>
   );
 }
 
@@ -280,36 +285,26 @@ function CommentItem({ c, onChange }: { c: CommentDto; onChange: () => void }) {
   const [reporting, setReporting] = useState(false);
   const remove = useMutation({
     mutationFn: () => call(api.DELETE("/api/comments/{id}", { params: { path: { id: c.id } } })),
-    onSuccess: onChange,
+    onSuccess: () => { onChange(); toast("Commentaire supprimé."); },
   });
   const report = useMutation({
     mutationFn: (v: { reason: ReportReason; comment: string | null }) =>
       call(api.POST("/api/comments/{id}/reports", { params: { path: { id: c.id } }, body: v })),
-    onSuccess: () => { setReporting(false); onChange(); },
+    onSuccess: () => { setReporting(false); onChange(); toast("Merci, ton signalement a été transmis."); },
   });
   return (
-    <li className="comment">
-      <p className="comment-head">
-        <strong>{c.authorName}</strong> <RoleBadge role={c.authorRole} />
-        <span className="muted small">{formatRelative(c.createdAt)}</span>
-      </p>
-      {c.status === "Masque" && <p className="ann-status">Masqué après des signalements : en attente d'un modérateur.</p>}
-      <p className="comment-body">{c.body}</p>
-      <div className="comment-actions">
-        {c.canDelete && (
-          <button type="button" className="btn-link small" disabled={remove.isPending}
-            onClick={() => void confirmAction({ title: c.isMine ? "Supprimer ton commentaire ?" : "Supprimer ce commentaire de ton annonce ?", danger: true }).then((ok) => { if (ok) remove.mutate(); })}>
-            Supprimer
-          </button>
-        )}
-        {c.canReport && !reporting && <button type="button" className="btn-link small report-link" onClick={() => setReporting(true)}>Signaler</button>}
-        {c.reportedByMe && <span className="muted small">Signalé</span>}
-      </div>
+    <CommentBubble author={c.authorName} badge={<RoleBadge role={c.authorRole} />} time={formatRelative(c.createdAt)} body={c.body}
+      note={c.status === "Masque" ? "Masqué après des signalements : en attente d'un modérateur." : undefined}
+      footer={c.reportedByMe ? <span>· Signalé</span> : undefined}
+      menu={[
+        c.canReport && !c.reportedByMe && { label: "Signaler", icon: "flag", onSelect: () => setReporting(true) },
+        c.canDelete && { label: "Supprimer", icon: "trash", danger: true, onSelect: () => void confirmAction({ title: c.isMine ? "Supprimer ton commentaire ?" : "Supprimer ce commentaire de ton annonce ?", danger: true }).then((ok) => { if (ok) remove.mutate(); }) },
+      ]}>
       {reporting && (
         <ReportBox title="Signaler ce commentaire" pending={report.isPending} error={report.error}
           onSubmit={(reason, comment) => report.mutate({ reason, comment })} onCancel={() => setReporting(false)} />
       )}
       <ErrorAlert error={remove.error} />
-    </li>
+    </CommentBubble>
   );
 }

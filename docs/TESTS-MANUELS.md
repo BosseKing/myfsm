@@ -436,6 +436,15 @@ mieux rangé.
     téléphone) avec **Annuler** et le verbe de l'action (« Quitter », « Supprimer ») ; Échap ou clic à côté =
     Annuler. Plus aucune fenêtre grise du navigateur.
 14. Mode **sombre** : gris neutres (pas de teinte bleue), cartes séparées par un fin contour.
+15. **Pages de détail** (annonce, publication, ressource) : lien retour en haut, une **carte principale** (auteur,
+    « catégorie · cible · date », titre, texte, pièces jointes dans la carte) avec le menu **⋯** (Modifier, Signaler,
+    Supprimer, versions précédentes) ; sur ordinateur, une **colonne à droite** (À propos de l'annonce ; club ou
+    groupe de la publication ; Télécharger et informations de la ressource).
+16. **Commentaires** : carte « Commentaires · 2 », saisie en haut (initiales, champ qui s'agrandit, flèche d'envoi,
+    Ctrl + Entrée), commentaires en bulles avec la date et un menu ⋯ (Signaler, Supprimer). Après un signalement ou
+    une suppression : notification brève en bas de l'écran.
+17. **Ressource** : l'aperçu s'affiche directement (PDF ou image), sans bouton ; sur téléphone, **Ouvrir l'aperçu**
+    pour un PDF, et **Télécharger** reste fixé en bas de l'écran.
 
 ## Couvert uniquement par les tests automatiques
 

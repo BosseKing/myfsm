@@ -17,7 +17,7 @@ export type MenuItem = {
  * Les actions secondaires (Signaler, Quitter, Supprimer, Déconnexion) y sont rangées.
  */
 export function Menu({ label, trigger, items, header, align = "end", className }: {
-  label: string; trigger?: ReactNode; items: (MenuItem | false | null | undefined)[]; header?: ReactNode;
+  label: string; trigger?: ReactNode; items: (MenuItem | false | null | undefined | "" | 0)[]; header?: ReactNode;
   align?: "start" | "end"; className?: string;
 }) {
   const [open, setOpen] = useState(false);

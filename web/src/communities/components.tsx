@@ -10,8 +10,10 @@ import { Markdown, ReportBox } from "../announcements/components";
 import { Icon } from "../components/Icon";
 import type { MenuItem } from "../components/Menu";
 import { PersonAvatar, SocialAction, SocialCard } from "../components/Social";
+import { CommentBubble, CommentComposer, CommentSection } from "../components/Comments";
+import { Skeleton, toast } from "../components/Feedback";
 import type { Schemas } from "../api/client";
-import { Alert, Button, ErrorAlert, Loading } from "../components/ui";
+import { Alert, Button, ErrorAlert } from "../components/ui";
 import { formatDateTime } from "../format";
 import {
   categoryLabel, communityPath, followerCount, initials, memberCount, uploadPostImage, uploadVideo, videoDuration,
@@ -221,7 +223,7 @@ export function PostItem({ dto, showCommunity = true, onChange, onDeleted }: {
   const report = useMutation({
     mutationFn: (v: { reason: Schemas["ReportReason"]; comment: string | null }) =>
       call(api.POST("/api/posts/{id}/reports", { params: { path: { id: dto.post.id } }, body: v })),
-    onSuccess: () => { setReporting(false); void queryClient.invalidateQueries({ queryKey: ["posts"] }); },
+    onSuccess: () => { setReporting(false); void queryClient.invalidateQueries({ queryKey: ["posts"] }); toast("Merci, ton signalement a été transmis."); },
   });
   const reported = dto.reportedByMe || report.isSuccess;
   return (
@@ -370,7 +372,7 @@ export function PostComposer({ community, onPublished }: { community: CommunityD
   );
 }
 
-/** Commentaires d'une publication (même système que les annonces : signalement, suppression). */
+/** Commentaires d'une publication (même présentation que les annonces : saisie en haut, bulles, menu ⋯). */
 export function PostComments({ postId }: { postId: string }) {
   const queryClient = useQueryClient();
   const key = ["posts", "comments", postId];
@@ -381,45 +383,41 @@ export function PostComments({ postId }: { postId: string }) {
     mutationFn: () => call(api.POST("/api/posts/{id}/comments", { params: { path: { id: postId } }, body: { body } })),
     onSuccess: () => { setBody(""); refresh(); },
   });
+  const list = comments.data ?? [];
   return (
-    <section className="ann-comments" id="commentaires" aria-label="Commentaires">
-      <h2 className="feed-section-title">Commentaires</h2>
-      {comments.isPending ? <Loading /> : comments.isError ? <ErrorAlert error={comments.error} /> : comments.data.length === 0 ? (
-        <p className="muted small">Pas encore de commentaire.</p>
-      ) : (
-        <ul className="comment-list">{comments.data.map((c) => <CommentRow key={c.id} c={c} onChange={refresh} />)}</ul>
-      )}
-      <form className="comment-form" onSubmit={(e) => { e.preventDefault(); if (body.trim()) post.mutate(); }}>
-        <label className="field"><span className="sr-only">Ton commentaire</span>
-          <textarea rows={2} maxLength={1000} placeholder="Écrire un commentaire…" value={body} onChange={(e) => setBody(e.target.value)} /></label>
-        <ErrorAlert error={post.error} />
-        <div className="actions"><Button type="submit" size="small" disabled={!body.trim()} loading={post.isPending}>Commenter</Button></div>
-      </form>
-    </section>
+    <CommentSection count={list.filter((c) => c.status === "Visible").length}
+      composer={<><CommentComposer value={body} onChange={setBody} onSubmit={() => post.mutate()} pending={post.isPending} /><ErrorAlert error={post.error} /></>}
+      empty={comments.isPending ? undefined : comments.isError ? <ErrorAlert error={comments.error} /> : "Sois le premier à commenter."}>
+      {comments.isPending
+        ? <li><Skeleton width="70%" height={44} radius={14} /></li>
+        : list.map((c) => <CommentRow key={c.id} c={c} onChange={refresh} />)}
+    </CommentSection>
   );
 }
 
-function CommentRow({ c, onChange }: { c: import("../api/client").Schemas["PostCommentDto"]; onChange: () => void }) {
+function CommentRow({ c, onChange }: { c: Schemas["PostCommentDto"]; onChange: () => void }) {
   const [reporting, setReporting] = useState(false);
-  const remove = useMutation({ mutationFn: () => call(api.DELETE("/api/post-comments/{id}", { params: { path: { id: c.id } } })), onSuccess: onChange });
+  const remove = useMutation({
+    mutationFn: () => call(api.DELETE("/api/post-comments/{id}", { params: { path: { id: c.id } } })),
+    onSuccess: () => { onChange(); toast("Commentaire supprimé."); },
+  });
   const report = useMutation({
-    mutationFn: (v: { reason: import("../api/client").Schemas["ReportReason"]; comment: string | null }) =>
+    mutationFn: (v: { reason: Schemas["ReportReason"]; comment: string | null }) =>
       call(api.POST("/api/post-comments/{id}/reports", { params: { path: { id: c.id } }, body: v })),
-    onSuccess: () => { setReporting(false); onChange(); },
+    onSuccess: () => { setReporting(false); onChange(); toast("Merci, ton signalement a été transmis."); },
   });
   return (
-    <li className="comment">
-      <p className="comment-head"><strong>{c.authorName}</strong><span className="muted small">{formatRelative(c.createdAt)}</span></p>
-      {c.status === "Masque" && <p className="ann-status">Masqué après des signalements : en attente de modération.</p>}
-      <p className="comment-body">{c.body}</p>
-      <div className="comment-actions">
-        {c.canDelete && <button type="button" className="btn-link small" onClick={() => void confirmAction({ title: "Supprimer ce commentaire ?", danger: true }).then((ok) => { if (ok) remove.mutate(); })}>Supprimer</button>}
-        {c.canReport && !reporting && <button type="button" className="btn-link small report-link" onClick={() => setReporting(true)}>Signaler</button>}
-        {c.reportedByMe && <span className="muted small">Signalé</span>}
-      </div>
+    <CommentBubble author={c.authorName} time={formatRelative(c.createdAt)} body={c.body}
+      note={c.status === "Masque" ? "Masqué après des signalements : en attente de modération." : undefined}
+      footer={c.reportedByMe ? <span>· Signalé</span> : undefined}
+      menu={[
+        c.canReport && !c.reportedByMe && { label: "Signaler", icon: "flag", onSelect: () => setReporting(true) },
+        c.canDelete && { label: "Supprimer", icon: "trash", danger: true, onSelect: () => void confirmAction({ title: "Supprimer ce commentaire ?", danger: true }).then((ok) => { if (ok) remove.mutate(); }) },
+      ]}>
       {reporting && <ReportBox title="Signaler ce commentaire" pending={report.isPending} error={report.error}
         onSubmit={(reason, comment) => report.mutate({ reason, comment })} onCancel={() => setReporting(false)} />}
-    </li>
+      <ErrorAlert error={remove.error} />
+    </CommentBubble>
   );
 }
 

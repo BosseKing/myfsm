@@ -41,6 +41,7 @@ export const memberCount = (n: number) => `${n} membre${n > 1 ? "s" : ""}`;
 export const followerCount = (n: number) => `${n} abonné${n > 1 ? "s" : ""}`;
 
 export function formatBytes(bytes: number) {
+  if (bytes <= 0) return "0 Mo";
   if (bytes >= 1024 ** 3) return `${(bytes / 1024 ** 3).toFixed(1).replace(".", ",")} Go`;
   if (bytes >= 1024 ** 2) return `${Math.round(bytes / 1024 ** 2)} Mo`;
   return `${Math.max(1, Math.round(bytes / 1024))} Ko`;

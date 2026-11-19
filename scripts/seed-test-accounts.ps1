@@ -100,6 +100,18 @@ foreach ($name in 'LEEA1ATD1TP1', 'LEEA1ATD1TP2') {
 }
 
 # ---------- 3. Étudiants ----------
+# Jetons mis en cache : une seule connexion par compte (la connexion est limitée par minute).
+$script:tokens = @{}
+$script:userIds = @{}
+function Get-Token([string]$Email, [string]$Pwd) {
+    if ($script:tokens.ContainsKey($Email)) { return $script:tokens[$Email] }
+    $r = Invoke-Api POST "$ApiUrl/api/auth/login" @{ email = $Email; password = $Pwd }
+    Assert-Status $r 200 "Connexion $Email"
+    $script:tokens[$Email] = $r.Body.accessToken
+    $script:userIds[$Email] = $r.Body.user.id
+    return $r.Body.accessToken
+}
+
 function Register-Student([string]$Email, [string]$FirstName, [string]$LastName, [string]$Group) {
     $r = Invoke-Api POST "$ApiUrl/api/auth/register" @{
         firstName = $FirstName; lastName = $LastName; email = $Email
@@ -107,9 +119,10 @@ function Register-Student([string]$Email, [string]$FirstName, [string]$LastName,
     }
     if ($r.Status -eq 409) {
         Write-Host "  $Email : existe déjà"
-        $r = Invoke-Api POST "$ApiUrl/api/auth/login" @{ email = $Email; password = $Password }
-        Assert-Status $r 200 "Connexion $Email"
-        return [pscustomobject]@{ Created = $false; Token = $r.Body.accessToken; User = $r.Body.user }
+        $token = Get-Token $Email $Password
+        $me = Invoke-Api GET "$ApiUrl/api/auth/me" $null $token
+        Assert-Status $me 200 "Profil $Email"
+        return [pscustomobject]@{ Created = $false; Token = $token; User = $me.Body }
     }
     Assert-Status $r 201 "Inscription $Email"
     Write-Host "  $Email : inscrit ($Group)"
@@ -161,11 +174,6 @@ else {
 
 # ---------- 5. Ressources (LEEA 1re année) ----------
 # Les matières viennent de l'emploi du temps EduPage, récupéré automatiquement par l'API au démarrage.
-function Get-Token([string]$Email, [string]$Pwd) {
-    $r = Invoke-Api POST "$ApiUrl/api/auth/login" @{ email = $Email; password = $Pwd }
-    Assert-Status $r 200 "Connexion $Email"
-    return $r.Body.accessToken
-}
 
 $studentToken = Get-Token 'etudiant.verifie@example.com' $Password   # nouveau token : compte vérifié
 $subjects = @()
@@ -288,14 +296,144 @@ else {
     Write-Host '  annonce du délégué signalée (file de l''admin : Modération > Annonces)'
 }
 
+# ---------- 7. Comptes supplémentaires : un compte par rôle et par situation ----------
+Write-Host 'Comptes supplémentaires :'
+function New-VerifiedStudent([string]$Email, [string]$FirstName, [string]$LastName, [string]$Group) {
+    $s = Register-Student $Email $FirstName $LastName $Group
+    if (-not $s.User.isVerified) {
+        $v = Invoke-Api POST "$ApiUrl/api/admin/users/$($s.User.id)/verify" $null $adminToken
+        if (@(200, 409) -notcontains $v.Status) { Assert-Status $v 200 "Validation $Email" }
+    }
+    return $s.User.id
+}
+
+$ids = @{}
+$ids.td2 = New-VerifiedStudent 'etudiant.td2@example.com' 'Ahmed' 'Khelifi' 'LEEA1ATD2TP3'
+$ids.mpsd = New-VerifiedStudent 'etudiant.mpsd@example.com' 'Sarra' 'Mansouri' 'MPSD1-pmaths'
+$ids.clubResp = New-VerifiedStudent 'club.responsable@example.com' 'Rania' 'Bouaziz' 'LEEA1ATD1TP2'
+$ids.clubAdmin = New-VerifiedStudent 'club.admin@example.com' 'Youssef' 'Gharbi' 'LEEA1ATD1TP1'
+$ids.clubRedac = New-VerifiedStudent 'club.redacteur@example.com' 'Ines' 'Jaziri' 'LEEA1ATD2TP3'
+$ids.invite = New-VerifiedStudent 'etudiant.invite@example.com' 'Omar' 'Hamdi' 'LEEA1ATD1TP2'
+$ids.delegue2 = New-VerifiedStudent 'delegue2@example.com' 'Mariem' 'Sassi' 'MPSD1-pinfo'
+Assert-Status (Invoke-Api PUT "$ApiUrl/api/admin/users/$($ids.delegue2)/role" @{ role = 'Delegue' } $adminToken) 204 'Rôle Delegue (MPSD)'
+
+# Compte suspendu : réactivé le temps du seed (relance), suspendu à la fin.
+$found = Invoke-Api GET "$ApiUrl/api/admin/users?search=etudiant.suspendu@example.com" $null $adminToken
+foreach ($u in @($found.Body.items)) { $null = Invoke-Api POST "$ApiUrl/api/admin/users/$($u.id)/reactivate" $null $adminToken }
+$suspended = Register-Student 'etudiant.suspendu@example.com' 'Walid' 'Suspendu' 'LEEA1ATD1TP1'
+$ids.suspendu = $suspended.User.id
+if (-not $suspended.User.isVerified) { $null = Invoke-Api POST "$ApiUrl/api/admin/users/$($ids.suspendu)/verify" $null $adminToken }
+
+$null = Get-Token 'etudiant.verifie@example.com' $Password
+$null = Get-Token 'delegue@example.com' $Password
+$verifiedId = $script:userIds['etudiant.verifie@example.com']
+$delegateId = $script:userIds['delegue@example.com']
+
+# ---------- 8. Clubs et groupes ----------
+$tok = @{}
+foreach ($e in 'club.responsable', 'club.admin', 'club.redacteur', 'etudiant.verifie', 'etudiant.td2', 'etudiant.mpsd', 'delegue', 'etudiant.suspendu') {
+    $tok[$e] = Get-Token "$e@example.com" $Password
+}
+
+$mineClubs = Invoke-Api GET "$ApiUrl/api/communities/clubs/mine" $null $tok['club.responsable']
+Assert-Status $mineClubs 200 'Clubs du responsable'
+if (@($mineClubs.Body | Where-Object { $_.name -eq 'Club Robotique FSM' }).Count -gt 0) {
+    Write-Host 'Clubs et groupes : déjà créés'
+}
+else {
+    Write-Host 'Clubs et groupes :'
+    function New-Club([string]$Token, [string]$Name, [string]$Category, [string]$Description) {
+        $r = Invoke-Api POST "$ApiUrl/api/communities/clubs" @{ name = $Name; description = $Description; category = $Category; contact = 'contact@example.com'; imageId = $null; visibility = $null } $Token
+        Assert-Status $r 200 "Demande $Name"
+        return $r.Body.community.id
+    }
+    function Approve([string]$Id) { Assert-Status (Invoke-Api POST "$ApiUrl/api/admin/communities/$Id/approve" $null $adminToken) 200 'Validation du club' }
+    function Publish([string]$Token, [string]$CommunityId, [hashtable]$Fields) {
+        $body = @{ body = ''; imageIds = @(); videoId = $null; videoLink = $null; kind = 'Texte'; eventStartsAt = $null; eventPlace = $null }
+        foreach ($k in $Fields.Keys) { $body[$k] = $Fields[$k] }
+        $r = Invoke-Api POST "$ApiUrl/api/communities/$CommunityId/posts" $body $Token
+        Assert-Status $r 200 'Publication'
+        return $r.Body.post.id
+    }
+
+    # Club Robotique : responsable, administrateur, rédacteur, membres confirmés et déclarés, abonnés.
+    $robot = New-Club $tok['club.responsable'] 'Club Robotique FSM' 'Sciences' "Ateliers Arduino chaque jeudi, préparation des concours de robotique.`nOuvert à toutes les filières."
+    Approve $robot
+    $null = Invoke-Api POST "$ApiUrl/api/communities/$robot/membership" @{ position = $null } $tok['club.admin']
+    $null = Invoke-Api POST "$ApiUrl/api/communities/$robot/membership" @{ position = $null } $tok['club.redacteur']
+    $null = Invoke-Api POST "$ApiUrl/api/communities/$robot/membership" @{ position = 'Trésorière' } $tok['etudiant.verifie']
+    foreach ($id in $ids.clubAdmin, $ids.clubRedac, $verifiedId) {
+        Assert-Status (Invoke-Api POST "$ApiUrl/api/communities/$robot/people/$id/confirm" $null $tok['club.responsable']) 204 'Confirmation membre'
+    }
+    Assert-Status (Invoke-Api PUT "$ApiUrl/api/communities/$robot/people/$($ids.clubAdmin)/role" @{ role = 'Admin' } $tok['club.responsable']) 204 'Rôle Admin'
+    Assert-Status (Invoke-Api PUT "$ApiUrl/api/communities/$robot/people/$($ids.clubRedac)/role" @{ role = 'Redacteur' } $tok['club.responsable']) 204 'Rôle Rédacteur'
+    $null = Invoke-Api POST "$ApiUrl/api/communities/$robot/membership" @{ position = 'Communication' } $tok['etudiant.td2']
+    foreach ($e in 'etudiant.verifie', 'delegue', 'etudiant.mpsd') { $null = Invoke-Api PUT "$ApiUrl/api/communities/$robot/follow" $null $tok[$e] }
+    $null = Publish $tok['club.redacteur'] $robot @{ body = 'Bienvenue au **Club Robotique** ! Voici notre robot suiveur de ligne présenté au salon de l''innovation.'; videoLink = 'https://www.youtube.com/watch?v=dQw4w9WgXcQ' }
+    $start = (Get-Date).AddDays(5).ToString('yyyy-MM-dd') + 'T14:00:00+01:00'
+    $event = Publish $tok['club.admin'] $robot @{ kind = 'Evenement'; eventStartsAt = $start; eventPlace = 'Salle 105, bloc A'; body = "Atelier **Arduino pour débutants** :`n`n- matériel fourni`n- 2 heures`n- places limitées" }
+    $null = Invoke-Api PUT "$ApiUrl/api/posts/$event/interest" $null $tok['etudiant.verifie']
+    $null = Invoke-Api PUT "$ApiUrl/api/posts/$event/interest" $null $tok['delegue']
+    $null = Invoke-Api POST "$ApiUrl/api/posts/$event/comments" @{ body = 'Je viens avec un ami de L2, c''est possible ?' } $tok['etudiant.verifie']
+    Write-Host '  Club Robotique FSM : responsable, admin, rédacteur, 3 membres (+1 en attente), 3 abonnés, vidéo YouTube, événement'
+
+    # Club Théâtre : publication avec une image.
+    $theatre = New-Club $tok['etudiant.td2'] 'Club Théâtre' 'Culture' 'Improvisation, mise en scène et spectacle de fin d''année.'
+    Approve $theatre
+    $photo = Invoke-Upload -Url "$ApiUrl/api/posts/images" -Token $tok['etudiant.td2'] -FieldName 'file' -Fields @{ communityId = $theatre } `
+        -Files @(@{ Name = 'affiche.jpg'; Bytes = [IO.File]::ReadAllBytes((Join-Path $PSScriptRoot 'fixtures/seed-photo.jpg')) })
+    Assert-Status $photo 200 'Image du club Théâtre'
+    $null = Publish $tok['etudiant.td2'] $theatre @{ body = 'Les répétitions reprennent mercredi à 18 h au foyer. Venez nombreux !'; imageIds = @($photo.Body.imageId) }
+    $null = Invoke-Api PUT "$ApiUrl/api/communities/$theatre/follow" $null $tok['etudiant.verifie']
+    Write-Host '  Club Théâtre : publication avec image'
+
+    # Demande de club en attente (pour l'admin).
+    $null = New-Club $tok['etudiant.mpsd'] 'Club Astronomie' 'Sciences' 'Observation du ciel et soirées sur le campus.'
+    Write-Host '  Club Astronomie : demande en attente (Admin → Clubs et groupes)'
+
+    # Groupe visible : membres, demande à rejoindre en attente, publication signalée.
+    $g1 = Invoke-Api POST "$ApiUrl/api/communities/groups" @{ name = 'Révisions Analyse 1'; description = 'Exercices corrigés et entraide avant les examens.'; visibility = 'Visible'; imageId = $null; category = $null; contact = $null } $tok['etudiant.verifie']
+    Assert-Status $g1 200 'Groupe visible'
+    $rev = $g1.Body.community.id
+    $null = Invoke-Api POST "$ApiUrl/api/communities/$rev/invitations" @{ userIds = @($delegateId, $ids.td2, $ids.suspendu) } $tok['etudiant.verifie']
+    foreach ($e in 'delegue', 'etudiant.td2', 'etudiant.suspendu') { $null = Invoke-Api POST "$ApiUrl/api/communities/$rev/invitation/accept" $null $tok[$e] }
+    $null = Invoke-Api POST "$ApiUrl/api/communities/$rev/join" $null $tok['etudiant.mpsd']
+    $null = Publish $tok['delegue'] $rev @{ body = "Séance de révision **samedi 10 h** à la BU.`n`n1. Suites`n2. Intégrales`n3. Annales 2025" }
+    $spam = Publish $tok['etudiant.td2'] $rev @{ body = 'Vends corrigés des examens, contactez-moi.' }
+    foreach ($e in 'etudiant.verifie', 'delegue') { $null = Invoke-Api POST "$ApiUrl/api/posts/$spam/reports" @{ reason = 'Inapproprie'; comment = 'Vente de corrigés' } $tok[$e] }
+    Write-Host '  Révisions Analyse 1 : groupe visible, 4 membres, 1 demande en attente, 1 publication signalée'
+
+    # Groupe secret : invitation en attente.
+    $g2 = Invoke-Api POST "$ApiUrl/api/communities/groups" @{ name = 'Projet tutoré L1'; description = 'Coordination du projet tutoré.'; visibility = 'Secret'; imageId = $null; category = $null; contact = $null } $tok['delegue']
+    Assert-Status $g2 200 'Groupe secret'
+    $secret = $g2.Body.community.id
+    $null = Invoke-Api POST "$ApiUrl/api/communities/$secret/invitations" @{ userIds = @($verifiedId) } $tok['delegue']
+    $null = Invoke-Api POST "$ApiUrl/api/communities/$secret/invitation/accept" $null $tok['etudiant.verifie']
+    $null = Invoke-Api POST "$ApiUrl/api/communities/$secret/invitations" @{ userIds = @($ids.invite) } $tok['delegue']
+    $null = Publish $tok['delegue'] $secret @{ body = 'Rendu intermédiaire le 15 : chacun relit sa partie avant jeudi.' }
+    Write-Host '  Projet tutoré L1 : groupe secret, invitation en attente pour etudiant.invite@example.com'
+}
+
+$s = Invoke-Api POST "$ApiUrl/api/admin/users/$($ids.suspendu)/suspend" $null $adminToken
+if (@(204, 409) -notcontains $s.Status) { Assert-Status $s 204 'Suspension du compte de test' }
+Write-Host '  etudiant.suspendu@example.com : suspendu (connexion refusée, absent des listes de membres)'
+
 Write-Host ''
 Write-Host 'Comptes de test prêts :'
 [pscustomobject[]]@(
-    [pscustomobject]@{ Compte = 'Admin';                   Email = $adminEmail;                         MotDePasse = $AdminPassword }
-    [pscustomobject]@{ Compte = 'Enseignant';              Email = $teacherEmail;                       MotDePasse = $Password }
-    [pscustomobject]@{ Compte = 'Délégué (LEEA1ATD1TP1)';  Email = 'delegue@example.com';               MotDePasse = $Password }
-    [pscustomobject]@{ Compte = 'Étudiant vérifié';        Email = 'etudiant.verifie@example.com';      MotDePasse = $Password }
-    [pscustomobject]@{ Compte = 'Étudiant non vérifié';    Email = 'etudiant.nonverifie@example.com';   MotDePasse = $Password }
-    [pscustomobject]@{ Compte = 'Autre classe (TP2)';      Email = 'etudiant.autreclasse@example.com';  MotDePasse = $Password }
+    [pscustomobject]@{ Compte = 'Admin (espace administration)';            Email = $adminEmail;                         MotDePasse = $AdminPassword }
+    [pscustomobject]@{ Compte = 'Enseignant (tableau de bord)';            Email = $teacherEmail;                       MotDePasse = $Password }
+    [pscustomobject]@{ Compte = 'Délégué LEEA1ATD1TP1 (groupe secret)';    Email = 'delegue@example.com';               MotDePasse = $Password }
+    [pscustomobject]@{ Compte = 'Délégué MPSD1-pinfo';                     Email = 'delegue2@example.com';              MotDePasse = $Password }
+    [pscustomobject]@{ Compte = 'Étudiant vérifié TD1 (groupe visible)';   Email = 'etudiant.verifie@example.com';      MotDePasse = $Password }
+    [pscustomobject]@{ Compte = 'Étudiant vérifié TD2 (Club Théâtre)';     Email = 'etudiant.td2@example.com';          MotDePasse = $Password }
+    [pscustomobject]@{ Compte = 'Étudiant vérifié MPSD (demande de club)'; Email = 'etudiant.mpsd@example.com';         MotDePasse = $Password }
+    [pscustomobject]@{ Compte = 'Responsable Club Robotique';              Email = 'club.responsable@example.com';      MotDePasse = $Password }
+    [pscustomobject]@{ Compte = 'Admin du Club Robotique';                 Email = 'club.admin@example.com';            MotDePasse = $Password }
+    [pscustomobject]@{ Compte = 'Rédacteur du Club Robotique';             Email = 'club.redacteur@example.com';        MotDePasse = $Password }
+    [pscustomobject]@{ Compte = 'Invité dans un groupe secret';            Email = 'etudiant.invite@example.com';       MotDePasse = $Password }
+    [pscustomobject]@{ Compte = 'Étudiant non vérifié';                    Email = 'etudiant.nonverifie@example.com';   MotDePasse = $Password }
+    [pscustomobject]@{ Compte = 'Autre classe, non vérifié';               Email = 'etudiant.autreclasse@example.com';  MotDePasse = $Password }
+    [pscustomobject]@{ Compte = 'Compte suspendu (connexion refusée)';     Email = 'etudiant.suspendu@example.com';     MotDePasse = $Password }
 ) | Format-Table -AutoSize
 Write-Host "Les e-mails envoyés pendant le seed restent visibles dans Mailpit : $MailpitUrl"

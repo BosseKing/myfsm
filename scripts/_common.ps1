@@ -70,7 +70,9 @@ function Invoke-Upload {
     param(
         [Parameter(Mandatory)] [string]$Url,
         [Parameter(Mandatory)] [object[]]$Files,   # @(@{ Name = 'x.pdf'; Bytes = [byte[]] }, ...)
-        [string]$Token = $null
+        [string]$Token = $null,
+        [string]$FieldName = 'files',
+        [hashtable]$Fields = @{}
     )
 
     Add-Type -AssemblyName System.Net.Http
@@ -78,10 +80,11 @@ function Invoke-Upload {
     try {
         if ($Token) { $client.DefaultRequestHeaders.Authorization = New-Object System.Net.Http.Headers.AuthenticationHeaderValue('Bearer', $Token) }
         $form = New-Object System.Net.Http.MultipartFormDataContent
+        foreach ($k in $Fields.Keys) { $form.Add((New-Object System.Net.Http.StringContent([string]$Fields[$k])), $k) }
         foreach ($file in $Files) {
             $part = New-Object System.Net.Http.ByteArrayContent(,[byte[]]$file.Bytes)
             $part.Headers.ContentType = New-Object System.Net.Http.Headers.MediaTypeHeaderValue('application/octet-stream')
-            $form.Add($part, 'files', $file.Name)
+            $form.Add($part, $FieldName, $file.Name)
         }
 
         $response = $client.PostAsync($Url, $form).GetAwaiter().GetResult()

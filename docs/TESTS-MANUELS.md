@@ -214,14 +214,18 @@ Une fois récupéré, l'emploi du temps reste en base même si EduPage tombe.
    - **Jour** : bande des 6 jours (points = nombre de cours), ouverte sur aujourd'hui ; **glisser** à gauche /
      à droite change de jour. Titre « Jeudi 19 novembre · 4 cours · 08:30 – 17:00 », cartes au fond teinté selon le
      type (Cours violet, TD corail, TP vert, autre bleu), **jamais de bordure colorée**, **Pause · 15 min** entre
-     deux cours, ligne violette de **l'heure actuelle**, cours en cours entouré de violet avec « fin dans 25 min »
+     deux cours remplacé par les **créneaux sans cours avec leurs heures** (« 12:00 – 13:30 · Pas de cours »),
+     ligne violette de **l'heure actuelle**, cours en cours entouré de violet avec « fin dans 25 min »
      et une barre de progression ; cours passés en texte gris (lisibles). Jour sans cours → « Pas de cours » et
      le **prochain cours**.
-   - **Colonnes** : jours en colonnes, créneaux en lignes, sans cases vides ; colonne du jour teintée. Sur
+   - **Colonnes** : jours en colonnes, créneaux en lignes, **quadrillage** (lignes et colonnes entre les séances),
+     nom de l'enseignant dans chaque carte (en entier au survol) ; colonne du jour teintée. Sur
      ordinateur, la grille **tient dans l'écran** (même en 1366 × 768) : pas de défilement de la page.
    - **Lignes** : jours en lignes, créneaux en colonnes.
    - **Liste** : toute la semaine, un bloc par jour (« Aujourd'hui » repéré).
    - Sur téléphone, les vues Colonnes et Lignes défilent horizontalement (heures / jours restent visibles).
+   - L'**en-tête** (semaine, flèches, choix de la vue) reste en haut pendant le défilement, jusqu'en bas de la page ;
+     en vue Jour sur téléphone, la bande des jours reste aussi visible.
 5. Flèches **‹ ›** : semaine précédente / suivante → ✅ les séances « Semaine A » / « Semaine B » alternent ;
    **Aujourd'hui** revient à la semaine en cours.
 6. Aller jusqu'en janvier (ou ouvrir http://localhost:3000/emploi-du-temps?semaine=2027-02-01) → ✅ « Pas
@@ -440,9 +444,14 @@ mieux rangé.
     « catégorie · cible · date », titre, texte, pièces jointes dans la carte) avec le menu **⋯** (Modifier, Signaler,
     Supprimer, versions précédentes) ; sur ordinateur, une **colonne à droite** (À propos de l'annonce ; club ou
     groupe de la publication ; Télécharger et informations de la ressource).
-16. **Commentaires** : carte « Commentaires · 2 », saisie en haut (initiales, champ qui s'agrandit, flèche d'envoi,
-    Ctrl + Entrée), commentaires en bulles avec la date et un menu ⋯ (Signaler, Supprimer). Après un signalement ou
-    une suppression : notification brève en bas de l'écran.
+16. **Commentaires** (+ réponses) : carte « Commentaires · 2 », saisie en haut (initiales, champ qui s'agrandit, flèche d'envoi,
+    Ctrl + Entrée), commentaires en bulles avec la date, **Répondre** et un menu ⋯ (Signaler, Supprimer). Les
+    réponses s'affichent en retrait sous le commentaire d'origine (un seul niveau : répondre à une réponse la range
+    sous le même commentaire) ; Échap ou **Annuler** ferme la zone de réponse. Pas de « Répondre » sur un commentaire
+    masqué. Après un signalement ou une suppression : notification brève en bas de l'écran.
+    **Signaler** (annonce, publication, commentaire, ressource) ouvre une **fenêtre** : motifs en cartes à choisir,
+    précision facultative, **Envoyer le signalement** ; Échap, la croix ou un clic à côté ferment.
+    Les champs de saisie n'ont plus de halo coloré au clic (seule la bordure passe en violet).
 17. **Ressource** : l'aperçu s'affiche directement (PDF ou image), sans bouton ; sur téléphone, **Ouvrir l'aperçu**
     pour un PDF, et **Télécharger** reste fixé en bas de l'écran.
 

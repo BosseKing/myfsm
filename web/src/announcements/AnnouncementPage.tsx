@@ -2,7 +2,7 @@ import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { useState } from "react";
 import { useNavigate, useParams } from "react-router";
 import { api, call } from "../api/client";
-import { CommentBubble, CommentComposer, CommentSection } from "../components/Comments";
+import { buildThreads, CommentBubble, CommentComposer, CommentSection, ReplyList } from "../components/Comments";
 import { confirmAction, Skeleton, SkeletonCard, toast } from "../components/Feedback";
 import { Icon } from "../components/Icon";
 import { BackLink, PersonAvatar, SocialCard } from "../components/Social";
@@ -258,30 +258,44 @@ function Comments({ id, detail }: { id: string; detail: AnnouncementDetail }) {
   const key = ["announcements", "comments", id];
   const comments = useQuery({ queryKey: key, queryFn: () => call(api.GET("/api/announcements/{id}/comments", { params: { path: { id } } })) });
   const [body, setBody] = useState("");
+  const [reply, setReply] = useState<{ rootId: string; to: string; name: string } | null>(null);
+  const [replyBody, setReplyBody] = useState("");
   const refresh = () => {
     void queryClient.invalidateQueries({ queryKey: key });
     void queryClient.invalidateQueries({ queryKey: ["announcements", "detail", id] });
   };
   const post = useMutation({
-    mutationFn: () => call(api.POST("/api/announcements/{id}/comments", { params: { path: { id } }, body: { body } })),
-    onSuccess: () => { setBody(""); refresh(); },
+    mutationFn: (v: { body: string; parentId: string | null }) => call(api.POST("/api/announcements/{id}/comments", { params: { path: { id } }, body: v })),
+    onSuccess: (_, v) => { if (v.parentId) { setReply(null); setReplyBody(""); } else setBody(""); refresh(); },
   });
+  const startReply = (rootId: string, c: CommentDto) => { setReply({ rootId, to: c.id, name: c.authorName }); setReplyBody(""); };
 
   const list = comments.data ?? [];
   return (
     <CommentSection count={list.filter((c) => c.status === "Visible").length}
       composer={detail.canComment
-        ? <><CommentComposer value={body} onChange={setBody} onSubmit={() => post.mutate()} pending={post.isPending} /><ErrorAlert error={post.error} /></>
+        ? <><CommentComposer value={body} onChange={setBody} onSubmit={() => post.mutate({ body, parentId: null })} pending={post.isPending && !post.variables?.parentId} /><ErrorAlert error={post.error} /></>
         : <p className="cm-closed">L'auteur a désactivé les commentaires sur cette annonce.</p>}
       empty={comments.isPending ? undefined : comments.isError ? <ErrorAlert error={comments.error} /> : detail.canComment ? "Sois le premier à commenter." : null}>
       {comments.isPending
         ? <li><Skeleton width="70%" height={44} radius={14} /></li>
-        : list.map((c) => <CommentItem key={c.id} c={c} onChange={refresh} />)}
+        : buildThreads(list).map(({ root, replies }) => (
+          <CommentItem key={root.id} c={root} onChange={refresh} onReply={detail.canComment && root.status === "Visible" ? () => startReply(root.id, root) : undefined}>
+            <ReplyList composer={reply?.rootId === root.id
+              ? <CommentComposer small autoFocus value={replyBody} onChange={setReplyBody} placeholder={`Répondre à ${reply.name}…`}
+                  onSubmit={() => post.mutate({ body: replyBody, parentId: reply.to })} onCancel={() => setReply(null)} pending={post.isPending && !!post.variables?.parentId} />
+              : undefined}>
+              {replies.length > 0 && replies.map((r) => (
+                <CommentItem key={r.id} c={r} reply onChange={refresh} onReply={detail.canComment && r.status === "Visible" ? () => startReply(root.id, r) : undefined} />
+              ))}
+            </ReplyList>
+          </CommentItem>
+        ))}
     </CommentSection>
   );
 }
 
-function CommentItem({ c, onChange }: { c: CommentDto; onChange: () => void }) {
+function CommentItem({ c, onChange, onReply, reply, children }: { c: CommentDto; onChange: () => void; onReply?: () => void; reply?: boolean; children?: React.ReactNode }) {
   const [reporting, setReporting] = useState(false);
   const remove = useMutation({
     mutationFn: () => call(api.DELETE("/api/comments/{id}", { params: { path: { id: c.id } } })),
@@ -293,7 +307,7 @@ function CommentItem({ c, onChange }: { c: CommentDto; onChange: () => void }) {
     onSuccess: () => { setReporting(false); onChange(); toast("Merci, ton signalement a été transmis."); },
   });
   return (
-    <CommentBubble author={c.authorName} badge={<RoleBadge role={c.authorRole} />} time={formatRelative(c.createdAt)} body={c.body}
+    <CommentBubble author={c.authorName} badge={<RoleBadge role={c.authorRole} />} time={formatRelative(c.createdAt)} body={c.body} onReply={onReply} reply={reply}
       note={c.status === "Masque" ? "Masqué après des signalements : en attente d'un modérateur." : undefined}
       footer={c.reportedByMe ? <span>· Signalé</span> : undefined}
       menu={[
@@ -305,6 +319,7 @@ function CommentItem({ c, onChange }: { c: CommentDto; onChange: () => void }) {
           onSubmit={(reason, comment) => report.mutate({ reason, comment })} onCancel={() => setReporting(false)} />
       )}
       <ErrorAlert error={remove.error} />
+      {children}
     </CommentBubble>
   );
 }

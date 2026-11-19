@@ -341,7 +341,7 @@ input, select, textarea {
 textarea { padding: var(--space-3) var(--space-4); }
 input::placeholder { color: var(--color-text-secondary); opacity: .8; }
 input:hover, select:hover { border-color: var(--color-border); }
-input:focus, select:focus, textarea:focus { outline: none; background: var(--color-surface); border-color: var(--color-accent); box-shadow: 0 0 0 4px var(--color-accent-subtle); }
+input:focus, select:focus, textarea:focus { outline: none; background: var(--color-surface); border-color: var(--color-accent); box-shadow: none; }
 input[disabled], select[disabled] { opacity: .6; }
 optgroup { font-weight: var(--weight-semibold); }
 .code-input { font-size: var(--text-xl); letter-spacing: .5em; text-align: center; font-variant-numeric: tabular-nums; }

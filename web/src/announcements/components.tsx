@@ -1,6 +1,7 @@
 import "../resources/resources.css";
 import "./announcements.css";
-import { useState, type ReactNode } from "react";
+import { useId, useState, type ReactNode } from "react";
+import { Modal } from "../components/Modal";
 import { Link } from "react-router";
 import { Icon } from "../components/Icon";
 import { IconAvatar, PersonAvatar, SocialAction, SocialCard } from "../components/Social";
@@ -98,32 +99,36 @@ export function ResourceGroupRow({ item }: { item: FeedItem }) {
   );
 }
 
-/** Signalement (annonce ou commentaire) : motif et précision facultative. */
-export function ReportBox({ title, onSubmit, onCancel, pending, error }: {
+/** Signalement (annonce, publication, commentaire) : fenêtre modale avec le motif et une précision facultative. */
+export function ReportBox({ title, onSubmit, onCancel, pending, error, reasons = CONTENT_REASONS }: {
   title: string; pending: boolean; error: unknown;
   onSubmit: (reason: ReportReason, comment: string | null) => void; onCancel: () => void;
+  reasons?: readonly (readonly [ReportReason, string])[];
 }) {
-  const [reason, setReason] = useState<ReportReason>("HorsSujet");
+  const [reason, setReason] = useState<ReportReason>(reasons[0]![0]);
   const [comment, setComment] = useState("");
+  const formId = useId();
   return (
-    <form className="card form report-box" onSubmit={(e) => { e.preventDefault(); onSubmit(reason, comment.trim() || null); }}>
-      <h2>{title}</h2>
-      <fieldset className="radio-list">
-        <legend className="sr-only">Motif</legend>
-        {CONTENT_REASONS.map(([key, label]) => (
-          <label key={key}><input type="radio" name="reason" checked={reason === key} onChange={() => setReason(key)} /> {label}</label>
-        ))}
-      </fieldset>
-      <label className="field">
-        <span>Précision (facultatif)</span>
-        <textarea rows={2} maxLength={500} value={comment} onChange={(e) => setComment(e.target.value)} />
-      </label>
-      <ErrorAlert error={error} />
-      <div className="actions">
-        <Button type="submit" size="small" loading={pending}>Envoyer</Button>
-        <Button type="button" variant="secondary" size="small" onClick={onCancel}>Annuler</Button>
-      </div>
-    </form>
+    <Modal title={title} onClose={onCancel}
+      footer={<>
+        <Button type="button" variant="secondary" onClick={onCancel}>Annuler</Button>
+        <Button type="submit" form={formId} loading={pending}>Envoyer le signalement</Button>
+      </>}>
+      <form id={formId} className="form" onSubmit={(e) => { e.preventDefault(); onSubmit(reason, comment.trim() || null); }}>
+        <fieldset className="choice-list">
+          <legend className="muted small">Pourquoi signales-tu ce contenu ?</legend>
+          {reasons.map(([key, label]) => (
+            <label key={key} className="choice"><input type="radio" name="reason" checked={reason === key} onChange={() => setReason(key)} /> {label}</label>
+          ))}
+        </fieldset>
+        <label className="field">
+          <span>Précision (facultatif)</span>
+          <textarea rows={2} maxLength={500} value={comment} onChange={(e) => setComment(e.target.value)} />
+        </label>
+        <p className="muted small">Ton signalement reste anonyme pour l'auteur.</p>
+        <ErrorAlert error={error} />
+      </form>
+    </Modal>
   );
 }
 

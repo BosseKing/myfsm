@@ -9,6 +9,7 @@ import { DetailSkeleton } from "../announcements/AnnouncementPage";
 import "../components/detail.css";
 import { formatDate, formatDateTime } from "../format";
 import { statusLabel, VerifyGate } from "./components";
+import { ReportBox } from "../announcements/components";
 import { fileLabel, isForbidden, levelLabel, REASONS, reasonLabel, typeLine, type ReportReason } from "./resources";
 import { confirmAction, Skeleton, toast } from "../components/Feedback";
 
@@ -149,30 +150,13 @@ function PreviewPlaceholder({ text }: { text: string }) {
 }
 
 function ReportForm({ id, onDone, onCancel }: { id: string; onDone: () => void; onCancel: () => void }) {
-  const [reason, setReason] = useState<ReportReason>("HorsSujet");
-  const [comment, setComment] = useState("");
   const report = useMutation({
-    mutationFn: () => call(api.POST("/api/resources/{id}/reports", { params: { path: { id } }, body: { reason, comment: comment || null } })),
+    mutationFn: (v: { reason: ReportReason; comment: string | null }) => call(api.POST("/api/resources/{id}/reports", { params: { path: { id } }, body: v })),
     onSuccess: onDone,
   });
   return (
-    <form className="info-card form" onSubmit={(e) => { e.preventDefault(); report.mutate(); }}>
-      <h2>Signaler cette ressource</h2>
-      <fieldset className="radio-list">
-        {REASONS.map(([key, label]) => (
-          <label key={key}><input type="radio" name="reason" checked={reason === key} onChange={() => setReason(key)} /> {label}</label>
-        ))}
-      </fieldset>
-      <label className="field">
-        <span>Précision (facultatif)</span>
-        <textarea rows={2} maxLength={500} value={comment} onChange={(e) => setComment(e.target.value)} />
-      </label>
-      <ErrorAlert error={report.error} />
-      <div className="actions">
-        <Button type="submit" size="small" loading={report.isPending}>Envoyer</Button>
-        <Button type="button" variant="secondary" size="small" onClick={onCancel}>Annuler</Button>
-      </div>
-    </form>
+    <ReportBox title="Signaler cette ressource" reasons={REASONS} pending={report.isPending} error={report.error}
+      onSubmit={(reason, comment) => report.mutate({ reason, comment })} onCancel={onCancel} />
   );
 }
 

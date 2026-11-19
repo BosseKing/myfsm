@@ -61,9 +61,18 @@ export function WeekPage() {
       : date === now.date && toMinutes(s.start) <= now.minutes ? "current" : undefined;
 
   const available = data?.status === "available";
+  const head = useRef<HTMLElement>(null);
+  const [headHeight, setHeadHeight] = useState(0);
+  useEffect(() => {
+    const el = head.current;
+    if (!el) return;
+    const observer = new ResizeObserver(() => setHeadHeight(el.offsetHeight));
+    observer.observe(el);
+    return () => observer.disconnect();
+  }, []);
   return (
-    <main className="page page-wide page-week">
-      <header className="tt-head">
+    <main className="page page-wide page-week" style={{ "--tt-head-h": `${headHeight}px` } as React.CSSProperties}>
+      <header className="tt-head" ref={head}>
         <div className="tt-head-title">
           <p className="tt-head-sub">
             <span>{data?.group?.fullName ?? "Emploi du temps"}</span>
@@ -155,7 +164,7 @@ function DayView({ data, today, now, stateOf }: { data: MyTimetable; today: stri
         ) : day.sessions.length === 0 ? (
           <EmptyDay title="Pas de cours" text={nextAfter(data, day.date)} />
         ) : (
-          <Agenda day={day} isToday={day.date === now.date} nowMinutes={now.minutes} stateOf={stateOf} />
+          <Agenda day={day} periods={data.periods} isToday={day.date === now.date} nowMinutes={now.minutes} stateOf={stateOf} />
         )}
       </section>
     </div>
@@ -164,37 +173,51 @@ function DayView({ data, today, now, stateOf }: { data: MyTimetable; today: stri
 
 const dots = (n: number) => n === 0 ? "–" : "•".repeat(Math.min(n, 5));
 
-/** Journée : séances dans l'ordre, pauses entre elles et ligne « maintenant ». */
-function Agenda({ day, isToday, nowMinutes, stateOf }: { day: Day; isToday: boolean; nowMinutes: number; stateOf: StateOf }) {
-  const sessions = groupByStart(day.sessions);
+/**
+ * Journée créneau par créneau : chaque cours, et chaque créneau sans cours avec ses heures (« Pas de cours »),
+ * plus la ligne de l'heure actuelle.
+ */
+function Agenda({ day, periods, isToday, nowMinutes, stateOf }: {
+  day: Day; periods: MyTimetable["periods"]; isToday: boolean; nowMinutes: number; stateOf: StateOf;
+}) {
+  const groups = groupByStart(day.sessions);
+  const byStart = new Map(groups.map((g) => [g[0]!.startPeriod, g]));
   const items: React.ReactNode[] = [];
   let nowShown = !isToday;
   const nowLine = <div key="now" className="tt-now" role="note"><span>{minutesToTime(nowMinutes)}</span><i /></div>;
-  sessions.forEach((group, i) => {
-    const start = toMinutes(group[0]!.start);
-    const end = Math.max(...group.map((s) => toMinutes(s.end)));
+  let coveredUntil = 0; // dernier créneau occupé par un cours sur plusieurs créneaux
+  for (const p of periods) {
+    if (p.number <= coveredUntil) continue;
+    const group = byStart.get(p.number);
+    const start = toMinutes(p.start);
+    const end = group ? Math.max(...group.map((x) => toMinutes(x.end))) : toMinutes(p.end);
     if (!nowShown && nowMinutes < start) { items.push(nowLine); nowShown = true; }
-    items.push(
-      <div key={group[0]!.id} className="tt-slot">
-        <div className="tt-slot-time"><time>{group[0]!.start}</time><time>{minutesToTime(end)}</time></div>
-        <div className="tt-slot-cards">
-          {group.map((s) => {
-            const state = stateOf(day.date, s);
-            const left = toMinutes(s.end) - nowMinutes;
-            const progress = state === "current" ? (nowMinutes - toMinutes(s.start)) / (toMinutes(s.end) - toMinutes(s.start)) : undefined;
-            return <SessionCard key={s.id} session={s} state={state} note={state === "current" ? `En cours · fin dans ${formatDelay(left)}` : undefined} progress={progress} />;
-          })}
-        </div>
-      </div>,
-    );
-    if (!nowShown && nowMinutes >= start && nowMinutes < end) nowShown = true; // le cours en cours porte déjà l'indication
-    const next = sessions[i + 1];
-    if (next) {
-      const gap = toMinutes(next[0]!.start) - end;
-      if (!nowShown && nowMinutes >= end && nowMinutes < toMinutes(next[0]!.start)) { items.push(nowLine); nowShown = true; }
-      if (gap > 0) items.push(<p key={`gap-${i}`} className="tt-gap">Pause · {formatDelay(gap)}</p>);
+    if (group) {
+      coveredUntil = Math.max(...group.map((x) => x.endPeriod));
+      items.push(
+        <div key={group[0]!.id} className="tt-slot">
+          <div className="tt-slot-time"><time>{group[0]!.start}</time><time>{minutesToTime(end)}</time></div>
+          <div className="tt-slot-cards">
+            {group.map((x) => {
+              const state = stateOf(day.date, x);
+              const left = toMinutes(x.end) - nowMinutes;
+              const progress = state === "current" ? (nowMinutes - toMinutes(x.start)) / (toMinutes(x.end) - toMinutes(x.start)) : undefined;
+              return <SessionCard key={x.id} session={x} state={state} note={state === "current" ? `En cours · fin dans ${formatDelay(left)}` : undefined} progress={progress} />;
+            })}
+          </div>
+        </div>,
+      );
+    } else {
+      const past = isToday ? end <= nowMinutes : false;
+      items.push(
+        <div key={`free-${p.number}`} className={`tt-slot is-free${past ? " is-past" : ""}`}>
+          <div className="tt-slot-time"><time>{p.start}</time><time>{p.end}</time></div>
+          <div className="tt-free">Pas de cours</div>
+        </div>,
+      );
     }
-  });
+    if (!nowShown && nowMinutes >= start && nowMinutes < end) nowShown = true; // le créneau en cours porte l'indication
+  }
   if (!nowShown) items.push(nowLine);
   return <div className="tt-agenda">{items}</div>;
 }
@@ -251,11 +274,12 @@ function GridView({ data, today, stateOf, orientation }: { data: MyTimetable; to
             <time>{p.start}</time><time>{p.end}</time>
           </div>
         ))}
-        {/* Fond : bande du jour actuel et lignes de séparation (pas de cases vides) */}
-        {data.days.map((d, i) => (
-          <div key={`band-${d.date}`} aria-hidden className={`tt-band${d.date === today ? " is-today" : ""}${d.inPeriod ? "" : " is-off"}`}
-            style={cols ? { gridColumn: i + 2, gridRow: `2 / ${data.periods.length + 2}` } : { gridRow: i + 2, gridColumn: `2 / ${data.periods.length + 2}` }} />
-        ))}
+        {/* Quadrillage : une case par créneau et par jour (lignes et colonnes de séparation) */}
+        {data.days.flatMap((d, j) => data.periods.map((p, i) => (
+          <div key={`line-${d.date}-${p.number}`} aria-hidden
+            className={`tt-line${d.date === today ? " is-today" : ""}${d.inPeriod ? "" : " is-off"}${i === data.periods.length - 1 ? " is-last-period" : ""}${j === data.days.length - 1 ? " is-last-day" : ""}`}
+            style={cols ? { gridColumn: j + 2, gridRow: i + 2 } : { gridRow: j + 2, gridColumn: i + 2 }} />
+        )))}
         {data.days.flatMap((d, j) => groupByStart(d.sessions).map((group) => (
           <div key={`${d.date}-${group[0]!.id}`} className="tt-cell"
             style={place(j, periodIndex(group[0]!.startPeriod), periodIndex(Math.max(...group.map((s) => s.endPeriod))))}>

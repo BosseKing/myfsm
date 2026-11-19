@@ -83,3 +83,12 @@
 .detail-alerts:empty { display: none; }
 @media (max-width: 959px) { .detail-about { display: none; } }
 .res-preview-open { display: block; padding: var(--space-2) var(--space-4); font-size: var(--text-sm); text-align: right; }
+/* Réponses : en retrait sous le commentaire d'origine */
+.cm-replies { list-style: none; margin: var(--space-2) 0 0; padding: 0; display: flex; flex-direction: column; gap: var(--space-2); }
+.cm-item.is-reply .cm-bubble { padding: 6px var(--space-3); }
+.cm-reply-btn { padding: 0; border: 0; background: none; color: var(--color-text-secondary); font: inherit; font-weight: var(--weight-bold); cursor: pointer; }
+.cm-reply-btn:hover { color: var(--color-text); text-decoration: underline; }
+.cm-composer.is-small .cm-input textarea { min-height: 36px; padding-top: 7px; padding-bottom: 7px; border-radius: 18px; }
+.cm-composer.is-small .cm-send { width: 28px; height: 28px; bottom: 4px; right: 4px; }
+.cm-composer { flex-wrap: wrap; }
+.cm-cancel { flex-basis: 100%; text-align: left; margin-left: calc(28px + var(--space-3)); color: var(--color-text-secondary); }

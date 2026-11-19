@@ -31,12 +31,13 @@ export function SessionCard({ session, state, note, progress, compact }: {
   const rooms = session.rooms.length > 0 ? session.rooms.join(", ") : "Salle non indiquée";
   return (
     <article className={`tt-card kind-bg-${kindKey(session.kind)}${compact ? ` is-compact${session.endPeriod > session.startPeriod ? " is-tall" : ""}` : ""}${state ? ` is-${state}` : ""}`}
-      aria-current={state === "current" ? "time" : undefined} title={compact ? `${session.subject} · ${session.start} – ${session.end} · ${rooms}` : undefined}>
+      aria-current={state === "current" ? "time" : undefined} title={compact ? [session.subject, `${session.start} – ${session.end}`, rooms, session.teachers.join(", ")].filter(Boolean).join(" · ") : undefined}>
       {note && <p className="tt-card-note"><span className="live-dot" aria-hidden /> {note}</p>}
       {compact ? (
         <>
           <h3>{session.subject}</h3>
-          <p className="tt-card-meta"><KindPill kind={session.kind} /><span>{[rooms, session.subgroup, session.weeks !== "All" ? `Sem. ${session.weeks}` : null].filter(Boolean).join(" · ")}</span></p>
+          <p className="tt-card-meta"><KindPill kind={session.kind} /><span>{[rooms, session.subgroup, session.weeks !== "All" ? `Sem. ${session.weeks}` : null, session.endPeriod > session.startPeriod ? null : session.teachers.join(", ")].filter(Boolean).join(" · ")}</span></p>
+          {session.endPeriod > session.startPeriod && session.teachers.length > 0 && <p className="tt-card-teacher">{session.teachers.join(", ")}</p>}
         </>
       ) : (<>
       <div className="tt-card-top">

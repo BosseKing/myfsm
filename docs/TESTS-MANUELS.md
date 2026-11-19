@@ -473,6 +473,42 @@ mieux rangé.
     téléphone, logo au-dessus du formulaire.
 24. Partout : squelettes pendant les chargements, états vides avec une icône et une explication.
 
+## 16. Salles libres et jours sans cours (onglet **Emploi du temps → Salles**)
+
+Feature flag `ROOM_OCCUPANCY_ENABLED` : **désactivé par défaut en production**, activé en local dans `.env`. Désactivé :
+pas d'onglet « Salles », pas de liens de salles, et toutes les routes des salles répondent 404. Statut toujours
+« selon l'emploi du temps officiel », avec la date de la dernière synchronisation.
+
+1. `etudiant.verifie@example.com` → Emploi du temps → ✅ sous-onglets **Ma semaine | Salles** ; dans les cartes de
+   cours, la **salle est un lien** vers sa page.
+2. **Salles → Maintenant** pendant les heures de cours → ✅ créneau en cours (ex. « 10:15 – 11:45 »), **Mes salles**
+   (A-1 et 102, épinglées par le seed) en vert « Libre jusqu'à … » ou en corail « Occupée · matière · jusqu'à … »,
+   puis les salles libres triées par durée (« toute la journée » en tête, puis « jusqu'à 15:30 »…), filtres
+   bâtiment et type. Pendant une pause, le créneau suivant est utilisé.
+   - Avant 08:30 → ✅ « Les cours n'ont pas encore commencé » (aucune liste) ; après le dernier créneau → « Les cours
+     sont terminés » ; **dimanche** → « Pas de cours aujourd'hui » ; hors validité → « Hors période ». Jamais de
+     liste de salles toutes « libres ».
+   - L'heure est celle de la faculté (Africa/Tunis), même si le téléphone est réglé sur un autre fuseau.
+3. **Chercher un créneau** → jour (limité à la validité de l'emploi du temps), créneaux (toucher un créneau, puis un
+   autre pour prendre toute la plage), bâtiment, type, places minimum → ✅ seules les salles libres sur **tous** les
+   créneaux choisis ; « jusqu'à … » après la plage.
+4. Page d'une salle (ex. **A-1**) → ✅ bâtiment · type · étage · places, **Épingler / Épinglée**, puis la semaine
+   (flèches ‹ ›, semaine A / B) : chaque cours avec matière, classes (« +6 » pour un cours commun, liste au survol),
+   enseignant, pastille Cours / TD / TP ; « Libre toute la journée » les jours sans cours dans la salle.
+5. **En fait occupée** (compte vérifié, pendant un créneau, salle libre selon l'emploi du temps) → ✅ notification ;
+   la salle affiche « Signalée occupée (1) » pour les autres ; **Retirer mon signalement** possible. À **3
+   signalements** de comptes différents, elle disparaît de la liste des salles libres. Le signalement expire à la fin
+   du créneau. 10 signalements par jour au plus. `etudiant.nonverifie@example.com` : consulte et épingle, mais
+   « Vérifie ton compte pour signaler » (le serveur refuse : 403).
+6. `admin@fsmhub.local` → **Salles** → ✅ les 130 salles EduPage : bâtiment, type et étage **déduits du nom** en gris
+   (placeholder), à corriger ; capacité à compléter ; **Masquée** pour ce qui n'est pas une salle (DEP CHIM, par le
+   seed) ; « corrigée par … le … » ; **Valeurs déduites** pour revenir aux valeurs automatiques ; filtre « À
+   compléter ». Une synchro EduPage ne touche jamais ces corrections (ni les favoris), même si EduPage change les
+   identifiants des salles (nouvelle année).
+7. Admin → **Jours sans cours** → ✅ « Vacances d'hiver » (21/12/2026 → 03/01/2027, par le seed). Ajouter « Semaine
+   d'examens » sur une semaine en cours → côté étudiant : Emploi du temps → ✅ ces jours affichent le libellé, sans
+   cours ; Salles → « Semaine d'examens » au lieu d'une liste. Supprimer la période → ✅ tout revient.
+
 ## Couvert uniquement par les tests automatiques
 
 `dotnet test` (Docker requis) : clubs et groupes (nom unique sans accents ni casse, passation obligatoire avant de
@@ -493,5 +529,5 @@ rattachement des étudiants quand une classe change d'identifiant EduPage, migra
 ## Checklist avant fusion
 
 - [ ] `docker compose up -d --build` sans erreur, http://localhost:3000 s'ouvre
-- [ ] Sections 0 à 9, 11 à 15 : comportements ✅ constatés
+- [ ] Sections 0 à 9, 11 à 16 : comportements ✅ constatés
 - [ ] `dotnet test` vert ; `npm test` et `npm run build` (dans `web/`) sans erreur

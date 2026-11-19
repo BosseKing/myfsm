@@ -4,6 +4,8 @@ import { Skeleton } from "../components/Feedback";
 import { Icon, type IconName } from "../components/Icon";
 import { ErrorAlert } from "../components/ui";
 import { KindPill, SessionCard, TimetableStatusMessage, type SessionState } from "./components";
+import { RoomLinksContext, useRoomsEnabled } from "./rooms";
+import { TimetableTabs } from "./RoomsPages";
 import {
   addDays, formatDayMonth, formatDayNumber, formatDelay, formatLongDay, formatWeekday, formatWeekRange, toMinutes,
   useMyTimetable, useNowTick, type Day, type MyTimetable, type Session,
@@ -61,6 +63,7 @@ export function WeekPage() {
       : date === now.date && toMinutes(s.start) <= now.minutes ? "current" : undefined;
 
   const available = data?.status === "available";
+  const roomsEnabled = useRoomsEnabled();
   const head = useRef<HTMLElement>(null);
   const [headHeight, setHeadHeight] = useState(0);
   useEffect(() => {
@@ -71,7 +74,9 @@ export function WeekPage() {
     return () => observer.disconnect();
   }, []);
   return (
+    <RoomLinksContext.Provider value={roomsEnabled}>
     <main className="page page-wide page-week" style={{ "--tt-head-h": `${headHeight}px` } as React.CSSProperties}>
+      {roomsEnabled && <TimetableTabs />}
       <header className="tt-head" ref={head}>
         <div className="tt-head-title">
           <p className="tt-head-sub">
@@ -112,6 +117,7 @@ export function WeekPage() {
         </>
       ) : null}
     </main>
+    </RoomLinksContext.Provider>
   );
 }
 
@@ -159,7 +165,9 @@ function DayView({ data, today, now, stateOf }: { data: MyTimetable; today: stri
             <p className="muted small">{day.sessions.length} cours · {day.sessions[0]!.start} – {day.sessions[day.sessions.length - 1]!.end}</p>
           )}
         </header>
-        {!day.inPeriod ? (
+        {day.closure ? (
+          <EmptyDay title={day.closure} text={`Pas de cours ce jour-là. ${nextAfter(data, day.date)}`} />
+        ) : !day.inPeriod ? (
           <EmptyDay title="Hors période de l'emploi du temps" text="Examens ou vacances : aucun cours publié pour ce jour." />
         ) : day.sessions.length === 0 ? (
           <EmptyDay title="Pas de cours" text={nextAfter(data, day.date)} />
@@ -264,7 +272,7 @@ function GridView({ data, today, stateOf, orientation }: { data: MyTimetable; to
       <div className={`tt-grid tt-grid-${orientation}`} style={style}>
         <div className="tt-corner" />
         {data.days.map((d, i) => (
-          <div key={d.date} className={`tt-dayhead${d.date === today ? " is-today" : ""}${d.inPeriod ? "" : " is-off"}`}
+          <div key={d.date} title={d.closure ?? undefined} className={`tt-dayhead${d.date === today ? " is-today" : ""}${d.inPeriod ? "" : " is-off"}`}
             style={cols ? { gridColumn: i + 2, gridRow: 1 } : { gridRow: i + 2, gridColumn: 1 }}>
             <span>{formatWeekday(d.date)}</span> <b>{formatDayNumber(d.date)}</b>
           </div>
@@ -301,7 +309,7 @@ function ListView({ data, today, stateOf }: { data: MyTimetable; today: string; 
           <h2>
             <span>{formatLongDay(d.date)}</span>
             {d.date === today && <span className="badge badge-primary">Aujourd'hui</span>}
-            <span className="muted small">{!d.inPeriod ? "Hors période" : d.sessions.length === 0 ? "Pas de cours" : `${d.sessions.length} cours`}</span>
+            <span className="muted small">{d.closure ?? (!d.inPeriod ? "Hors période" : d.sessions.length === 0 ? "Pas de cours" : `${d.sessions.length} cours`)}</span>
           </h2>
           {d.inPeriod && d.sessions.length > 0 && (
             <ul>

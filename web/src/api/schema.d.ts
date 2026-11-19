@@ -583,15 +583,15 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
-    "/api/rooms": {
+    "/api/rooms/now": {
         parameters: {
             query?: never;
             header?: never;
             path?: never;
             cookie?: never;
         };
-        /** Salles, périodes, jours et semaines de l'emploi du temps en vigueur. */
-        get: operations["ListRooms"];
+        /** Salles libres en ce moment (heure de la faculté), triées par durée de disponibilité, favoris à part. */
+        get: operations["GetRoomsNow"];
         put?: never;
         post?: never;
         delete?: never;
@@ -600,18 +600,171 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
-    "/api/rooms/free": {
+    "/api/rooms/search": {
         parameters: {
             query?: never;
             header?: never;
             path?: never;
             cookie?: never;
         };
-        /** Salles libres pour un jour (0 = lundi) et une période (1 = première). week : 0 = semaine A, 1 = semaine B ; absent = libre les deux semaines. */
-        get: operations["GetFreeRooms"];
+        /** Salles libres un jour donné pendant tous les créneaux de from à to (inclus). */
+        get: operations["SearchRooms"];
         put?: never;
         post?: never;
         delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/rooms/filters": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Bâtiments, types, créneaux et dates de validité. */
+        get: operations["GetRoomFilters"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/rooms/{key}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Salle : occupation de la semaine (week = une date de la semaine) et état actuel. */
+        get: operations["GetRoom"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/rooms/{key}/favorite": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        /** Épingler une salle (20 au plus). */
+        put: operations["AddFavoriteRoom"];
+        post?: never;
+        delete: operations["RemoveFavoriteRoom"];
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/rooms/{key}/report": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** « En fait occupée » pour le créneau en cours (comptes vérifiés ; 10 par jour). */
+        post: operations["ReportRoomBusy"];
+        delete: operations["CancelRoomReport"];
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/admin/rooms": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Fiches des salles : valeurs déduites et corrections. */
+        get: operations["AdminListRooms"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/admin/rooms/{key}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        /** Corriger bâtiment, type, étage, capacité, masquage (jamais écrasés par la synchro). */
+        put: operations["AdminUpdateRoom"];
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/admin/rooms/{key}/reset": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** Revenir au bâtiment, type et étage déduits du nom. */
+        post: operations["AdminResetRoom"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/admin/timetable/closures": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Jours ou périodes sans cours (vacances, examens). */
+        get: operations["ListClosures"];
+        put?: never;
+        /** Ajouter une période sans cours (bornes incluses). */
+        post: operations["AddClosure"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/admin/timetable/closures/{id}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        post?: never;
+        delete: operations["DeleteClosure"];
         options?: never;
         head?: never;
         patch?: never;
@@ -2116,6 +2269,30 @@ export interface components {
             /** Format: int32 */
             pageSize: number;
         };
+        /** @description Fiche complète : valeurs déduites (Auto…) et corrections de l'admin (null : valeur déduite). */
+        AdminRoomDto: {
+            key: string;
+            name: string;
+            edupageId: null | string;
+            autoBuilding: null | string;
+            autoType: components["schemas"]["RoomType"];
+            /** Format: int32 */
+            autoFloor: null | number;
+            building: null | string;
+            type: null | components["schemas"]["RoomType"];
+            /** Format: int32 */
+            floor: null | number;
+            /** Format: int32 */
+            capacity: null | number;
+            hidden: boolean;
+            /** Format: date-time */
+            adminUpdatedAt: null | string;
+            adminUpdatedBy: null | string;
+            /** Format: int32 */
+            sessionsPerWeek: number;
+            /** Format: date-time */
+            lastSeenAt: string;
+        };
         AdminUserPageResponse: {
             items: components["schemas"]["AdminUserResponse"][];
             /** Format: int32 */
@@ -2293,6 +2470,32 @@ export interface components {
             /** Format: date-time */
             createdAt: string;
         };
+        ClosureDto: {
+            /** Format: uuid */
+            id: string;
+            label: string;
+            /** Format: date */
+            startDate: string;
+            /** Format: date */
+            endDate: string;
+            createdBy: string;
+            /** Format: date-time */
+            createdAt: string;
+        };
+        ClosureRequest: {
+            /** @description Ex. : « Vacances d'hiver », « Semaine d'examens ». */
+            label: string;
+            /**
+             * Format: date
+             * @description Premier jour sans cours.
+             */
+            startDate: string;
+            /**
+             * Format: date
+             * @description Dernier jour sans cours (inclus).
+             */
+            endDate: string;
+        };
         /** @enum {unknown} */
         ClubCategory: "Culture" | "Sciences" | "Sport" | "Entraide" | "Engagement" | "Loisirs" | "Autre" | null;
         /** @description CanDelete : auteur du commentaire ou de l'annonce. Status Masque : visible seulement par son auteur. */
@@ -2313,8 +2516,12 @@ export interface components {
             parentId?: null | string;
         };
         CommentRequest: {
+            /** @description Texte du commentaire. */
             body: string;
-            /** Format: uuid */
+            /**
+             * Format: uuid
+             * @description Répondre à ce commentaire (une réponse à une réponse est rattachée au commentaire d'origine).
+             */
             parentId?: null | string;
         };
         CommentsEnabledRequest: {
@@ -2457,17 +2664,22 @@ export interface components {
             /** @default false */
             hideFromSearch: boolean;
         };
-        /** @description Jour de la semaine EduPage : 0 = lundi … 5 = samedi. */
-        DayInfo: {
-            /** Format: int32 */
-            index: number;
-            name: string;
-        };
         DecisionRequest: {
             reason: null | string;
         };
         /** @enum {unknown} */
         ExamSession: "Principale" | "Rattrapage" | null;
+        /**
+         * @description Free : Libre maintenant (selon l'emploi du temps et les signalements).<br />
+         *     Until : « HH:mm » : libre jusqu'à (null : fin de journée) ou occupée jusqu'à.<br />
+         *     Subject : Cours en cours dans la salle, si elle est occupée.
+         */
+        FavoriteRoomDto: {
+            room: components["schemas"]["RoomDto"];
+            free: boolean;
+            until: null | string;
+            subject: null | string;
+        };
         /** @enum {unknown} */
         FeedFilter: "Tout" | "Annonces" | "Ressources" | "Communautes" | null;
         FeedItem: {
@@ -2574,41 +2786,17 @@ export interface components {
         ForgotPasswordRequest: {
             email: string;
         };
-        FreeRoomsResponse: {
-            /**
-             * Format: int32
-             * @description Jour (0 = lundi).
-             */
-            day: number;
-            /** @description Nom du jour. */
-            dayName: string;
-            /**
-             * Format: int32
-             * @description Période (1 = première).
-             */
-            period: number;
-            /**
-             * Format: time
-             * @description Début de la période.
-             */
-            start: string;
-            /**
-             * Format: time
-             * @description Fin de la période.
-             */
-            end: string;
-            /**
-             * Format: int32
-             * @description Semaine demandée (0 = A, 1 = B) ; null = libre les deux semaines.
-             */
-            week: null | number;
-            /**
-             * Format: date-time
-             * @description Date de la donnée EduPage utilisée.
-             */
-            dataFetchedAt: string;
-            /** @description Salles libres. */
-            rooms: components["schemas"]["RoomInfo"][];
+        /**
+         * @description FreeUntil : « HH:mm » : début du prochain cours dans la salle ; null : libre jusqu'à la fin de la journée.<br />
+         *     ReportCount : Signalements « en fait occupée » actifs pour ce créneau (3 : la salle est retirée de la liste).
+         */
+        FreeRoomDto: {
+            room: components["schemas"]["RoomDto"];
+            freeUntil: null | string;
+            /** Format: int32 */
+            reportCount: number;
+            reportedByMe: boolean;
+            isFavorite: boolean;
         };
         /**
          * @description Résultat d'une synchronisation. `AcademicYearChanged` : une année EduPage plus récente que
@@ -2844,14 +3032,6 @@ export interface components {
             userId: string;
             reason: null | string;
         };
-        PeriodInfo: {
-            /** Format: int32 */
-            number: number;
-            /** Format: time */
-            start: string;
-            /** Format: time */
-            end: string;
-        };
         /** @description Personne dans une communauté (comptes actifs seulement ; les comptes suspendus n'apparaissent pas). */
         PersonDto: {
             /** Format: uuid */
@@ -2883,8 +3063,12 @@ export interface components {
             parentId?: null | string;
         };
         PostCommentRequest: {
+            /** @description Texte du commentaire. */
             body: string;
-            /** Format: uuid */
+            /**
+             * Format: uuid
+             * @description Répondre à ce commentaire (une réponse à une réponse est rattachée au commentaire d'origine).
+             */
             parentId?: null | string;
         };
         /** @enum {unknown} */
@@ -3164,21 +3348,124 @@ export interface components {
         RoleRequest: {
             role: components["schemas"]["CommunityRole"];
         };
-        RoomInfo: {
-            id: string;
-            name: string;
-        };
-        RoomsResponse: {
-            /** Format: date-time */
-            dataFetchedAt: string;
-            timetableNumber: string;
+        RoomDayDto: {
+            /** Format: date */
+            date: string;
             /** Format: int32 */
-            edupageYear: null | number;
-            rooms: components["schemas"]["RoomInfo"][];
-            periods: components["schemas"]["PeriodInfo"][];
-            days: components["schemas"]["DayInfo"][];
-            weeks: components["schemas"]["WeekInfo"][];
+            dayOfWeek: number;
+            inPeriod: boolean;
+            closure: null | string;
+            sessions: components["schemas"]["RoomSessionDto"][];
         };
+        /**
+         * @description Ce que l'écran « Salles » doit afficher pour un instant donné.
+         * @enum {unknown}
+         */
+        RoomDayStatus: "Open" | "BeforeHours" | "AfterHours" | "NoClassDay" | "OutOfPeriod" | "Closed" | "NotSynced";
+        /** @description Détail d'une salle : occupation de la semaine (même présentation que l'emploi du temps). */
+        RoomDetailResponse: {
+            room: components["schemas"]["RoomDto"];
+            isFavorite: boolean;
+            /** Format: date-time */
+            syncedAt: null | string;
+            /** Format: date */
+            monday: string;
+            parity: components["schemas"]["WeekLetter"];
+            /** Format: date */
+            today: string;
+            periods: components["schemas"]["RoomPeriodDto"][];
+            days: components["schemas"]["RoomDayDto"][];
+            now: components["schemas"]["RoomNowDto"];
+        };
+        /** @description Salle : valeurs de l'admin si elles existent, sinon celles déduites du nom EduPage. */
+        RoomDto: {
+            key: string;
+            name: string;
+            building: null | string;
+            type: components["schemas"]["RoomType"];
+            /** Format: int32 */
+            floor: null | number;
+            /** Format: int32 */
+            capacity: null | number;
+        };
+        RoomFiltersResponse: {
+            buildings: string[];
+            types: components["schemas"]["RoomType"][];
+            periods: components["schemas"]["RoomPeriodDto"][];
+            /** Format: date */
+            validFrom: null | string;
+            /** Format: date */
+            validTo: null | string;
+            /** Format: date */
+            today: string;
+            /** Format: date-time */
+            syncedAt: null | string;
+        };
+        /** @description État de la salle maintenant (pour « En fait occupée »). */
+        RoomNowDto: {
+            status: components["schemas"]["RoomDayStatus"];
+            period: null | components["schemas"]["RoomPeriodDto"];
+            freeNow: boolean;
+            /** Format: int32 */
+            reportCount: number;
+            reportedByMe: boolean;
+            canReport: boolean;
+        };
+        RoomPeriodDto: {
+            /** Format: int32 */
+            number: number;
+            start: string;
+            end: string;
+        };
+        /** @description Séance dans une salle (Classes : noms des classes qui la suivent). */
+        RoomSessionDto: {
+            start: string;
+            end: string;
+            /** Format: int32 */
+            startPeriod: number;
+            /** Format: int32 */
+            endPeriod: number;
+            subject: string;
+            kind: null | string;
+            teachers: string[];
+            classes: string[];
+            weeks: components["schemas"]["WeekPattern"];
+        };
+        /**
+         * @description Salles libres en ce moment (heure de la faculté, Africa/Tunis).<br />
+         *     Period : Créneau de référence : en cours, ou le prochain après une courte pause (null hors des cours).<br />
+         *     SyncedAt : Dernière récupération de l'emploi du temps officiel.<br />
+         *     CanReport : Compte vérifié et créneau en cours : « En fait occupée » est possible.
+         */
+        RoomsNowResponse: {
+            status: components["schemas"]["RoomDayStatus"];
+            /** Format: date */
+            date: string;
+            time: string;
+            period: null | components["schemas"]["RoomPeriodDto"];
+            closureLabel: null | string;
+            /** Format: date-time */
+            syncedAt: null | string;
+            favorites: components["schemas"]["FavoriteRoomDto"][];
+            rooms: components["schemas"]["FreeRoomDto"][];
+            canReport: boolean;
+        };
+        /** @description Salles libres pendant tous les créneaux demandés. */
+        RoomsSearchResponse: {
+            status: components["schemas"]["RoomDayStatus"];
+            /** Format: date */
+            date: string;
+            periods: components["schemas"]["RoomPeriodDto"][];
+            closureLabel: null | string;
+            /** Format: date-time */
+            syncedAt: null | string;
+            rooms: components["schemas"]["FreeRoomDto"][];
+        };
+        /**
+         * @description Type de salle (déduit du nom EduPage, corrigeable par l'admin).
+         * @enum {unknown}
+         */
+        RoomType: "Salle" | "Amphi" | "Labo";
         /** @description « Ne pas apparaître dans les recherches ». */
         SearchVisibilityRequest: {
             hidden: boolean;
@@ -3265,6 +3552,7 @@ export interface components {
             dayOfWeek: number;
             inPeriod: boolean;
             sessions: components["schemas"]["TimetableSessionDto"][];
+            closure?: null | string;
         };
         TimetableGroupDto: {
             /** Format: uuid */
@@ -3373,6 +3661,23 @@ export interface components {
             description: null | string;
             anonymous: boolean;
         };
+        UpdateRoomRequest: {
+            /** @description Null : bâtiment déduit du nom. */
+            building: null | string;
+            type: null | components["schemas"]["RoomType"];
+            /**
+             * Format: int32
+             * @description Null : étage déduit du nom.
+             */
+            floor: null | number;
+            /**
+             * Format: int32
+             * @description Nombre de places (null : inconnu).
+             */
+            capacity: null | number;
+            /** @description Pas une salle de cours : masquée des listes. */
+            hidden: boolean;
+        };
         UploadedAttachmentResponse: {
             /** Format: uuid */
             fileId: string;
@@ -3444,12 +3749,6 @@ export interface components {
         VerificationMethod: "UniversityEmail" | "Delegate" | "Admin" | "Invitation" | null;
         /** @enum {unknown} */
         VideoState: "EnAttente" | "EnCours" | "Prete" | "Echec" | null;
-        /** @description Semaine d'alternance : 0 = A, 1 = B. */
-        WeekInfo: {
-            /** Format: int32 */
-            index: number;
-            name: string;
-        };
         /**
          * @description Lettre d'une semaine du calendrier dans l'alternance A / B.
          * @enum {unknown}
@@ -4359,7 +4658,7 @@ export interface operations {
             };
         };
     };
-    ListRooms: {
+    GetRoomsNow: {
         parameters: {
             query?: never;
             header?: never;
@@ -4374,7 +4673,7 @@ export interface operations {
                     [name: string]: unknown;
                 };
                 content: {
-                    "application/json": components["schemas"]["RoomsResponse"];
+                    "application/json": components["schemas"]["RoomsNowResponse"];
                 };
             };
             /** @description Not Found */
@@ -4388,12 +4687,15 @@ export interface operations {
             };
         };
     };
-    GetFreeRooms: {
+    SearchRooms: {
         parameters: {
             query: {
-                day: number;
-                period: number;
-                week?: number;
+                date: string;
+                from: number;
+                to?: number;
+                building?: string;
+                type?: components["schemas"]["RoomType"];
+                minCapacity?: number;
             };
             header?: never;
             path?: never;
@@ -4407,7 +4709,7 @@ export interface operations {
                     [name: string]: unknown;
                 };
                 content: {
-                    "application/json": components["schemas"]["FreeRoomsResponse"];
+                    "application/json": components["schemas"]["RoomsSearchResponse"];
                 };
             };
             /** @description Not Found */
@@ -4418,6 +4720,314 @@ export interface operations {
                 content: {
                     "application/problem+json": components["schemas"]["ProblemDetails"];
                 };
+            };
+        };
+    };
+    GetRoomFilters: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["RoomFiltersResponse"];
+                };
+            };
+            /** @description Not Found */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ProblemDetails"];
+                };
+            };
+        };
+    };
+    GetRoom: {
+        parameters: {
+            query?: {
+                week?: string;
+            };
+            header?: never;
+            path: {
+                key: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["RoomDetailResponse"];
+                };
+            };
+            /** @description Not Found */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ProblemDetails"];
+                };
+            };
+        };
+    };
+    AddFavoriteRoom: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                key: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description No Content */
+            204: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description Not Found */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ProblemDetails"];
+                };
+            };
+        };
+    };
+    RemoveFavoriteRoom: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                key: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description No Content */
+            204: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description Not Found */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ProblemDetails"];
+                };
+            };
+        };
+    };
+    ReportRoomBusy: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                key: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["RoomNowDto"];
+                };
+            };
+            /** @description Not Found */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ProblemDetails"];
+                };
+            };
+        };
+    };
+    CancelRoomReport: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                key: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description No Content */
+            204: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description Not Found */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ProblemDetails"];
+                };
+            };
+        };
+    };
+    AdminListRooms: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["AdminRoomDto"][];
+                };
+            };
+        };
+    };
+    AdminUpdateRoom: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                key: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["UpdateRoomRequest"];
+            };
+        };
+        responses: {
+            /** @description No Content */
+            204: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+        };
+    };
+    AdminResetRoom: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                key: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description No Content */
+            204: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+        };
+    };
+    ListClosures: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ClosureDto"][];
+                };
+            };
+        };
+    };
+    AddClosure: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["ClosureRequest"];
+            };
+        };
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ClosureDto"];
+                };
+            };
+        };
+    };
+    DeleteClosure: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description No Content */
+            204: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
             };
         };
     };

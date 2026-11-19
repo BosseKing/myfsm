@@ -126,6 +126,8 @@ const ADMIN_NAV: [string, IconName, string][] = [
   ["/admin/ressources", "book", "Ressources"],
   ["/admin/clubs", "sparkles", "Clubs et groupes"],
   ["/admin/synchro", "sync", "Synchro EduPage"],
+  ["/admin/jours-sans-cours", "calendar", "Jours sans cours"],
+  ["/admin/salles", "pin", "Salles"],
 ];
 
 /** Espace d'administration : menu latéral sur ordinateur, menu déroulant sur mobile, pages denses et sobres. */

@@ -104,3 +104,12 @@ a.kpi:hover { text-decoration: none; border-color: var(--color-text-secondary); 
 .user-filters { align-items: end; margin-bottom: var(--space-4); }
 .user-filters .field { margin: 0; }
 @media (min-width: 960px) { .admin-side .admin-menu-btn { display: none; } }
+/* Salles : tableau modifiable sur place */
+.rooms-table td { vertical-align: middle; }
+.cell-input { min-height: 34px; padding: 0 var(--space-2); font-size: var(--text-sm); }
+.cell-num { width: 72px; text-align: right; }
+.cell-actions { white-space: nowrap; display: flex; align-items: center; gap: var(--space-2); }
+.rooms-table tr.is-muted td { opacity: .55; }
+.closure-form { margin-bottom: var(--space-4); }
+.closure-row { display: grid; grid-template-columns: 1fr; gap: var(--space-3); align-items: end; }
+@media (min-width: 720px) { .closure-row { grid-template-columns: 2fr 1fr 1fr auto; } }

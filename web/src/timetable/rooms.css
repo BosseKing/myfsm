@@ -1,0 +1,52 @@
+/* ======================= Salles libres (tokens du design system uniquement) ======================= */
+.page.page-rooms { max-width: 920px; }
+.tt-subtabs { margin-bottom: var(--space-3); }
+.rooms-head { display: flex; flex-wrap: wrap; align-items: flex-end; justify-content: space-between; gap: var(--space-3); margin-bottom: var(--space-4); }
+.rooms-head h1 { font-size: var(--text-xl); }
+.rooms-title { margin: var(--space-4) 0 var(--space-2); font-family: var(--font); font-size: var(--text-base); font-weight: var(--weight-semibold); letter-spacing: 0; }
+.rooms-now, .rooms-search { display: flex; flex-direction: column; gap: var(--space-2); }
+.rooms-now .chips { margin-bottom: var(--space-1); }
+.rooms-slot { display: flex; flex-wrap: wrap; align-items: center; gap: var(--space-2); color: var(--color-text-secondary); font-size: var(--text-sm); }
+.rooms-slot .live-dot { color: var(--mint); }
+.rooms-foot { margin-top: var(--space-4); }
+
+/* Mes salles : libre (vert) / occupée (corail), sans bordure colorée */
+.fav-grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(min(100%, 200px), 1fr)); gap: var(--space-2); }
+.fav-card { display: flex; flex-direction: column; gap: 2px; padding: var(--space-3) var(--space-4); border-radius: var(--radius); color: var(--color-text); }
+.fav-card:hover { text-decoration: none; filter: brightness(.98); }
+.fav-card.is-free { background: var(--mint-soft); }
+.fav-card.is-free strong { color: var(--mint-ink); }
+.fav-card.is-busy { background: var(--coral-soft); }
+.fav-card.is-busy strong { color: var(--coral-ink); }
+.fav-name { display: inline-flex; align-items: center; gap: var(--space-1); font-weight: var(--weight-semibold); }
+
+/* Liste des salles libres */
+.room-row { align-items: center; }
+.room-row-main { display: flex; align-items: center; gap: var(--space-3); flex: 1; min-width: 0; color: var(--color-text); }
+.room-row-main:hover { text-decoration: none; }
+.room-row-main:hover strong { text-decoration: underline; }
+.room-until { display: flex; flex-direction: column; align-items: flex-end; flex: none; text-align: right; }
+.room-until strong { color: var(--mint-ink); font-weight: var(--weight-bold); font-variant-numeric: tabular-nums; }
+@media (max-width: 719px) { .room-row { flex-wrap: nowrap; } }
+
+/* Chercher un créneau */
+.rooms-form { gap: var(--space-4); }
+.rooms-form-row { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(100%, 180px), 1fr)); gap: var(--space-3); }
+.period-chips { display: grid; grid-template-columns: repeat(auto-fill, minmax(118px, 1fr)); gap: var(--space-2); }
+.period-chips .chip { font-variant-numeric: tabular-nums; }
+
+/* Détail d'une salle */
+.room-head { display: flex; flex-wrap: wrap; align-items: center; gap: var(--space-3); margin-bottom: var(--space-3); }
+.room-head-main { flex: 1; min-width: 0; }
+.room-head h1 { font-size: var(--text-xl); }
+.room-now { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: var(--space-2); padding: var(--space-3) var(--space-4); border-radius: var(--radius); margin-bottom: var(--space-3); }
+.room-now.is-free { background: var(--mint-soft); }
+.room-now.is-free strong { color: var(--mint-ink); }
+.room-now.is-busy { background: var(--coral-soft); }
+.room-now.is-busy strong { color: var(--coral-ink); }
+.room-week { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: var(--space-2); margin: var(--space-4) 0 var(--space-3); }
+.room-week h2 { display: flex; align-items: center; gap: var(--space-2); font-size: var(--text-lg); }
+
+/* Emploi du temps : salle cliquable */
+.tt-room-link { color: inherit; font-weight: var(--weight-semibold); text-decoration: underline; text-decoration-color: color-mix(in srgb, currentColor 35%, transparent); text-underline-offset: 2px; }
+.tt-room-link:hover { text-decoration-color: currentColor; }

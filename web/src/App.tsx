@@ -30,6 +30,8 @@ import { AdminCommunitiesPage } from "./pages/admin/AdminCommunitiesPage";
 import { ExpiredAnnouncementsPage, ModerationPage, MyAnnouncementsPage } from "./announcements/ManagePages";
 import { ResourcePage } from "./resources/ResourcePage";
 import { WeekPage } from "./timetable/WeekPage";
+import { RoomPage, RoomsPage } from "./timetable/RoomsPages";
+import { AdminClosuresPage, AdminRoomsPage } from "./pages/admin/AdminRoomsPage";
 import { AppError } from "./components/AppError";
 import { ConfirmHost, Toaster } from "./components/Feedback";
 
@@ -69,6 +71,8 @@ const router = createBrowserRouter([
           { path: "/groupes/:slug/gerer", element: <ManagePage kind="Groupe" /> },
           { path: "/publications/:id", element: <PostPage /> },
           { path: "/emploi-du-temps", element: <WeekPage /> },
+          { path: "/emploi-du-temps/salles", element: <RoomsPage /> },
+          { path: "/emploi-du-temps/salles/:key", element: <RoomPage /> },
           { path: "/profil", element: <ProfilePage /> },
           { path: "/ressources", element: <ResourcesHomePage /> },
           { path: "/ressources/matiere/:subject", element: <SubjectPage /> },
@@ -95,6 +99,8 @@ const router = createBrowserRouter([
               { path: "/admin/comptes", element: <AdminUsersPage /> },
               { path: "/admin/invitations", element: <AdminInvitePage /> },
               { path: "/admin/synchro", element: <AdminSyncPage /> },
+              { path: "/admin/salles", element: <AdminRoomsPage /> },
+              { path: "/admin/jours-sans-cours", element: <AdminClosuresPage /> },
             ],
           },
         ] }],

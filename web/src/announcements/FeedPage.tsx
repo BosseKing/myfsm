@@ -177,7 +177,8 @@ function Feed() {
               {items.map((item) => item.announcement
                 ? <AnnouncementCard key={`a-${item.announcement.id}`} a={item.announcement} isNew={item.isNew} />
                 : item.post ? <PostCard key={`p-${item.post.id}`} post={item.post} />
-                  : <ResourceGroupRow key={`r-${item.resources!.subjectKey}-${item.resources!.day}`} item={item} />)}
+                  : item.resources ? <ResourceGroupRow key={`r-${item.resources.subjectKey}-${item.resources.day}`} item={item} />
+                    : null /* type d'élément inconnu (version plus récente de l'API) : ignoré */)}
             </div>
           )}
 

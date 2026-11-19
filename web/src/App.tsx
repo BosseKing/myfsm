@@ -30,10 +30,12 @@ import { AdminCommunitiesPage } from "./pages/admin/AdminCommunitiesPage";
 import { ExpiredAnnouncementsPage, ModerationPage, MyAnnouncementsPage } from "./announcements/ManagePages";
 import { ResourcePage } from "./resources/ResourcePage";
 import { WeekPage } from "./timetable/WeekPage";
+import { AppError } from "./components/AppError";
 
 const router = createBrowserRouter([
   {
     element: <GuestOnly />,
+    errorElement: <AppError />,
     children: [
       { path: "/connexion", element: <LoginPage /> },
       { path: "/inscription", element: <RegisterPage /> },
@@ -47,7 +49,8 @@ const router = createBrowserRouter([
     children: [
       {
         element: <AppLayout />,
-        children: [
+        errorElement: <AppError />,
+        children: [{ errorElement: <AppError />, children: [
           { path: "/", element: <HomeRoute /> },
           { path: "/annonces/nouvelle", element: <ComposePage /> },
           { path: "/annonces/mes-annonces", element: <MyAnnouncementsPage /> },
@@ -93,7 +96,7 @@ const router = createBrowserRouter([
               { path: "/admin/synchro", element: <AdminSyncPage /> },
             ],
           },
-        ],
+        ] }],
       },
     ],
   },

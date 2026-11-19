@@ -6,6 +6,14 @@ using Microsoft.EntityFrameworkCore;
 
 namespace FsmHub.Modules.Identity.Application;
 
+/// <summary>
+/// Chiffres des comptes pour le tableau de bord. UnverifiedStudents : étudiants actifs pas encore vérifiés.
+/// NewThisWeek : comptes créés ces 7 derniers jours.
+/// </summary>
+public sealed record AccountStatsResponse(
+    int Total, int Students, int Delegates, int Teachers, int Admins, int VerifiedStudents, int UnverifiedStudents,
+    int Suspended, int PendingInvitations, int NewThisWeek, int MustReselectGroup);
+
 public sealed record AdminUserQuery(string? Search, UserRole? Role, UserStatus? Status, bool? Verified, Guid? GroupId, int Page = 1, int PageSize = 20);
 
 internal sealed class AdminUserService(
@@ -45,6 +53,28 @@ internal sealed class AdminUserService(
             .ToList();
 
         return new AdminUserPageResponse(responses, page, pageSize, total);
+    }
+
+    public async Task<AccountStatsResponse> StatsAsync(CancellationToken cancellationToken)
+    {
+        var weekAgo = clock.GetUtcNow().AddDays(-7);
+        var rows = await db.Users.AsNoTracking()
+            .GroupBy(u => new { u.Role, u.Status, Verified = u.VerifiedAt != null, New = u.CreatedAt >= weekAgo, u.MustReselectGroup })
+            .Select(g => new { g.Key.Role, g.Key.Status, g.Key.Verified, g.Key.New, g.Key.MustReselectGroup, Count = g.Count() })
+            .ToListAsync(cancellationToken);
+        bool IsStudent(UserRole r) => r is UserRole.Etudiant or UserRole.Delegue;
+        return new AccountStatsResponse(
+            rows.Sum(r => r.Count),
+            rows.Where(r => IsStudent(r.Role)).Sum(r => r.Count),
+            rows.Where(r => r.Role == UserRole.Delegue).Sum(r => r.Count),
+            rows.Where(r => r.Role == UserRole.Enseignant).Sum(r => r.Count),
+            rows.Where(r => r.Role == UserRole.Admin).Sum(r => r.Count),
+            rows.Where(r => IsStudent(r.Role) && r.Verified).Sum(r => r.Count),
+            rows.Where(r => IsStudent(r.Role) && !r.Verified && r.Status == UserStatus.Active).Sum(r => r.Count),
+            rows.Where(r => r.Status == UserStatus.Suspended).Sum(r => r.Count),
+            rows.Where(r => r.Status == UserStatus.PendingInvitation).Sum(r => r.Count),
+            rows.Where(r => r.New).Sum(r => r.Count),
+            rows.Where(r => r.MustReselectGroup && r.Status == UserStatus.Active).Sum(r => r.Count));
     }
 
     public async Task<Result> ChangeRoleAsync(Guid userId, UserRole role, CancellationToken cancellationToken)

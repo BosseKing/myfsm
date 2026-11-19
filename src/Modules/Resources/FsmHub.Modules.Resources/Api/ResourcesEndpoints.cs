@@ -32,6 +32,11 @@ internal static class ResourcesEndpoints
                     var extensions = new Dictionary<string, object?>(ex.Extensions) { ["code"] = ex.Code };
                     return TypedResults.Problem(title: ex.Code, detail: ex.Message, statusCode: ex.Status, extensions: extensions);
                 }
+                catch (UnreadableFileException ex)
+                {
+                    return TypedResults.Problem(title: "unreadable_image", detail: ex.Message, statusCode: StatusCodes.Status415UnsupportedMediaType,
+                        extensions: new Dictionary<string, object?> { ["code"] = "unreadable_image" });
+                }
             })
             .ProducesProblem(StatusCodes.Status400BadRequest)
             .ProducesProblem(StatusCodes.Status403Forbidden)
@@ -130,6 +135,12 @@ internal static class ResourcesEndpoints
         group.MapGet("/{id:guid}/moderation/history", async (ClaimsPrincipal user, ResourceService s, Guid id, CancellationToken ct) =>
                 TypedResults.Ok(await s.HistoryAsync(await Caller(user, s, ct), id, ct)))
             .WithName("GetResourceModerationHistory");
+
+        app.MapGet("/api/admin/stats/resources", async (ResourceService s, CancellationToken ct) => TypedResults.Ok(await s.StatsAsync(ct)))
+            .WithTags("Resources")
+            .RequireAuthorization(AuthPolicies.Admin)
+            .WithName("AdminResourceStats")
+            .WithSummary("Chiffres des ressources (tableau de bord) : en ligne, signalées, par filière, les plus téléchargées.");
 
         return app;
     }

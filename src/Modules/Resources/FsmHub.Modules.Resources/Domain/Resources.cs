@@ -32,32 +32,6 @@ public enum ResourceStatus
     Supprimee,
 }
 
-public enum ReportReason
-{
-    HorsSujet,
-    Doublon,
-    Illisible,
-    ContenuProtege,
-    Inapproprie,
-}
-
-public enum ModerationActionType
-{
-    MasquageAutomatique,
-    Retrait,
-    Restauration,
-}
-
-/// <summary>Type réel d'un fichier, lu dans ses octets (jamais d'après l'extension).</summary>
-public enum FileKind
-{
-    Pdf,
-    Jpeg,
-    Png,
-    Docx,
-    Pptx,
-}
-
 /// <summary>Ressource partagée : liée à une matière + une filière + un niveau (visible par toutes les classes de ce niveau).</summary>
 public sealed class Resource
 {

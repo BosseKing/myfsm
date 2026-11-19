@@ -46,8 +46,9 @@ export function typeLine(item: Pick<ResourceItem, "type" | "examYear" | "examSes
     .filter(Boolean).join(" · ");
 }
 
-export function useCatalog(program?: string | null, level?: number | null) {
+export function useCatalog(program?: string | null, level?: number | null, enabled = true) {
   return useQuery({
+    enabled,
     queryKey: ["resources", "catalog", program ?? "me", level ?? "me"],
     queryFn: () => call(api.GET("/api/resources/catalog", { params: { query: program && level ? { program, level } : {} } })),
     retry: false,

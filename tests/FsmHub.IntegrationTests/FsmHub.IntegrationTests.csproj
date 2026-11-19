@@ -14,4 +14,9 @@
   <ItemGroup>
     <ProjectReference Include="..\..\src\Host\FsmHub.Api\FsmHub.Api.csproj" />
   </ItemGroup>
+  <ItemGroup>
+    <Using Include="FsmHub.SharedKernel.Files" />
+    <Using Include="FsmHub.SharedKernel.Moderation" />
+    <Using Include="FsmHub.Infrastructure.Files" />
+  </ItemGroup>
 </Project>

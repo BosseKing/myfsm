@@ -21,24 +21,6 @@ internal interface IResourceSearch
     Task<(IReadOnlyList<Resource> Items, int Total)> SearchAsync(ResourceQuery query, CancellationToken cancellationToken);
 }
 
-/// <summary>Fichier prêt à stocker : images compressées (sans EXIF), photos assemblées en PDF.</summary>
-internal sealed record ProcessedFile(byte[] Content, FileKind Kind, int? PageCount);
-
-internal interface IDocumentProcessor
-{
-    /// <summary>Images : orientation appliquée, côté le plus long ≤ 2 400 px, métadonnées supprimées. Autres : inchangés.</summary>
-    ProcessedFile Prepare(byte[] content, FileKind kind);
-
-    /// <summary>Une page par photo (dans l'ordre), après compression et suppression des EXIF.</summary>
-    ProcessedFile PhotosToPdf(IReadOnlyList<byte[]> photos);
-}
-
-/// <summary>Anti-aspiration : au plus 100 URL d'aperçu / téléchargement par heure et par compte.</summary>
-internal interface IFileUrlLimiter
-{
-    Task<bool> TryAcquireAsync(Guid userId);
-}
-
 /// <summary>Erreur métier renvoyée en Problem Details (code stable).</summary>
 internal sealed class ResourceException(int status, string code, string message, IDictionary<string, object?>? extensions = null)
     : Exception(message)

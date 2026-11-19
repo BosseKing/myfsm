@@ -19,7 +19,9 @@ COPY src/Modules/Identity/FsmHub.Modules.Identity.Contracts/FsmHub.Modules.Ident
 COPY src/Modules/Identity/FsmHub.Modules.Identity/FsmHub.Modules.Identity.csproj src/Modules/Identity/FsmHub.Modules.Identity/
 COPY src/Modules/Timetable/FsmHub.Modules.Timetable.Contracts/FsmHub.Modules.Timetable.Contracts.csproj src/Modules/Timetable/FsmHub.Modules.Timetable.Contracts/
 COPY src/Modules/Timetable/FsmHub.Modules.Timetable/FsmHub.Modules.Timetable.csproj src/Modules/Timetable/FsmHub.Modules.Timetable/
+COPY src/Modules/Resources/FsmHub.Modules.Resources.Contracts/FsmHub.Modules.Resources.Contracts.csproj src/Modules/Resources/FsmHub.Modules.Resources.Contracts/
 COPY src/Modules/Resources/FsmHub.Modules.Resources/FsmHub.Modules.Resources.csproj src/Modules/Resources/FsmHub.Modules.Resources/
+COPY src/Modules/Announcements/FsmHub.Modules.Announcements/FsmHub.Modules.Announcements.csproj src/Modules/Announcements/FsmHub.Modules.Announcements/
 COPY src/Host/FsmHub.Api/FsmHub.Api.csproj src/Host/FsmHub.Api/
 RUN dotnet restore src/Host/FsmHub.Api/FsmHub.Api.csproj -a $TARGETARCH
 

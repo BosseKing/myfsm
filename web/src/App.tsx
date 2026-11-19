@@ -16,9 +16,16 @@ import { RegisterPage } from "./pages/RegisterPage";
 import { VerificationPage } from "./pages/VerificationPage";
 import { ResourcesHomePage, SubjectPage } from "./resources/BrowsePages";
 import { DepositPage } from "./resources/DepositPage";
-import { ModerationPage, MyResourcesPage } from "./resources/ManagePages";
+import { MyResourcesPage } from "./resources/ManagePages";
+import { AnnouncementPage } from "./announcements/AnnouncementPage";
+import { ComposePage } from "./announcements/ComposePage";
+import { FeedPage } from "./announcements/FeedPage";
+import { TeacherHomePage } from "./announcements/TeacherHomePage";
+import { AdminAnnouncementsPage, AdminResourcesPage } from "./pages/admin/AdminContentPages";
+import { AdminDashboardPage } from "./pages/admin/AdminDashboardPage";
+import { useCurrentUser } from "./auth/session";
+import { ExpiredAnnouncementsPage, ModerationPage, MyAnnouncementsPage } from "./announcements/ManagePages";
 import { ResourcePage } from "./resources/ResourcePage";
-import { TodayPage } from "./timetable/TodayPage";
 import { WeekPage } from "./timetable/WeekPage";
 
 const router = createBrowserRouter([
@@ -38,14 +45,20 @@ const router = createBrowserRouter([
       {
         element: <AppLayout />,
         children: [
-          { path: "/", element: <TodayPage /> },
+          { path: "/", element: <HomeRoute /> },
+          { path: "/annonces/nouvelle", element: <ComposePage /> },
+          { path: "/annonces/mes-annonces", element: <MyAnnouncementsPage /> },
+          { path: "/annonces/expirees", element: <ExpiredAnnouncementsPage /> },
+          { path: "/annonces/:id", element: <AnnouncementPage /> },
+          { path: "/annonces/:id/modifier", element: <ComposePage /> },
+          { path: "/moderation", element: <ModerationPage /> },
           { path: "/emploi-du-temps", element: <WeekPage /> },
           { path: "/profil", element: <ProfilePage /> },
           { path: "/ressources", element: <ResourcesHomePage /> },
           { path: "/ressources/matiere/:subject", element: <SubjectPage /> },
           { path: "/ressources/deposer", element: <DepositPage /> },
           { path: "/ressources/mes-depots", element: <MyResourcesPage /> },
-          { path: "/ressources/moderation", element: <ModerationPage /> },
+          { path: "/ressources/moderation", element: <Navigate to="/moderation" replace /> },
           { path: "/ressources/:id", element: <ResourcePage /> },
           { path: "/ressources/:id/modifier", element: <DepositPage /> },
           { path: "/verification", element: <VerificationPage /> },
@@ -58,7 +71,10 @@ const router = createBrowserRouter([
           {
             element: <RequireRole roles={["Admin"]} />,
             children: [
-              { path: "/admin", element: <Navigate to="/admin/comptes" replace /> },
+              { path: "/admin", element: <AdminDashboardPage /> },
+              { path: "/admin/annonces", element: <AdminAnnouncementsPage /> },
+              { path: "/admin/moderation", element: <ModerationPage /> },
+              { path: "/admin/ressources", element: <AdminResourcesPage /> },
               { path: "/admin/comptes", element: <AdminUsersPage /> },
               { path: "/admin/invitations", element: <AdminInvitePage /> },
               { path: "/admin/synchro", element: <AdminSyncPage /> },
@@ -81,6 +97,14 @@ const router = createBrowserRouter([
     ),
   },
 ]);
+
+/** Accueil selon le rôle : tableau de bord admin, tableau de bord enseignant, fil pour les étudiants. */
+function HomeRoute() {
+  const user = useCurrentUser();
+  if (user.role === "Admin") return <Navigate to="/admin" replace />;
+  if (user.role === "Enseignant") return <TeacherHomePage />;
+  return <FeedPage />;
+}
 
 export function App() {
   return <RouterProvider router={router} />;

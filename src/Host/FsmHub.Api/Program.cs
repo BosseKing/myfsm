@@ -5,6 +5,7 @@ using FsmHub.Api.HealthChecks;
 using FsmHub.Api.OpenApi;
 using FsmHub.Infrastructure;
 using FsmHub.Infrastructure.Security;
+using FsmHub.Modules.Announcements;
 using FsmHub.Modules.Groups;
 using FsmHub.Modules.Identity;
 using FsmHub.Modules.Resources;
@@ -22,7 +23,7 @@ builder.Services.AddGroupsModule(config);
 builder.Services.AddIdentityModule(config);
 builder.Services.AddTimetableModule(config);
 builder.Services.AddResourcesModule(config);
-// Futurs modules : Annonces, Ressources, Classroom (Timetable accueillera emplois du temps et salles).
+builder.Services.AddAnnouncementsModule(config);
 
 builder.Services.AddAuthentication()
     .AddScheme<AuthenticationSchemeOptions, ApiKeyAuthenticationHandler>(ApiKeyAuthenticationHandler.SchemeName, null);
@@ -105,6 +106,7 @@ if (config.GetValue("Database:MigrateOnStartup", false))
     await scope.ServiceProvider.MigrateIdentityDatabaseAsync();
     await scope.ServiceProvider.MigrateTimetableDatabaseAsync();
     await scope.ServiceProvider.MigrateResourcesDatabaseAsync();
+    await scope.ServiceProvider.MigrateAnnouncementsDatabaseAsync();
 }
 
 await using (var scope = app.Services.CreateAsyncScope())
@@ -141,6 +143,7 @@ app.MapGroupsModule();
 app.MapIdentityModule();
 app.MapTimetableModule();
 app.MapResourcesModule();
+app.MapAnnouncementsModule();
 app.MapHealthChecks("/health").AllowAnonymous();
 
 app.Run();

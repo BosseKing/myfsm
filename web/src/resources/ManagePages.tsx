@@ -27,18 +27,12 @@ export function MyResourcesPage() {
   );
 }
 
-/** File de modération : délégué (sa filière, son niveau) ou admin (tout). */
-export function ModerationPage() {
+/** File de modération des ressources (onglet de /moderation) : délégué (sa filière, son niveau) ou admin (tout). */
+export function ResourceModerationQueue() {
   const queue = useQuery({ queryKey: ["resources", "moderation"], queryFn: () => call(api.GET("/api/resources/moderation")), retry: false });
   return (
-    <main className="page page-wide-md">
-      <header className="res-head">
-        <div>
-          <p className="home-date"><Link to="/ressources">Ressources</Link></p>
-          <h1>Modération</h1>
-          <p className="muted">Ressources masquées automatiquement (3 signalements) ou signalées. Ouvre-les pour les retirer ou les remettre en ligne.</p>
-        </div>
-      </header>
+    <>
+      <p className="muted small mod-intro">Ressources masquées automatiquement (3 signalements) ou signalées. Ouvre-les pour les retirer ou les remettre en ligne.</p>
       {queue.isPending ? <Loading /> : queue.isError ? <ErrorAlert error={queue.error} /> : queue.data.length === 0 ? (
         <p className="res-empty">Rien à modérer pour l'instant.</p>
       ) : (
@@ -57,6 +51,6 @@ export function ModerationPage() {
         </div>
       )}
       {isForbidden(queue.error) && <p className="muted small">Réservé aux délégués et à l'administration.</p>}
-    </main>
+    </>
   );
 }

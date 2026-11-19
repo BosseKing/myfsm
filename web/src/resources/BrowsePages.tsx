@@ -3,6 +3,7 @@ import { keepPreviousData, useQuery } from "@tanstack/react-query";
 import { Link, useParams, useSearchParams } from "react-router";
 import { api, call } from "../api/client";
 import { useCurrentUser } from "../auth/session";
+import { groupTreeQuery } from "../components/GroupPicker";
 import { Icon } from "../components/Icon";
 import { ErrorAlert, Loading } from "../components/ui";
 import { ResourceRow, ScopePicker, TypeFilter, VerifyGate } from "./components";
@@ -34,7 +35,11 @@ function useDebounced<T>(value: T, delay = 300) {
 export function ResourcesHomePage() {
   const user = useCurrentUser();
   const scope = useScope();
-  const catalog = useCatalog(scope.program, scope.level);
+  // Enseignant, admin (pas de classe) : première filière de la liste tant qu'aucune n'est choisie.
+  const needsDefault = !user.group && !scope.program;
+  const tree = useQuery({ ...groupTreeQuery, enabled: needsDefault });
+  const fallback = needsDefault ? tree.data?.programs[0] : undefined;
+  const catalog = useCatalog(scope.program ?? fallback?.program, scope.level ?? fallback?.levels[0]?.level, !needsDefault || !!fallback);
   const [changing, setChanging] = useState(false);
   const [text, setText] = useState(scope.params.get("q") ?? "");
   const q = useDebounced(text.trim());
@@ -71,7 +76,7 @@ export function ResourcesHomePage() {
         <div className="actions">
           {data.canDeposit && <Link className="btn" to={`/ressources/deposer?filiere=${data.program}&niveau=${data.level}`}><Icon name="plus" size={18} /> Déposer</Link>}
           <Link className="btn btn-secondary" to="/ressources/mes-depots">Mes dépôts</Link>
-          {moderator && <Link className="btn btn-secondary" to="/ressources/moderation">Modération</Link>}
+          {moderator && <Link className="btn btn-secondary" to="/moderation">Modération</Link>}
         </div>
       </header>
 

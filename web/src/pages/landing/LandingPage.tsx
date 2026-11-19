@@ -10,14 +10,13 @@ type Feature = { icon: IconName; tone: string; title: string; text: string };
 
 /** Fonctionnalités disponibles aujourd'hui. */
 const AVAILABLE: Feature[] = [
-  { icon: "users", tone: "mint", title: "Ta classe en 4 choix", text: "Filière, niveau, TD, TP : avec les noms complets, impossible de se tromper." },
+  { icon: "feed", tone: "pink", title: "Le fil de ta classe", text: "Annonces des enseignants, de l'administration et de ton délégué, et nouvelles ressources de ta promo." },
+  { icon: "book", tone: "mint", title: "Cours et TD partagés", text: "Résumés, TD, examens corrigés par matière, même en photo depuis ton téléphone." },
   { icon: "shield", tone: "sky", title: "Un réseau vérifié", text: "Un code sur ton adresse @fsm.u-monastir.tn : seuls les étudiants de la fac." },
-  { icon: "sparkles", tone: "sun", title: "Ton délégué, ton relais", text: "Il valide les comptes de sa classe et garde la liste à jour." },
 ];
 
 /** Rubriques annoncées : clairement marquées « bientôt », pas encore disponibles. */
 const SOON: Feature[] = [
-  { icon: "feed", tone: "pink", title: "Fil de la fac", text: "Annonces, infos de la scolarité et nouvelles de ta filière." },
   { icon: "sparkles", tone: "coral", title: "Clubs et événements", text: "Les clubs de la FSM, leurs sorties et les événements du campus." },
   { icon: "chat", tone: "violet", title: "Messages de classe", text: "Un espace pour échanger avec ta classe et ton délégué." },
   { icon: "pin", tone: "sky", title: "Salles libres", text: "Trouver une salle pour réviser entre deux cours." },
@@ -57,7 +56,7 @@ export function LandingPage() {
             <span className="lp-pill"><span className="lp-pill-dot" /> Faculté des Sciences de Monastir</span>
             <h1>Le réseau des étudiants de la <span className="lp-mark">FSM</span>.</h1>
             <p className="lp-lede">
-              Ton emploi du temps toujours à jour, ta classe, tes camarades. Et bientôt le fil de la fac, les clubs et les événements.
+              Ton emploi du temps toujours à jour, les annonces de ta classe, les cours partagés. Et bientôt les clubs et les événements.
             </p>
             <div className="actions">
               {connected ? (

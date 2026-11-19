@@ -29,6 +29,10 @@ internal static class ManagementEndpoints
         // ----- Admin -----
         var admin = app.MapGroup("/api/admin").WithTags("Admin").RequireAuthorization(AuthPolicies.Admin);
 
+        admin.MapGet("/stats/accounts", async (AdminUserService service, CancellationToken ct) => TypedResults.Ok(await service.StatsAsync(ct)))
+            .WithName("AdminAccountStats")
+            .WithSummary("Chiffres des comptes (tableau de bord).");
+
         admin.MapGet("/users", ListUsers).WithName("AdminListUsers").WithSummary("Recherche paginée des utilisateurs.");
 
         admin.MapPost("/users", InviteUser)

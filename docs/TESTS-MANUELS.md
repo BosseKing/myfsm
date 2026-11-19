@@ -27,7 +27,7 @@ remettre après) :
 
 ```powershell
 powershell -ExecutionPolicy Bypass -File scripts/reset-local.ps1          # base, Redis et Mailpit vidés
-powershell -ExecutionPolicy Bypass -File scripts/seed-test-accounts.ps1   # classes, comptes de test, ressources
+powershell -ExecutionPolicy Bypass -File scripts/seed-test-accounts.ps1   # classes, comptes de test, ressources, annonces
 ```
 
 | Compte | E-mail | Mot de passe |
@@ -43,6 +43,10 @@ Le seed dépose aussi des **ressources** en LEEA 1re année (dès que l'emploi d
 PDF et un TD en photo (étudiant vérifié), un examen anonyme, un support de cours de l'**enseignant** (badge
 Enseignant), et une ressource **signalée 3 fois** (masquée, dans la file de modération du délégué).
 
+Et des **annonces** : une annonce de l'admin pour toute la fac et une annonce d'examen de l'enseignant (LEEA 1,
+avec pièce jointe), toutes deux épinglées ; une annonce pour le TD 2 seulement ; la réunion du délégué pour sa classe
+(signalée une fois : file admin) ; des commentaires, dont un **signalé 3 fois** (masqué, file du délégué).
+
 Sans le seed, la base ne contient que l'admin initial et les classes déjà synchronisées : commencer par
 **Admin → Synchro → Synchroniser depuis EduPage** si la liste des classes est vide.
 
@@ -54,7 +58,7 @@ Sans le seed, la base ne contient que l'admin initial et les classes déjà sync
 arrondies, violet pour les actions et l'onglet actif, et des couleurs **à rôle fixe** : Cours = violet, TD =
 corail, TP = vert menthe, autre = bleu (même code partout, légende sous la grille de la semaine). Titres en
 Bricolage Grotesque, texte en Inter. Sur téléphone : barre d'onglets en bas avec icônes (Accueil, Emploi du
-temps, Ma classe pour les délégués, Admin, Profil) ; les pages admin ont leurs sous-onglets.
+temps, Ressources, Ma classe pour les délégués, Admin, Profil) ; les pages admin ont leurs sous-onglets.
 
 ## 0. Page d'accueil
 
@@ -245,9 +249,64 @@ filtre sélectionné est en couleur.
     déposant, **Mes dépôts** affiche le motif. Redéposer le même fichier → ✅ refusé (contenu protégé).
 13. Quota : au 21e dépôt de la journée → ✅ « Limite de 20 dépôts par jour atteinte » (testé automatiquement).
 
+## 13. Annonces et fil d'actualité (onglet **Accueil**)
+
+L'accueil est maintenant le **fil** : en haut le cours du moment (« En ce moment »), puis les annonces qui te
+concernent et les nouvelles ressources de ta promo, par date. Pas de couleur par catégorie : Information, Examen,
+Changement d'emploi du temps, Absence, Événement sont des libellés gris ; seul le filtre choisi est en couleur.
+
+1. `etudiant.nonverifie@example.com` → Accueil → ✅ la carte « En ce moment », puis « Vérifie ton compte pour voir
+   le fil » + bouton **Vérifier mon compte** (pas d'annonces).
+2. `etudiant.verifie@example.com` → Accueil → ✅ **Épinglées** en haut : d'abord celle de l'**Administration**
+   (« Fermeture… de la bibliothèque », Toute la fac), puis celle de l'**Enseignant** (examen, LEEA 1) ; en dessous,
+   la réunion du **délégué** et « N nouvelles ressources en *matière* » (un seul bloc par matière et par jour, lien
+   vers la matière). L'annonce « TD 2 : séance déplacée » n'apparaît **pas** (elle vise le TD 2, l'étudiant est en
+   TD 1).
+3. Pastille **Nouveau** : sur ce qui est arrivé depuis ta dernière visite (jamais sur tes propres publications).
+   Aller sur Ressources pendant qu'un autre compte publie une annonce pour toi → ✅ un compteur apparaît sur l'onglet
+   **Accueil** (mis à jour au retour sur l'onglet, sinon toutes les 2 minutes) ; revenir sur l'accueil → le compteur
+   disparaît.
+4. Filtres : **Annonces** → ✅ une rangée de catégories (Examen, Absence…) ; **Ressources** → seulement les blocs de
+   ressources. Faire défiler : ✅ les annonces suivantes se chargent seules (20 par page).
+5. Ouvrir l'annonce d'examen → ✅ texte mis en forme (gras, liste, lien cliquable qui s'ouvre dans un nouvel onglet),
+   pièce jointe : **Aperçu** (PDF dans la page) et téléchargement, « Épinglée jusqu'au … ». Commentaires : ✅ le
+   commentaire masqué par le seed n'apparaît pas ; écrire un commentaire → il s'affiche ; **Supprimer** le sien.
+6. **Signaler** l'annonce (motif + précision) → ✅ « Merci, ton signalement a été transmis à l'administration » ;
+   l'annonce **reste visible** (pas de masquage automatique pour une annonce).
+7. Publier (enseignant) : `enseignant@example.com` → Accueil → **Publier une annonce** → titre, texte avec les boutons
+   **Gras / Liste / Lien** et l'onglet **Aperçu**, catégorie, cibles : choisir une **portée** (une filière, un niveau,
+   une section, un groupe de TD, une classe) puis **Ajouter** (plusieurs cibles possibles ; « Toute la fac » n'est
+   pas proposée), une pièce jointe, **Important** (épinglée jusqu'à une date, 30 jours au plus), date d'expiration
+   facultative → **Publier** → ✅ page de l'annonce. Avec `etudiant.verifie@example.com`, vérifier qu'elle apparaît
+   seulement si une cible contient sa classe (LEEA1ATD1TP1 : LEEA 1, section A, TD 1).
+8. **Modifier** l'annonce (titre ou texte) → ✅ mention « modifiée » ; cliquer dessus → les **versions précédentes**.
+   **Désactiver les commentaires** → ✅ côté étudiant « L'auteur a désactivé les commentaires ». **Supprimer** → ✅
+   l'annonce disparaît pour tout le monde. Sous son annonce, l'auteur peut **supprimer** le commentaire d'un autre.
+9. Publier (délégué) : `delegue@example.com` → **Publier une annonce** → ✅ cibles proposées : uniquement **sa
+   classe**, **son TD**, **sa section** et **son niveau** (cases à cocher). Cocher **Important** sur une deuxième
+   annonce alors qu'une première est déjà épinglée → ✅ message « Tu as déjà une annonce épinglée » (une seule à la
+   fois pour un délégué).
+10. Épinglées : au plus **3** en haut du fil, dans l'ordre Administration, Enseignant, Délégué, puis la plus récente ;
+    les autres épinglées restent à leur place dans le fil.
+11. Expiration : une annonce dont la date d'expiration est passée n'est plus dans le fil mais s'ouvre encore par son
+    lien ; en bas du fil, **Voir les annonces expirées**.
+12. Modération (`delegue@example.com` → Accueil → **Modération**, ou Ressources → Modération) → onglet
+    **Commentaires** → ✅ le commentaire masqué par le seed (3 signalements), avec les motifs ; écrire une explication
+    → **Retirer** → ✅ il quitte la file (trace : qui, quand, pourquoi). **Remettre en ligne** fait l'inverse.
+13. `admin@fsmhub.local` → Admin → **Modération** → onglet **Annonces** → ✅ la réunion du délégué signalée par le
+    seed ; l'ouvrir → panneau **Modération** : **Retirer** (motif + explication obligatoire) ou **Classer sans
+    suite**. Une fois retirée : ✅ invisible pour les étudiants ; le délégué voit « Retirée par l'administration »
+    avec le motif dans **Mes annonces**.
+14. Anti-spam : au 31e commentaire en une heure → ✅ « Tu as écrit 30 commentaires en une heure » (testé
+    automatiquement).
+
 ## Couvert uniquement par les tests automatiques
 
-`dotnet test` (Docker requis) : ressources (vrai type des fichiers, photos assemblées en PDF sans EXIF avec
+`dotnet test` (Docker requis) : annonces (droits de publication par rôle, délégué limité aux cibles qui contiennent sa
+classe, ciblage section / TD / classe, ordre des épinglées et une seule épinglée par délégué, expiration, historique
+des modifications, 30 commentaires par heure, masquage des commentaires à 3 signalements, file admin des annonces
+signalées, fil paginé et compteur de nouveautés), `npm test` dans `web/` (mise en forme des annonces : liens
+dangereux et HTML ignorés), ressources (vrai type des fichiers, photos assemblées en PDF sans EXIF avec
 empreinte stable, doublons, quota de 20 dépôts, limite de 100 aperçus / téléchargements par heure avec journalisation,
 masquage à 3 signalements, droits des délégués), garde-fou de l'emploi du temps et application forcée, calcul des semaines A/B,
 cours communs à plusieurs classes, délai de 30 jours entre deux changements de classe, réutilisation d'un refresh
@@ -257,5 +316,5 @@ rattachement des étudiants quand une classe change d'identifiant EduPage, migra
 ## Checklist avant fusion
 
 - [ ] `docker compose up -d --build` sans erreur, http://localhost:3000 s'ouvre
-- [ ] Sections 0 à 9, 11 et 12 : comportements ✅ constatés
-- [ ] `dotnet test` vert ; `npm run build` (dans `web/`) sans erreur
+- [ ] Sections 0 à 9, 11, 12 et 13 : comportements ✅ constatés
+- [ ] `dotnet test` vert ; `npm test` et `npm run build` (dans `web/`) sans erreur

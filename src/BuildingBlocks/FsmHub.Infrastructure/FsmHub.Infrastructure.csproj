@@ -7,6 +7,8 @@
     <PackageReference Include="AWSSDK.S3" />
     <PackageReference Include="MailKit" />
     <PackageReference Include="FluentValidation" />
+    <PackageReference Include="SkiaSharp" />
+    <PackageReference Include="SkiaSharp.NativeAssets.Linux.NoDependencies" />
   </ItemGroup>
   <ItemGroup>
     <ProjectReference Include="..\FsmHub.SharedKernel\FsmHub.SharedKernel.csproj" />

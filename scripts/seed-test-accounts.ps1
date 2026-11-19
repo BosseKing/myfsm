@@ -225,6 +225,69 @@ else {
     Write-Host '  ressource à modérer : signalée 3 fois (masquée, file de modération du délégué)'
 }
 
+# ---------- 6. Annonces et fil (LEEA 1re année) ----------
+$teacherToken = Get-Token $teacherEmail $Password
+$delegateToken = Get-Token 'delegue@example.com' $Password
+$studentToken = Get-Token 'etudiant.verifie@example.com' $Password
+$mine = Invoke-Api GET "$ApiUrl/api/announcements/mine" $null $teacherToken
+Assert-Status $mine 200 'Annonces de l''enseignant'
+if (@($mine.Body).Count -gt 0) {
+    Write-Host 'Annonces : déjà créées'
+}
+else {
+    Write-Host 'Annonces :'
+    # Dates de fin de journée, heure de Tunis (comme le formulaire).
+    function Get-Day([int]$Days) { (Get-Date).AddDays($Days).ToString('yyyy-MM-dd') + 'T23:59:00+01:00' }
+    function New-Target([string]$Kind, [hashtable]$Fields = @{}) {
+        $t = @{ kind = $Kind; program = $null; level = $null; section = $null; td = $null; groupId = $null }
+        foreach ($k in $Fields.Keys) { $t[$k] = $Fields[$k] }
+        return $t
+    }
+    function Publish-Announcement([string]$Token, [hashtable]$Fields, [string]$What) {
+        $body = @{ fileIds = @(); isImportant = $false; pinnedUntil = $null; expiresAt = $null; commentsEnabled = $true }
+        foreach ($k in $Fields.Keys) { $body[$k] = $Fields[$k] }
+        $r = Invoke-Api POST "$ApiUrl/api/announcements" $body $Token
+        Assert-Status $r 200 "Annonce ($What)"
+        Write-Host "  $What"
+        return $r.Body.announcement.id
+    }
+
+    $null = Publish-Announcement $adminToken @{
+        title = 'Fermeture exceptionnelle de la bibliothèque samedi'; category = 'Information'; targets = @(New-Target 'Fac')
+        body = "La bibliothèque centrale sera **fermée samedi** pour inventaire.`n`nLes prêts en cours sont prolongés d'une semaine."
+        isImportant = $true; pinnedUntil = (Get-Day 3)
+    } 'admin, toute la fac, épinglée'
+
+    $attachment = Invoke-Upload -Url "$ApiUrl/api/announcements/files" -Token $teacherToken `
+        -Files @(@{ Name = 'Repartition des salles.pdf'; Bytes = [Text.Encoding]::ASCII.GetBytes("%PDF-1.4`n% myFsm seed : salles`n%%EOF") })
+    Assert-Status $attachment 200 'Pièce jointe'
+    $exam = Publish-Announcement $teacherToken @{
+        title = 'Examen d''Électronique : salles et horaires'; category = 'Examen'; targets = @(New-Target 'Niveau' @{ program = 'LEEA'; level = 1 })
+        body = "L'examen aura lieu **lundi à 9 h**.`n`n- Section A : amphi 1`n- Section B : amphi 2`n`nPlan des salles sur [le site de la fac](https://www.fsm.rnu.tn)."
+        fileIds = @($attachment.Body.fileId); isImportant = $true; pinnedUntil = (Get-Day 6)
+    } 'enseignant, LEEA 1, épinglée, pièce jointe'
+
+    $null = Publish-Announcement $teacherToken @{
+        title = 'TD 2 : séance déplacée à jeudi'; category = 'ChangementEmploiDuTemps'; targets = @(New-Target 'Td' @{ program = 'LEEA'; level = 1; td = 2 })
+        body = 'La séance de TD 2 de mercredi est déplacée à jeudi 14 h.'
+    } 'enseignant, TD 2 seulement (invisible pour le TD 1)'
+
+    $meeting = Publish-Announcement $delegateToken @{
+        title = 'Réunion de classe jeudi à la pause'; category = 'Evenement'; targets = @(New-Target 'Classe' @{ groupId = $groupIds['LEEA1ATD1TP1'] })
+        body = "Ordre du jour :`n`n1. Calendrier des examens`n2. Sortie pédagogique"
+    } 'délégué, sa classe'
+
+    $null = Invoke-Api POST "$ApiUrl/api/announcements/$exam/comments" @{ body = 'La calculatrice est-elle autorisée ?' } $studentToken
+    $null = Invoke-Api POST "$ApiUrl/api/announcements/$exam/comments" @{ body = 'Oui, non programmable seulement.' } $teacherToken
+    $spam = Invoke-Api POST "$ApiUrl/api/announcements/$exam/comments" @{ body = 'Vends sujets corrigés, contactez-moi en privé !' } $studentToken
+    foreach ($reporter in @($delegateToken, $teacherToken, $adminToken)) {
+        $null = Invoke-Api POST "$ApiUrl/api/comments/$($spam.Body.id)/reports" @{ reason = 'Inapproprie'; comment = 'Vente de sujets' } $reporter
+    }
+    Write-Host '  commentaire signalé 3 fois (masqué, file du délégué : Modération > Commentaires)'
+    $null = Invoke-Api POST "$ApiUrl/api/announcements/$meeting/reports" @{ reason = 'HorsSujet'; comment = 'Pas une annonce officielle' } $studentToken
+    Write-Host '  annonce du délégué signalée (file de l''admin : Modération > Annonces)'
+}
+
 Write-Host ''
 Write-Host 'Comptes de test prêts :'
 [pscustomobject[]]@(

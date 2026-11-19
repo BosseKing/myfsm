@@ -201,7 +201,31 @@ internal sealed partial class PostService(
         await ApplyAsync(caller, c, post, request, isNew: true, ct);
         db.Posts.Add(post);
         await db.SaveChangesAsync(ct);
+        await SyncWithVideoAsync(post, ct);
         return (await DtosAsync(caller, c, me, [post], DateTimeOffset.MaxValue, ct))[0];
+    }
+
+    /// <summary>
+    /// La vidéo a pu finir (ou échouer) pendant la création de la publication : le traitement ne connaissait pas encore
+    /// la publication. On relit l'état enregistré de la vidéo pour ne pas laisser la publication « en traitement ».
+    /// (Le traitement fait la vérification inverse : à eux deux, tous les ordres d'exécution sont couverts.)
+    /// </summary>
+    private async Task SyncWithVideoAsync(Post post, CancellationToken ct)
+    {
+        if (post.Status != PostStatus.EnTraitement)
+        {
+            return;
+        }
+
+        var state = await db.Media.AsNoTracking().Where(m => m.PostId == post.Id && m.Kind == MediaKind.Video)
+            .Select(m => (VideoState?)m.VideoState).FirstOrDefaultAsync(ct);
+        var next = state switch { VideoState.Prete => PostStatus.Visible, VideoState.Echec => PostStatus.Echec, _ => (PostStatus?)null };
+        if (next is { } status)
+        {
+            await db.Posts.Where(p => p.Id == post.Id && p.Status == PostStatus.EnTraitement)
+                .ExecuteUpdateAsync(s => s.SetProperty(p => p.Status, status), ct);
+            post.Status = status;
+        }
     }
 
     public async Task<PostDto> UpdateAsync(CommunityCaller caller, Guid postId, PostRequest request, CancellationToken ct)

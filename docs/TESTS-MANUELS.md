@@ -74,8 +74,9 @@ Sans le seed, la base ne contient que l'admin initial et les classes déjà sync
 ✅ Style jeune et coloré mais organisé : fond gris-lavande clair (noir en mode sombre du téléphone), cartes
 arrondies, violet pour les actions et l'onglet actif, et des couleurs **à rôle fixe** : Cours = violet, TD =
 corail, TP = vert menthe, autre = bleu (même code partout, légende sous la grille de la semaine). Titres en
-Bricolage Grotesque, texte en Inter. Sur téléphone : barre d'onglets en bas avec icônes (Accueil, Emploi du
-temps, Ressources, Ma classe pour les délégués, Admin, Profil) ; les pages admin ont leurs sous-onglets.
+Bricolage Grotesque, texte en Inter. Organisation façon réseau social (détail en section 15) : sur téléphone, barre
+d'onglets en bas (Accueil, Emploi du temps, Ressources, Clubs, Profil) ; sur ordinateur, onglets en haut et menu
+**Moi ▾**. L'administration garde son interface à part (menu latéral).
 
 ## 0. Page d'accueil
 
@@ -118,7 +119,7 @@ temps, Ressources, Ma classe pour les délégués, Admin, Profil) ; les pages ad
 2. Connexion avec l'adresse universitaire → ✅ refusée (on se connecte avec l'e-mail personnel).
 3. Connexion valide puis **recharger la page (F5)** → ✅ toujours connecté (session recréée par le cookie).
 4. Laisser l'onglet ouvert plus de 15 min puis naviguer → ✅ aucune déconnexion (token renouvelé tout seul).
-5. **Déconnexion** → ✅ page de connexion ; F5 → ✅ toujours déconnecté.
+5. **Se déconnecter** (menu avatar en haut à droite, ou Profil → Sécurité) → ✅ page de connexion ; F5 → ✅ toujours déconnecté.
 6. Se connecter dans deux navigateurs, puis Profil → **Déconnecter tous mes appareils** → ✅ l'autre navigateur
    est renvoyé vers la connexion à sa prochaine action (au plus tard 15 min).
 
@@ -299,7 +300,7 @@ Changement d'emploi du temps, Absence, Événement sont des libellés gris ; seu
 8. **Modifier** l'annonce (titre ou texte) → ✅ mention « modifiée » ; cliquer dessus → les **versions précédentes**.
    **Désactiver les commentaires** → ✅ côté étudiant « L'auteur a désactivé les commentaires ». **Supprimer** → ✅
    l'annonce disparaît pour tout le monde. Sous son annonce, l'auteur peut **supprimer** le commentaire d'un autre.
-9. Publier (délégué) : `delegue@example.com` → **Publier une annonce** → ✅ cibles proposées : uniquement **sa
+9. Publier (délégué) : `delegue@example.com` → Accueil → zone **Publier une annonce pour ta classe…** → ✅ cibles proposées : uniquement **sa
    classe**, **son TD**, **sa section** et **son niveau** (cases à cocher). Cocher **Important** sur une deuxième
    annonce alors qu'une première est déjà épinglée → ✅ message « Tu as déjà une annonce épinglée » (une seule à la
    fois pour un délégué).
@@ -345,7 +346,8 @@ types de groupe sont des libellés gris ; l'accent ne sert qu'aux actions princi
 7. `club.responsable@example.com` → Club Robotique → **Gérer** → ✅ quota vidéo (« 0 Mo sur 5,0 Go »), onglets
    **Demandes** (déclaration d'Ahmed : Confirmer / Refuser), **Membres et rôles** (Rédacteur, Administrateur,
    **Passation**, Retirer), **Modération**, **Paramètres** (modifier, historique, supprimer).
-   **Quitter** le club sans passation → ✅ « Transmets d'abord ton rôle de responsable ».
+   Sur la page du club, menu **⋯** → **Quitter le club** sans passation → ✅ « Transmets d'abord ton rôle de
+   responsable ».
 8. Publier (`club.redacteur@example.com` ou `club.admin@example.com`) : texte (gras, listes), jusqu'à 10 images,
    lien YouTube ou Facebook (un autre site → ✅ refusé), **Événement** (date, heure, lieu), **Vidéo** : un fichier de
    moins de 2 minutes → ✅ « Vidéo en cours de traitement » pour l'auteur, puis la publication apparaît quand la
@@ -380,6 +382,42 @@ types de groupe sont des libellés gris ; l'accent ne sert qu'aux actions princi
     des groupes dont il est membre (avec le nom du club ou du groupe en en-tête) ; elles apparaissent aussi dans
     **Tout**, et comptent dans la pastille de l'onglet.
 
+## 15. Organisation façon réseau social (toutes les pages membres)
+
+Mobile d'abord (390 px de large) puis ordinateur (fenêtre large). Aucune nouvelle fonctionnalité : même contenu,
+mieux rangé.
+
+1. **En-tête** : logo, recherche (✅ grisée : pas encore disponible), avatar à initiales. Ordinateur : onglets
+   Accueil, Emploi du temps, Ressources, Clubs (icône au-dessus du libellé, trait violet sous l'onglet actif) et
+   **Moi ▾** ; mobile : les onglets sont en bas, **Profil** compris. Aucun bouton « Déconnexion » visible en permanence.
+2. **Menu avatar** (clic sur les initiales ou **Moi ▾**) → ✅ nom et classe, **Voir mon profil**, **Mes dépôts**,
+   **Ma classe** et **Mes annonces** (délégué), **Changer de mot de passe**, **Se déconnecter**. Il se ferme au clic
+   à côté ou avec Échap.
+3. **Accueil, ordinateur** : 3 colonnes. À gauche la carte profil (initiales, nom, classe, raccourcis), au centre
+   les filtres puis le fil, à droite **Aujourd'hui** (date, semaine A / B, cours du moment), **Ma classe** (délégué)
+   et **Clubs à découvrir**. Fenêtre moyenne : la colonne de gauche disparaît. **Mobile** : une colonne, Aujourd'hui
+   en haut, filtres sur une ligne qui défile (jamais sur deux lignes), cartes d'un bord à l'autre de l'écran.
+4. **Une seule forme de carte** dans le fil : annonce, publication de club ou de groupe, nouvelles ressources ont
+   toutes ✅ avatar + nom en haut, puis « catégorie · cible · date » en gris, le contenu, les compteurs
+   (« 3 intéressés · 1 commentaire ») et une barre d'actions de même largeur (**Lire**, **Commenter**, **Ça
+   m'intéresse**, **Voir les ressources**). **Commenter** ouvre la page directement sur les commentaires.
+5. **Menu ⋯** : sur une publication de club ou de groupe (page du club, page de la publication) → ✅ **Signaler**
+   et, pour l'auteur ou l'équipe, **Supprimer** (en rouge). Plus de « Signaler » flottant sous les cartes.
+6. **Page d'un club ou d'un groupe** : ✅ lien **← Clubs** en haut (plus les onglets Clubs / Groupes), bannière
+   grise, logo qui la chevauche, nom, « catégorie · abonnés · membres », badge de ton rôle ; une action principale
+   (**Suivre**, **Demander à rejoindre** ou **Accepter l'invitation**), **Je suis membre**, **Gérer** (équipe) et
+   **⋯** (Quitter, Annuler ma demande). Onglets soulignés **Publications / Membres / À propos** ; sur ordinateur,
+   « À propos » est en colonne à gauche (l'onglet disparaît).
+7. **Clubs** : **Mes clubs** en rangée compacte de logos (qui défile sur mobile), puis l'annuaire ; le badge
+   Membre / Abonné est toujours au même endroit (en bas à droite de la carte).
+8. **Profil** : ✅ en-tête avec bannière, initiales, nom, « rôle · classe » et **Compte vérifié** ; puis des cartes
+   en lignes de réglages : Compte (e-mail jamais coupé au milieu d'un mot), Classe (**Changer de classe ›**),
+   Clubs, Confidentialité, Sécurité (**Changer de mot de passe ›**, **Déconnecter tous mes appareils ›**, **Se
+   déconnecter** en rouge).
+9. **Onglets de section** partout (gestion d'un club, modération, ressources…) : une seule forme, soulignée ;
+   seules les **pastilles** servent de filtres.
+10. Rien ne dépasse de l'écran sur téléphone (pas de défilement horizontal de la page).
+
 ## Couvert uniquement par les tests automatiques
 
 `dotnet test` (Docker requis) : clubs et groupes (nom unique sans accents ni casse, passation obligatoire avant de
@@ -400,5 +438,5 @@ rattachement des étudiants quand une classe change d'identifiant EduPage, migra
 ## Checklist avant fusion
 
 - [ ] `docker compose up -d --build` sans erreur, http://localhost:3000 s'ouvre
-- [ ] Sections 0 à 9, 11 à 14 : comportements ✅ constatés
+- [ ] Sections 0 à 9, 11 à 15 : comportements ✅ constatés
 - [ ] `dotnet test` vert ; `npm test` et `npm run build` (dans `web/`) sans erreur

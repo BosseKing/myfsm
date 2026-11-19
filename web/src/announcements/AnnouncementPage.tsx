@@ -248,7 +248,7 @@ function Comments({ id, detail }: { id: string; detail: AnnouncementDetail }) {
 
   const list = comments.data ?? [];
   return (
-    <section className="ann-comments" aria-label="Commentaires">
+    <section className="ann-comments" id="commentaires" aria-label="Commentaires">
       <h2 className="feed-section-title">Commentaires{list.length > 0 && ` (${list.filter((c) => c.status === "Visible").length})`}</h2>
       {comments.isPending ? <Loading /> : comments.isError ? <ErrorAlert error={comments.error} /> : list.length === 0 ? (
         <p className="muted small">{detail.canComment ? "Pas encore de commentaire." : ""}</p>

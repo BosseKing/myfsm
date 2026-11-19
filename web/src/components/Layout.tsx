@@ -3,8 +3,10 @@ import { Link, NavLink, Outlet, useLocation } from "react-router";
 import { useUnreadCount } from "../announcements/announcements";
 import { isStudent, useCurrentUser } from "../auth/session";
 import { useLogout } from "../auth/useAuthActions";
+import { roleLabels } from "../format";
 import { Icon, type IconName } from "./Icon";
-import { Button } from "./ui";
+import { Menu } from "./Menu";
+import { PersonAvatar } from "./Social";
 
 /**
  * Pages connectées : une interface par rôle.
@@ -20,9 +22,13 @@ export function AppLayout() {
   return <MemberShell />;
 }
 
+/**
+ * En-tête façon réseau social.
+ * - Ordinateur : logo, recherche (emplacement réservé, désactivée), onglets icône + libellé, menu « Moi ▾ ».
+ * - Mobile : logo, recherche, avatar (menu) en haut ; onglets dans la barre du bas (Profil compris).
+ */
 function MemberShell() {
   const user = useCurrentUser();
-  const logout = useLogout();
   const location = useLocation();
   const incomplete = user.mustChangePassword || user.mustReselectGroup;
   const isDelegate = user.role === "Delegue" && user.isVerified;
@@ -30,33 +36,80 @@ function MemberShell() {
   const unread = useUnreadCount(!incomplete && !isTeacher && (!isStudent(user) || user.isVerified));
   const count = location.pathname === "/" ? 0 : unread.data?.count ?? 0;
   const inCommunities = /^\/(clubs|groupes|publications)/.test(location.pathname);
+  useScrollToHash();
 
   return (
     <div className={incomplete ? "" : "has-bottom-nav"}>
       <header className="app-header">
-        <Link to="/" className="brand">
-          <img src="/icon.svg" alt="" /> myFsm
-        </Link>
-        {!incomplete && (
-          <nav className="main-nav" aria-label="Navigation principale">
-            <NavItem to="/" icon="home" end count={count}>Accueil</NavItem>
-            {isTeacher
-              ? <NavItem to="/annonces/mes-annonces" icon="feed" active={location.pathname.startsWith("/annonces")}>Annonces</NavItem>
-              : <NavItem to="/emploi-du-temps" icon="calendar"><span className="label-long">Emploi du temps</span><span className="label-short">Emploi</span></NavItem>}
-            <NavItem to="/ressources" icon="book">Ressources</NavItem>
-            <NavItem to="/clubs" icon="sparkles" active={inCommunities}>Clubs</NavItem>
-            {isDelegate && <NavItem to="/delegue" icon="users" className="nav-desktop-only">Ma classe</NavItem>}
-            <NavItem to="/profil" icon="user">Profil</NavItem>
-          </nav>
-        )}
-        <span className="header-spacer" />
-        <span className="header-user">{user.firstName}</span>
-        <Button variant="secondary" size="small" onClick={() => logout.mutate()} loading={logout.isPending}>
-          Déconnexion
-        </Button>
+        <div className="header-inner">
+          <Link to="/" className="brand" aria-label="myFsm, accueil">
+            <img src="/icon.svg" alt="" /> <span className="brand-name">myFsm</span>
+          </Link>
+          {!incomplete && (
+            <label className="header-search" title="Recherche : bientôt disponible">
+              <Icon name="search" size={18} />
+              <input type="search" placeholder="Rechercher" aria-label="Rechercher (bientôt disponible)" disabled />
+            </label>
+          )}
+          <span className="header-spacer" />
+          {!incomplete && (
+            <nav className="main-nav" aria-label="Navigation principale">
+              <NavItem to="/" icon="home" end count={count}>Accueil</NavItem>
+              {isTeacher
+                ? <NavItem to="/annonces/mes-annonces" icon="feed" active={location.pathname.startsWith("/annonces")}>Annonces</NavItem>
+                : <NavItem to="/emploi-du-temps" icon="calendar"><span className="label-long">Emploi du temps</span><span className="label-short">Emploi</span></NavItem>}
+              <NavItem to="/ressources" icon="book">Ressources</NavItem>
+              <NavItem to="/clubs" icon="sparkles" active={inCommunities}>Clubs</NavItem>
+              {isDelegate && <NavItem to="/delegue" icon="users" className="nav-desktop-only">Ma classe</NavItem>}
+              <NavItem to="/profil" icon="user" className="nav-mobile-only">Profil</NavItem>
+            </nav>
+          )}
+          <MeMenu />
+        </div>
       </header>
       <Outlet />
     </div>
+  );
+}
+
+/** Lien « …#commentaires » : défile jusqu'à l'ancre une fois la page chargée (contenu chargé après coup). */
+function useScrollToHash() {
+  const location = useLocation();
+  useEffect(() => {
+    if (!location.hash) return;
+    let tries = 0;
+    const timer = setInterval(() => {
+      const el = document.getElementById(decodeURIComponent(location.hash.slice(1)));
+      if (el) { el.scrollIntoView({ block: "start" }); clearInterval(timer); } else if (++tries > 20) clearInterval(timer);
+    }, 150);
+    return () => clearInterval(timer);
+  }, [location.key, location.hash]);
+}
+
+/** Menu avatar « Moi ▾ » : profil, raccourcis du rôle, mot de passe, déconnexion. */
+function MeMenu() {
+  const user = useCurrentUser();
+  const logout = useLogout();
+  const name = `${user.firstName} ${user.lastName}`;
+  const verified = !isStudent(user) || user.isVerified;
+  const subtitle = user.group?.fullName ?? roleLabels[user.role];
+  return (
+    <Menu label="Mon compte" className="me-menu"
+      trigger={<><PersonAvatar name={name} size={32} /><span className="me-label">Moi <Icon name="chevronDown" size={14} /></span></>}
+      header={
+        <Link to="/profil" className="menu-head">
+          <PersonAvatar name={name} size={48} />
+          <span><strong>{name}</strong><span className="muted small">{subtitle}</span></span>
+        </Link>
+      }
+      items={[
+        { label: "Voir mon profil", icon: "user", to: "/profil" },
+        user.role === "Delegue" && user.isVerified && { label: "Ma classe", icon: "users", to: "/delegue" },
+        verified && (user.role === "Delegue" || user.role === "Enseignant") && { label: "Mes annonces", icon: "feed", to: "/annonces/mes-annonces" },
+        isStudent(user) && verified && { label: "Mes dépôts", icon: "book", to: "/ressources/mes-depots" },
+        { label: "Changer de mot de passe", icon: "key", to: "/mot-de-passe" },
+        { label: logout.isPending ? "Déconnexion…" : "Se déconnecter", icon: "logout", onSelect: () => logout.mutate() },
+      ]} />
   );
 }
 

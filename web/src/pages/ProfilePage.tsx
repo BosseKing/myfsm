@@ -4,111 +4,109 @@ import { api, call } from "../api/client";
 import { communityPath, roleLabel } from "../communities/communities";
 import { CommunityAvatar } from "../communities/components";
 import { isStudent } from "../auth/session";
-import { useLogoutAll } from "../auth/useAuthActions";
+import { useLogout, useLogoutAll } from "../auth/useAuthActions";
 import { useMe } from "../auth/useMe";
-import { Alert, Button, ErrorAlert, PageHeader } from "../components/ui";
+import { Icon } from "../components/Icon";
+import { PersonAvatar } from "../components/Social";
+import { Alert, ErrorAlert } from "../components/ui";
 import { formatDate, roleLabels, UNIVERSITY_DOMAIN, verificationLabels } from "../format";
 
+/**
+ * Profil façon réseau social : en-tête (bannière neutre, initiales, nom, classe, statut), puis des cartes de
+ * sections en listes de réglages (une ligne par information ou action).
+ */
 export function ProfilePage() {
   const user = useMe();
   const location = useLocation();
   const notice = (location.state as { notice?: string } | null)?.notice;
+  const logout = useLogout();
   const logoutAll = useLogoutAll();
   const student = isStudent(user);
+  const name = `${user.firstName} ${user.lastName}`;
 
   return (
-    <main className="page">
-      <PageHeader title="Mon profil" />
+    <main className="page page-profile">
+      <h1 className="sr-only">Mon profil</h1>
+      <section className="profile-head">
+        <div className="profile-banner" aria-hidden />
+        <div className="profile-id">
+          <PersonAvatar name={name} size={104} />
+          <h2>{name}</h2>
+          <p className="muted">{[roleLabels[user.role], user.group?.fullName].filter(Boolean).join(" · ")}</p>
+          {student && (
+            <p className="badges">
+              {user.isVerified
+                ? <span className="badge badge-success">Compte vérifié</span>
+                : <span className="badge badge-warning">Compte non vérifié</span>}
+            </p>
+          )}
+        </div>
+      </section>
+
       <div className="stack">
         {notice && <Alert kind="success">{notice}</Alert>}
-
         {student && !user.isVerified && (
           <Alert kind="warning">
-            <strong>Compte non vérifié.</strong> Confirmez votre adresse @{UNIVERSITY_DOMAIN} pour accéder à tout myFsm
-            (ou demandez à votre délégué de valider votre compte).
+            <strong>Compte non vérifié.</strong> Confirme ton adresse @{UNIVERSITY_DOMAIN} pour accéder à tout myFsm
+            (ou demande à ton délégué de valider ton compte).
             <div className="actions">
               <Link className="btn btn-small" to="/verification">Vérifier mon compte</Link>
             </div>
           </Alert>
         )}
 
-        <div className="grid-2">
-          <section className="card">
-            <div className="card-title">
-              <h2>Mon compte</h2>
-              <span className="badge badge-primary">{roleLabels[user.role]}</span>
-            </div>
-            <dl className="kv">
-              <dt>Nom</dt>
-              <dd>{user.firstName} {user.lastName}</dd>
-              <dt>E-mail</dt>
-              <dd>{user.email}</dd>
-              {student && (
-                <>
-                  <dt>Statut</dt>
-                  <dd>
-                    {user.isVerified ? (
-                      <span className="badge badge-success">
-                        Vérifié{user.verificationMethod ? ` (${verificationLabels[user.verificationMethod]})` : ""}
-                      </span>
-                    ) : (
-                      <span className="badge badge-warning">Non vérifié</span>
-                    )}
-                  </dd>
-                </>
-              )}
-              {user.universityEmail && (
-                <>
-                  <dt>Adresse universitaire</dt>
-                  <dd>{user.universityEmail}</dd>
-                </>
-              )}
-            </dl>
-          </section>
+        <section className="card settings-card">
+          <h2>Compte</h2>
+          <ul className="settings-list">
+            <li><span className="settings-label">E-mail</span><span className="settings-value">{user.email}</span></li>
+            {user.universityEmail && <li><span className="settings-label">Adresse universitaire</span><span className="settings-value">{user.universityEmail}</span></li>}
+            {student && user.isVerified && user.verificationMethod && (
+              <li><span className="settings-label">Vérification</span><span className="settings-value">{verificationLabels[user.verificationMethod]}</span></li>
+            )}
+          </ul>
+        </section>
 
-          {student && (
-            <section className="card">
-              <div className="card-title">
-                <h2>Ma classe</h2>
-              </div>
-              <p>
-                <strong>{user.group?.fullName ?? "Aucune classe"}</strong>
-              </p>
+        {student && (
+          <section className="card settings-card">
+            <h2>Classe</h2>
+            <ul className="settings-list">
+              <li>
+                <span className="settings-label">Ma classe</span>
+                <span className="settings-value"><strong>{user.group?.fullName ?? "Aucune classe"}</strong></span>
+              </li>
               {user.canChangeGroup ? (
-                <Link className="btn btn-secondary" to="/classe">Changer de classe</Link>
+                <li><Link to="/classe" className="settings-link">Changer de classe <Icon name="chevronRight" size={18} /></Link></li>
               ) : (
-                <p className="muted small">
-                  Prochain changement possible le {formatDate(user.nextGroupChangeAllowedAt)} (un changement par mois).
-                </p>
+                <li><span className="muted small">Prochain changement possible le {formatDate(user.nextGroupChangeAllowedAt)} (un changement par mois).</span></li>
               )}
-              {user.role === "Delegue" && (
-                <p className="muted small" style={{ marginTop: ".75rem" }}>
-                  Vous êtes délégué de cette classe : en changer vous fera repasser étudiant.
-                </p>
+              {user.role === "Delegue" && user.isVerified && (
+                <li><Link to="/delegue" className="settings-link">Valider les comptes de ma classe <Icon name="chevronRight" size={18} /></Link></li>
               )}
-            </section>
-          )}
-        </div>
-
-        {user.role === "Delegue" && user.isVerified && (
-          <Link to="/delegue" className="card profile-link">
-            <span><strong>Ma classe</strong><span className="muted small"> · valider les comptes de ta classe</span></span>
-          </Link>
+            </ul>
+            {user.role === "Delegue" && <p className="muted small">Tu es délégué de cette classe : en changer te fera repasser étudiant.</p>}
+          </section>
         )}
 
         {(!student || user.isVerified) && <MyClubs />}
         {(!student || user.isVerified) && <SearchVisibility hidden={user.hideFromSearch ?? false} />}
 
-        <section className="card">
+        <section className="card settings-card">
           <h2>Sécurité</h2>
-          <ErrorAlert error={logoutAll.error} />
-          <div className="actions" style={{ marginTop: ".5rem" }}>
-            <Link className="btn btn-secondary" to="/mot-de-passe">Changer de mot de passe</Link>
-            <Button variant="secondary" loading={logoutAll.isPending}
-              onClick={() => { if (confirm("Déconnecter tous vos appareils, y compris celui-ci ?")) logoutAll.mutate(); }}>
-              Déconnecter tous mes appareils
-            </Button>
-          </div>
+          <ul className="settings-list">
+            <li><Link to="/mot-de-passe" className="settings-link"><span><Icon name="key" size={18} /> Changer de mot de passe</span><Icon name="chevronRight" size={18} /></Link></li>
+            <li>
+              <button type="button" className="settings-link" disabled={logoutAll.isPending}
+                onClick={() => { if (confirm("Déconnecter tous tes appareils, y compris celui-ci ?")) logoutAll.mutate(); }}>
+                <span><Icon name="shield" size={18} /> Déconnecter tous mes appareils</span><Icon name="chevronRight" size={18} />
+              </button>
+            </li>
+            <li>
+              <button type="button" className="settings-link settings-danger" disabled={logout.isPending} onClick={() => logout.mutate()}>
+                <span><Icon name="logout" size={18} /> Se déconnecter</span>
+              </button>
+            </li>
+          </ul>
+          <ErrorAlert error={logoutAll.error ?? logout.error} />
         </section>
       </div>
     </main>
@@ -119,7 +117,7 @@ export function ProfilePage() {
 function MyClubs() {
   const clubs = useQuery({ queryKey: ["communities", "my-clubs"], queryFn: () => call(api.GET("/api/me/clubs")) });
   return (
-    <section className="card">
+    <section className="card settings-card">
       <div className="card-title">
         <h2>Clubs</h2>
         <Link to="/clubs" className="small">Voir les clubs</Link>
@@ -151,9 +149,9 @@ function SearchVisibility({ hidden }: { hidden: boolean }) {
   });
   const value = save.isPending ? !!save.variables : hidden;
   return (
-    <section className="card">
+    <section className="card settings-card">
       <h2>Confidentialité</h2>
-      <label className="check">
+      <label className="check settings-toggle">
         <input type="checkbox" checked={value} onChange={(e) => save.mutate(e.target.checked)} />
         <span><strong>Ne pas apparaître dans les recherches</strong> : on ne pourra plus te trouver par ton nom pour t'inviter dans un groupe. Ton adresse e-mail n'est jamais montrée.</span>
       </label>

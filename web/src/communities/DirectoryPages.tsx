@@ -4,7 +4,7 @@ import { Link, NavLink, useNavigate, useParams, useSearchParams } from "react-ro
 import { api, call } from "../api/client";
 import { isStudent } from "../auth/session";
 import { useMe } from "../auth/useMe";
-import { ReportBox, VerifyGate } from "../announcements/components";
+import { VerifyGate } from "../announcements/components";
 import { Icon } from "../components/Icon";
 import { Button, ErrorAlert, Loading } from "../components/ui";
 import { isForbidden } from "../resources/resources";
@@ -12,7 +12,8 @@ import {
   CLUB_CATEGORIES, communityPath, uploadLogo,
   type ClubCategory, type CommunityDetail, type CommunityKind,
 } from "./communities";
-import { CommunityAvatar, CommunityCard, PostCard, PostComments } from "./components";
+import { CommunityAvatar, CommunityCard, CommunityStrip, PostComments, PostItem } from "./components";
+import { BackLink } from "../components/Social";
 
 /** Sous-onglets de l'onglet Clubs. */
 export function ClubsTabs() {
@@ -73,7 +74,7 @@ export function ClubsPage() {
           {mine.data && mine.data.length > 0 && !q && !category && (
             <section className="res-section c-mine">
               <h2>Mes clubs</h2>
-              <div className="c-grid">{mine.data.map((c) => <CommunityCard key={c.id} c={c} />)}</div>
+              <CommunityStrip items={mine.data} />
             </section>
           )}
           <section className="res-section">
@@ -83,7 +84,7 @@ export function ClubsPage() {
                 <Icon name="search" size={18} />
                 <input type="search" placeholder="Rechercher un club" aria-label="Rechercher un club" value={text} onChange={(e) => setText(e.target.value)} />
               </label>
-              <div className="chips" role="group" aria-label="Catégorie">
+              <div className="chips chips-scroll" role="group" aria-label="Catégorie">
                 <button type="button" className="chip" aria-pressed={category === null} onClick={() => setParams({}, { replace: true })}>Toutes</button>
                 {CLUB_CATEGORIES.map(([k, l]) => (
                   <button key={k} type="button" className="chip" aria-pressed={category === k} onClick={() => setParams({ categorie: k ?? "" }, { replace: true })}>{l}</button>
@@ -162,7 +163,7 @@ export function GroupsPage() {
             <h2>Mes groupes</h2>
             {mine.isPending ? <Loading /> : mine.isError ? <ErrorAlert error={mine.error} /> : mine.data.length === 0 ? (
               <p className="res-empty">Tu ne fais partie d'aucun groupe. Crée-en un ou rejoins un groupe visible.</p>
-            ) : <div className="c-grid">{mine.data.map((c) => <CommunityCard key={c.id} c={c} />)}</div>}
+            ) : <CommunityStrip items={mine.data} />}
           </section>
           <section className="res-section">
             <h2>Trouver un groupe</h2>
@@ -265,7 +266,7 @@ export function NewCommunityPage({ kind }: { kind: CommunityKind }) {
   const requests = useQuery({ queryKey: ["communities", "requests"], queryFn: () => call(api.GET("/api/communities/clubs/requests")), enabled: kind === "Club" && verified });
   return (
     <main className="page page-narrow-md">
-      <p className="home-date"><Link to={kind === "Club" ? "/clubs" : "/groupes"}>{kind === "Club" ? "Clubs" : "Groupes"}</Link></p>
+      <BackLink to={kind === "Club" ? "/clubs" : "/groupes"}>{kind === "Club" ? "Clubs" : "Groupes"}</BackLink>
       <h1>{kind === "Club" ? "Demander la création d'un club" : "Créer un groupe"}</h1>
       {!verified ? <Gate /> : (
         <>
@@ -292,42 +293,15 @@ export function NewCommunityPage({ kind }: { kind: CommunityKind }) {
 /** Publication seule (lien du fil) : publication et commentaires. */
 export function PostPage() {
   const { id = "" } = useParams();
+  const navigate = useNavigate();
   const post = useQuery({ queryKey: ["posts", "detail", id], queryFn: () => call(api.GET("/api/posts/{id}", { params: { path: { id } } })), retry: false });
   if (post.isPending) return <main className="page"><Loading /></main>;
   if (post.isError) return <main className="page">{isForbidden(post.error) ? <Gate /> : <><ErrorAlert error={post.error} /><Link to="/">Retour au fil</Link></>}</main>;
   return (
     <main className="page page-narrow-md">
-      <p className="home-date"><Link to={communityPath({ kind: post.data.post.communityKind, slug: post.data.post.communitySlug })}>{post.data.post.communityName}</Link></p>
-      <PostCard dto={post.data} post={post.data.post} />
-      <PostActions dto={post.data} />
+      <BackLink to={communityPath({ kind: post.data.post.communityKind, slug: post.data.post.communitySlug })}>{post.data.post.communityName}</BackLink>
+      <PostItem dto={post.data} onDeleted={() => navigate(-1)} />
       <PostComments postId={id} />
     </main>
   );
 }
-
-/** Supprimer / signaler une publication. */
-export function PostActions({ dto, onChange }: { dto: import("./communities").PostDto; onChange?: () => void }) {
-  const navigate = useNavigate();
-  const queryClient = useQueryClient();
-  const [reporting, setReporting] = useState(false);
-  const remove = useMutation({
-    mutationFn: () => call(api.DELETE("/api/posts/{id}", { params: { path: { id: dto.post.id } } })),
-    onSuccess: () => { void queryClient.invalidateQueries({ queryKey: ["posts"] }); void queryClient.invalidateQueries({ queryKey: ["feed"] }); onChange ? onChange() : navigate(-1); },
-  });
-  const report = useMutation({
-    mutationFn: (v: { reason: import("../api/client").Schemas["ReportReason"]; comment: string | null }) =>
-      call(api.POST("/api/posts/{id}/reports", { params: { path: { id: dto.post.id } }, body: v })),
-    onSuccess: () => { setReporting(false); void queryClient.invalidateQueries({ queryKey: ["posts"] }); },
-  });
-  if (!dto.canDelete && !dto.canReport && !dto.reportedByMe) return null;
-  return (
-    <div className="p-actions">
-      {dto.canDelete && <button type="button" className="btn-link small" onClick={() => confirm("Supprimer cette publication ?") && remove.mutate()}><Icon name="trash" size={14} /> Supprimer</button>}
-      {dto.canReport && !reporting && !report.isSuccess && <button type="button" className="btn-link small report-link" onClick={() => setReporting(true)}><Icon name="flag" size={14} /> Signaler</button>}
-      {(dto.reportedByMe || report.isSuccess) && <span className="muted small">Signalement transmis.</span>}
-      {reporting && <ReportBox title="Signaler cette publication" pending={report.isPending} error={report.error} onSubmit={(reason, comment) => report.mutate({ reason, comment })} onCancel={() => setReporting(false)} />}
-      <ErrorAlert error={remove.error} />
-    </div>
-  );
-}
-

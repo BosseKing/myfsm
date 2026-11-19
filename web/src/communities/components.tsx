@@ -2,12 +2,15 @@ import "../resources/resources.css";
 import "../announcements/announcements.css";
 import "./communities.css";
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
-import { useRef, useState } from "react";
+import { useRef, useState, type ReactNode } from "react";
 import { Link } from "react-router";
 import { api, call } from "../api/client";
 import { formatRelative } from "../announcements/announcements";
 import { Markdown, ReportBox } from "../announcements/components";
 import { Icon } from "../components/Icon";
+import type { MenuItem } from "../components/Menu";
+import { PersonAvatar, SocialAction, SocialCard } from "../components/Social";
+import type { Schemas } from "../api/client";
 import { Alert, Button, ErrorAlert, Loading } from "../components/ui";
 import { formatDateTime } from "../format";
 import {
@@ -22,26 +25,41 @@ export function CommunityAvatar({ name, url, size = 48 }: { name: string; url?: 
     : <span className="c-avatar c-avatar-text" style={{ width: size, height: size, fontSize: size * 0.36 }} aria-hidden>{initials(name)}</span>;
 }
 
-/** Carte d'annuaire : logo, nom, catégorie (texte gris), compteurs, ma place. */
+/** Carte d'annuaire : logo, nom, catégorie (texte gris), description, compteurs ; ma place toujours en haut à droite. */
 export function CommunityCard({ c }: { c: CommunitySummary }) {
   const mine = c.myMembership === "Confirme" ? "Membre" : c.myRole !== "Aucun" ? "Équipe" : c.iFollow ? "Abonné" : c.myMembership === "Invite" ? "Invité" : null;
   return (
     <Link to={communityPath(c)} className="c-card">
-      <CommunityAvatar name={c.name} url={c.imageUrl} />
+      <CommunityAvatar name={c.name} url={c.imageUrl} size={56} />
       <span className="c-card-main">
+        <strong>{c.name}</strong>
         <span className="c-card-line">
           {c.kind === "Club" ? categoryLabel(c.category) : c.visibility === "Secret" ? "Groupe secret" : "Groupe"}
           {c.status === "EnAttente" && <> · en attente de validation</>}
         </span>
-        <strong>{c.name}</strong>
         <span className="c-card-desc">{c.shortDescription}</span>
         <span className="c-card-meta">
-          {c.kind === "Club" && <span>{followerCount(c.followerCount)}</span>}
-          <span>{memberCount(c.memberCount)}</span>
+          <span>{c.kind === "Club" && <>{followerCount(c.followerCount)} · </>}{memberCount(c.memberCount)}</span>
           {mine && <span className="role-badge">{mine}</span>}
         </span>
       </span>
     </Link>
+  );
+}
+
+/** Rangée compacte « Mes clubs » / « Mes groupes » : logo et nom, défile horizontalement. */
+export function CommunityStrip({ items }: { items: CommunitySummary[] }) {
+  return (
+    <ul className="c-strip">
+      {items.map((c) => (
+        <li key={c.id}>
+          <Link to={communityPath(c)}>
+            <CommunityAvatar name={c.name} url={c.imageUrl} size={56} />
+            <span>{c.name}</span>
+          </Link>
+        </li>
+      ))}
+    </ul>
   );
 }
 
@@ -107,16 +125,8 @@ function Images({ images }: { images: FeedPost["images"] }) {
   );
 }
 
-/** Événement : date, heure, lieu, « Ça m'intéresse » avec compteur. */
-function EventBlock({ post, onChange }: { post: FeedPost; onChange?: (p: PostDto) => void }) {
-  const queryClient = useQueryClient();
-  const event = post.event!;
-  const toggle = useMutation({
-    mutationFn: () => event.interestedByMe
-      ? call(api.DELETE("/api/posts/{id}/interest", { params: { path: { id: post.id } } }))
-      : call(api.PUT("/api/posts/{id}/interest", { params: { path: { id: post.id } } })),
-    onSuccess: (p) => { onChange?.(p); void queryClient.invalidateQueries({ queryKey: ["feed"] }); void queryClient.invalidateQueries({ queryKey: ["posts"] }); },
-  });
+/** Événement : date, heure, lieu (le bouton « Ça m'intéresse » est dans la barre d'actions de la carte). */
+function EventInfo({ event }: { event: NonNullable<FeedPost["event"]> }) {
   const date = new Date(event.startsAt);
   return (
     <div className="p-event">
@@ -127,54 +137,104 @@ function EventBlock({ post, onChange }: { post: FeedPost; onChange?: (p: PostDto
       <span className="p-event-main">
         <strong>{date.toLocaleDateString("fr-FR", { weekday: "long", day: "numeric", month: "long" })} à {date.toLocaleTimeString("fr-FR", { hour: "2-digit", minute: "2-digit" })}</strong>
         {event.place && <span className="muted small"><Icon name="pin" size={14} /> {event.place}</span>}
-        <span className="muted small">{event.interestedCount} intéressé{event.interestedCount > 1 ? "s" : ""}</span>
       </span>
-      <Button size="small" variant={event.interestedByMe ? "secondary" : "primary"} loading={toggle.isPending} onClick={() => toggle.mutate()}>
-        {event.interestedByMe ? "Intéressé ✓" : "Ça m'intéresse"}
-      </Button>
     </div>
   );
 }
 
+function useInterest(post: FeedPost, onChange?: (p: PostDto) => void) {
+  const queryClient = useQueryClient();
+  return useMutation({
+    mutationFn: () => post.event?.interestedByMe
+      ? call(api.DELETE("/api/posts/{id}/interest", { params: { path: { id: post.id } } }))
+      : call(api.PUT("/api/posts/{id}/interest", { params: { path: { id: post.id } } })),
+    onSuccess: (p) => { onChange?.(p); void queryClient.invalidateQueries({ queryKey: ["feed"] }); void queryClient.invalidateQueries({ queryKey: ["posts"] }); },
+  });
+}
+
+const plural = (n: number, word: string) => `${n} ${word}${n > 1 ? "s" : ""}`;
+
 /**
- * Publication (fil, page du club / groupe). L'en-tête montre le club ou le groupe ; « Événement » et la catégorie
- * restent du texte gris.
+ * Publication au format unique du fil : club ou groupe (ou auteur) en en-tête, texte, événement, médias en pleine
+ * largeur, compteurs, puis « Ça m'intéresse » (événement) et « Commenter ». Signaler / Supprimer : menu ⋯.
  */
-export function PostCard({ dto, post, showCommunity = true, onChange }: {
+export function PostCard({ dto, post, showCommunity = true, onChange, menu, extra }: {
   dto?: PostDto; post: FeedPost; showCommunity?: boolean; onChange?: (p: PostDto) => void;
+  menu?: (MenuItem | false | null | undefined)[]; extra?: ReactNode;
 }) {
   const status = dto?.status;
+  const interest = useInterest(post, onChange);
+  const path = communityPath({ kind: post.communityKind, slug: post.communitySlug });
+  const to = `/publications/${post.id}`;
+  const event = post.event;
+  const stats = [
+    event && event.interestedCount > 0 && <span key="i">{plural(event.interestedCount, "intéressé")}</span>,
+    post.commentCount > 0 && <span key="c">{plural(post.commentCount, "commentaire")}</span>,
+  ].filter(Boolean);
   return (
-    <article className="p-card">
-      <header className="p-head">
-        {showCommunity && <Link to={communityPath({ kind: post.communityKind, slug: post.communitySlug })} aria-hidden tabIndex={-1}><CommunityAvatar name={post.communityName} url={post.communityImageUrl} size={40} /></Link>}
-        <span className="p-head-main">
-          {showCommunity ? (
-            <Link className="p-community" to={communityPath({ kind: post.communityKind, slug: post.communitySlug })}>{post.communityName}</Link>
-          ) : <strong className="p-community">{post.authorName}</strong>}
-          <span className="ann-line">
-            <span>{post.communityKind === "Club" ? "Club" : "Groupe"}</span>
-            {showCommunity && <><span aria-hidden>·</span><span>{post.authorName}</span></>}
-            <span aria-hidden>·</span><span>{formatRelative(post.createdAt)}{post.editedAt && " · modifiée"}</span>
-            {post.kind === "Evenement" && <><span aria-hidden>·</span><span>Événement</span></>}
-            {post.isNew && <span className="new-badge">Nouveau</span>}
-          </span>
-        </span>
-      </header>
-
+    <SocialCard
+      avatar={showCommunity
+        ? <Link to={path} aria-hidden tabIndex={-1}><CommunityAvatar name={post.communityName} url={post.communityImageUrl} size={40} /></Link>
+        : <PersonAvatar name={post.authorName} />}
+      title={showCommunity ? <Link to={path}>{post.communityName}</Link> : post.authorName}
+      subtitle={<>
+        {showCommunity && <span>{post.authorName}</span>}
+        <span>{formatRelative(post.createdAt)}{post.editedAt && " · modifiée"}</span>
+        {post.kind === "Evenement" && <span>Événement</span>}
+      </>}
+      aside={post.isNew ? <span className="new-badge">Nouveau</span> : undefined}
+      menu={menu}
+      stats={stats.length > 0 ? stats : undefined}
+      actions={<>
+        {event && (
+          <SocialAction icon="sparkle" active={event.interestedByMe} disabled={interest.isPending} onClick={() => interest.mutate()}>
+            {event.interestedByMe ? "Intéressé" : "Ça m'intéresse"}
+          </SocialAction>
+        )}
+        <SocialAction icon="chat" to={`${to}#commentaires`}>Commenter</SocialAction>
+      </>}
+    >
       {status === "EnTraitement" && <Alert kind="info">Vidéo en cours de traitement : la publication sera visible dès qu'elle est prête.</Alert>}
       {status === "Echec" && <Alert kind="error">La vidéo n'a pas pu être traitée{dto?.processingError ? ` : ${dto.processingError}` : ""}. Supprime cette publication et renvoie la vidéo.</Alert>}
       {status === "Masquee" && <Alert kind="warning">Masquée après des signalements : en attente de modération.</Alert>}
-
       {post.body && <div className="p-body"><Markdown source={post.body} /></div>}
-      {post.event && <EventBlock post={post} onChange={onChange} />}
-      <Images images={post.images} />
-      {post.video && <VideoBlock video={post.video} />}
+      {event && <EventInfo event={event} />}
+      {post.images.length > 0 && <div className="s-media"><Images images={post.images} /></div>}
+      {post.video && <div className="s-media"><VideoBlock video={post.video} /></div>}
+      <ErrorAlert error={interest.error} />
+      {extra}
+    </SocialCard>
+  );
+}
 
-      <footer className="p-foot">
-        <Link to={`/publications/${post.id}`} className="p-action"><Icon name="chat" size={16} /> {post.commentCount > 0 ? `${post.commentCount} commentaire${post.commentCount > 1 ? "s" : ""}` : "Commenter"}</Link>
-      </footer>
-    </article>
+/** Publication avec ses actions (menu ⋯ : supprimer, signaler) — page du club, page de la publication. */
+export function PostItem({ dto, showCommunity = true, onChange, onDeleted }: {
+  dto: PostDto; showCommunity?: boolean; onChange?: () => void; onDeleted?: () => void;
+}) {
+  const queryClient = useQueryClient();
+  const [reporting, setReporting] = useState(false);
+  const remove = useMutation({
+    mutationFn: () => call(api.DELETE("/api/posts/{id}", { params: { path: { id: dto.post.id } } })),
+    onSuccess: () => { void queryClient.invalidateQueries({ queryKey: ["posts"] }); void queryClient.invalidateQueries({ queryKey: ["feed"] }); (onDeleted ?? onChange)?.(); },
+  });
+  const report = useMutation({
+    mutationFn: (v: { reason: Schemas["ReportReason"]; comment: string | null }) =>
+      call(api.POST("/api/posts/{id}/reports", { params: { path: { id: dto.post.id } }, body: v })),
+    onSuccess: () => { setReporting(false); void queryClient.invalidateQueries({ queryKey: ["posts"] }); },
+  });
+  const reported = dto.reportedByMe || report.isSuccess;
+  return (
+    <PostCard dto={dto} post={dto.post} showCommunity={showCommunity} onChange={onChange}
+      menu={[
+        dto.canReport && !reported && { label: "Signaler", icon: "flag", onSelect: () => setReporting(true) },
+        dto.canDelete && { label: "Supprimer", icon: "trash", danger: true, onSelect: () => { if (confirm("Supprimer cette publication ?")) remove.mutate(); } },
+      ]}
+      extra={<>
+        {reported && <p className="s-note"><Icon name="flag" size={14} /> Signalement transmis.</p>}
+        {reporting && <ReportBox title="Signaler cette publication" pending={report.isPending} error={report.error}
+          onSubmit={(reason, comment) => report.mutate({ reason, comment })} onCancel={() => setReporting(false)} />}
+        <ErrorAlert error={remove.error} />
+      </>} />
   );
 }
 
@@ -321,7 +381,7 @@ export function PostComments({ postId }: { postId: string }) {
     onSuccess: () => { setBody(""); refresh(); },
   });
   return (
-    <section className="ann-comments" aria-label="Commentaires">
+    <section className="ann-comments" id="commentaires" aria-label="Commentaires">
       <h2 className="feed-section-title">Commentaires</h2>
       {comments.isPending ? <Loading /> : comments.isError ? <ErrorAlert error={comments.error} /> : comments.data.length === 0 ? (
         <p className="muted small">Pas encore de commentaire.</p>

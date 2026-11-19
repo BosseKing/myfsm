@@ -32,8 +32,8 @@ RUN dotnet publish src/Host/FsmHub.Api/FsmHub.Api.csproj -c Release -a $TARGETAR
 
 FROM mcr.microsoft.com/dotnet/aspnet:10.0 AS runtime
 # ffmpeg / ffprobe : recompression des vidéos des clubs (paquets disponibles en amd64 et arm64).
-RUN apt-get update \
-    && apt-get install -y --no-install-recommends ffmpeg \
+RUN apt-get -o Acquire::Retries=5 update \
+    && apt-get -o Acquire::Retries=5 install -y --no-install-recommends ffmpeg \
     && rm -rf /var/lib/apt/lists/* \
     && ffmpeg -hide_banner -version | head -n 1
 WORKDIR /app

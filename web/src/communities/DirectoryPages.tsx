@@ -6,7 +6,7 @@ import { isStudent } from "../auth/session";
 import { useMe } from "../auth/useMe";
 import { VerifyGate } from "../announcements/components";
 import { Icon } from "../components/Icon";
-import { Button, ErrorAlert, Loading } from "../components/ui";
+import { Button, ErrorAlert } from "../components/ui";
 import { isForbidden } from "../resources/resources";
 import {
   CLUB_CATEGORIES, communityPath, uploadLogo,
@@ -14,6 +14,8 @@ import {
 } from "./communities";
 import { CommunityAvatar, CommunityCard, CommunityStrip, PostComments, PostItem } from "./components";
 import { BackLink } from "../components/Social";
+import { confirmAction } from "../components/Feedback";
+import { SkeletonFeed, SkeletonGrid } from "../components/Feedback";
 
 /** Sous-onglets de l'onglet Clubs. */
 export function ClubsTabs() {
@@ -91,7 +93,7 @@ export function ClubsPage() {
                 ))}
               </div>
             </div>
-            {list.isPending ? <Loading /> : list.isError ? <ErrorAlert error={list.error} /> : list.data.items.length === 0 ? (
+            {list.isPending ? <SkeletonGrid /> : list.isError ? <ErrorAlert error={list.error} /> : list.data.items.length === 0 ? (
               <p className="res-empty">{q || category ? "Aucun club ne correspond." : "Aucun club pour l'instant. Lance le premier !"}</p>
             ) : (
               <div className="c-grid">{list.data.items.map((c) => <CommunityCard key={c.id} c={c} />)}</div>
@@ -151,7 +153,7 @@ export function GroupsPage() {
                     <span className="actions">
                       <Button size="small" onClick={() => respond.mutate({ id: inv.group.id, action: "accept" })}>Accepter</Button>
                       <Button size="small" variant="secondary" onClick={() => respond.mutate({ id: inv.group.id, action: "decline" })}>Refuser</Button>
-                      <button type="button" className="btn-link small" onClick={() => confirm("Ne plus jamais recevoir d'invitation de ce groupe ?") && respond.mutate({ id: inv.group.id, action: "ignore" })}>Ignorer ce groupe</button>
+                      <button type="button" className="btn-link small" onClick={() => void confirmAction({ title: "Ne plus jamais recevoir d'invitation de ce groupe ?", danger: true }).then((ok) => { if (ok) respond.mutate({ id: inv.group.id, action: "ignore" }); })}>Ignorer ce groupe</button>
                     </span>
                   </div>
                 ))}
@@ -161,7 +163,7 @@ export function GroupsPage() {
           )}
           <section className="res-section">
             <h2>Mes groupes</h2>
-            {mine.isPending ? <Loading /> : mine.isError ? <ErrorAlert error={mine.error} /> : mine.data.length === 0 ? (
+            {mine.isPending ? <SkeletonGrid count={2} /> : mine.isError ? <ErrorAlert error={mine.error} /> : mine.data.length === 0 ? (
               <p className="res-empty">Tu ne fais partie d'aucun groupe. Crée-en un ou rejoins un groupe visible.</p>
             ) : <CommunityStrip items={mine.data} />}
           </section>
@@ -172,7 +174,7 @@ export function GroupsPage() {
               <input type="search" placeholder="Nom du groupe" aria-label="Rechercher un groupe" value={text} onChange={(e) => setText(e.target.value)} />
             </label>
             <p className="muted small c-hint">Les groupes secrets n'apparaissent jamais ici : on y entre seulement sur invitation.</p>
-            {search.isPending ? <Loading /> : search.isError ? <ErrorAlert error={search.error} /> : search.data.length === 0 ? (
+            {search.isPending ? <SkeletonGrid count={2} /> : search.isError ? <ErrorAlert error={search.error} /> : search.data.length === 0 ? (
               <p className="res-empty">Aucun groupe visible ne correspond.</p>
             ) : <div className="c-grid">{search.data.map((c) => <CommunityCard key={c.id} c={c} />)}</div>}
           </section>
@@ -295,7 +297,7 @@ export function PostPage() {
   const { id = "" } = useParams();
   const navigate = useNavigate();
   const post = useQuery({ queryKey: ["posts", "detail", id], queryFn: () => call(api.GET("/api/posts/{id}", { params: { path: { id } } })), retry: false });
-  if (post.isPending) return <main className="page"><Loading /></main>;
+  if (post.isPending) return <main className="page page-narrow-md"><SkeletonFeed count={1} /></main>;
   if (post.isError) return <main className="page">{isForbidden(post.error) ? <Gate /> : <><ErrorAlert error={post.error} /><Link to="/">Retour au fil</Link></>}</main>;
   return (
     <main className="page page-narrow-md">

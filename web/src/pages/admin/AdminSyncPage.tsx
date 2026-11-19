@@ -4,6 +4,7 @@ import { ApiError } from "../../api/errors";
 import { Alert, Button, ErrorAlert, Loading, PageHeader } from "../../components/ui";
 import { formatDateTime } from "../../format";
 import { AdminTimetableCard } from "./AdminTimetableCard";
+import { confirmAction } from "../../components/Feedback";
 
 type Run = Schemas["GroupImportResult"];
 
@@ -127,7 +128,7 @@ export function AdminSyncPage() {
           <ErrorAlert error={newYear.error} />
           <Button variant="danger" loading={newYear.isPending} style={{ marginTop: ".75rem" }}
             onClick={() => {
-              if (confirm("Tous les étudiants devront rechoisir leur classe. Continuer ?")) newYear.mutate();
+              void confirmAction({ title: "Tous les étudiants devront rechoisir leur classe. Continuer ?", danger: true }).then((ok) => { if (ok) newYear.mutate(); });
             }}>
             Démarrer une nouvelle année
           </Button>

@@ -8,12 +8,13 @@ import { Icon, type IconName } from "../components/Icon";
 import { PersonAvatar } from "../components/Social";
 import { categoryLabel, communityPath, followerCount } from "../communities/communities";
 import { CommunityAvatar, PostCard } from "../communities/components";
-import { Alert, Button, ErrorAlert, Loading } from "../components/ui";
+import { Alert, Button, ErrorAlert } from "../components/ui";
 import { roleLabels, UNIVERSITY_DOMAIN } from "../format";
 import { NowSummary, useTodayHeading } from "../timetable/NowSummary";
 import { formatLongDay } from "../timetable/timetable";
 import { canPublish, CATEGORIES, type AnnouncementCategory, type FeedFilter } from "./announcements";
 import { AnnouncementCard, ResourceGroupRow, VerifyGate } from "./components";
+import { SkeletonCard, SkeletonFeed } from "../components/Feedback";
 
 const FILTERS: [FeedFilter, string][] = [["Tout", "Tout"], ["Annonces", "Annonces"], ["Ressources", "Ressources"], ["Communautes", "Clubs & groupes"]];
 
@@ -227,7 +228,7 @@ function Feed() {
         )}
       </div>
 
-      {feed.isPending ? <Loading label="Chargement du fil…" /> : feed.isError ? (
+      {feed.isPending ? <SkeletonFeed label="Chargement du fil" /> : feed.isError ? (
         <ErrorAlert error={feed.error} />
       ) : (
         <>
@@ -256,7 +257,7 @@ function Feed() {
           )}
 
           <div ref={sentinel} className="feed-more">
-            {feed.isFetchingNextPage ? <Loading label="Chargement…" />
+            {feed.isFetchingNextPage ? <div className="feed-next"><SkeletonCard /></div>
               : feed.hasNextPage ? <Button variant="secondary" onClick={() => void feed.fetchNextPage()}>Afficher plus</Button>
                 : items.length > 0 && <Link to="/annonces/expirees" className="muted small">Voir les annonces expirées</Link>}
           </div>

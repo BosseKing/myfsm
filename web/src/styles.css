@@ -23,6 +23,9 @@
   --color-accent-soft: #ecebff;
   --color-accent-subtle: rgb(91 76 240 / 8%);
   --color-on-accent: #ffffff;
+  --color-on-kind: #ffffff;
+  --skeleton: #ececf3;
+  --skeleton-shine: #f6f6fa;
 
   /* Palette vive (chaque couleur a un rôle) */
   --violet: #5b4cf0;  --violet-soft: #ecebff;  --violet-ink: #3f31c8;   /* Cours magistral */
@@ -88,19 +91,49 @@
   -webkit-font-smoothing: antialiased;
 }
 
+/* Mode sombre : choix de l'utilisateur (data-theme="dark") ou réglage du téléphone si « Système ». */
+:root[data-theme="dark"] {
+  --color-bg: #0d0c14;
+  --color-surface: #17161f;
+  --color-bg-subtle: #222130;
+  --color-border: #2d2c3b;
+  --color-text: #f2f1f8;
+  --color-text-secondary: #a8a7bb;
+  --color-accent: #8c7dff;
+  --color-accent-hover: #a296ff;
+  --color-accent-soft: #272352;
+  --color-accent-subtle: rgb(140 125 255 / 12%);
+  --color-on-accent: #0d0c14;
+  --color-on-kind: #0d0c14;
+  --violet: #8c7dff;  --violet-soft: #272352;  --violet-ink: #c3bbff;
+  --coral: #ff8a63;   --coral-soft: #3a1f17;   --coral-ink: #ffb59c;
+  --mint: #3ddba7;    --mint-soft: #123128;    --mint-ink: #7ff0c8;
+  --sky: #5ea6ff;     --sky-soft: #142a47;     --sky-ink: #a9cdff;
+  --sun: #ffd166;     --sun-soft: #352a0f;     --sun-ink: #ffdd8a;
+  --pink: #ff74b5;    --pink-soft: #3a1529;    --pink-ink: #ffa6cf;
+  --color-danger: #ff6b6e;
+  --color-danger-soft: #3a1617;
+  --color-focus: rgb(140 125 255 / 45%);
+  --shadow: 0 0 0 1px #24232f;
+  --shadow-lg: 0 0 0 1px #2d2c3b, 0 18px 40px -20px rgb(0 0 0 / 80%);
+  --skeleton: #24232f;
+  --skeleton-shine: #2e2d3c;
+  color-scheme: dark;
+}
 @media (prefers-color-scheme: dark) {
-  :root {
+  :root:not([data-theme="light"]) {
     --color-bg: #0d0c14;
     --color-surface: #17161f;
-    --color-bg-subtle: #201f2b;
-    --color-border: #2b2a38;
+    --color-bg-subtle: #222130;
+    --color-border: #2d2c3b;
     --color-text: #f2f1f8;
-    --color-text-secondary: #a3a2b6;
+    --color-text-secondary: #a8a7bb;
     --color-accent: #8c7dff;
     --color-accent-hover: #a296ff;
     --color-accent-soft: #272352;
     --color-accent-subtle: rgb(140 125 255 / 12%);
     --color-on-accent: #0d0c14;
+    --color-on-kind: #0d0c14;
     --violet: #8c7dff;  --violet-soft: #272352;  --violet-ink: #c3bbff;
     --coral: #ff8a63;   --coral-soft: #3a1f17;   --coral-ink: #ffb59c;
     --mint: #3ddba7;    --mint-soft: #123128;    --mint-ink: #7ff0c8;
@@ -110,8 +143,10 @@
     --color-danger: #ff6b6e;
     --color-danger-soft: #3a1617;
     --color-focus: rgb(140 125 255 / 45%);
-    --shadow: 0 1px 0 rgb(0 0 0 / 30%);
-    --shadow-lg: 0 18px 40px -20px rgb(0 0 0 / 80%);
+    --shadow: 0 0 0 1px #24232f;
+    --shadow-lg: 0 0 0 1px #2d2c3b, 0 18px 40px -20px rgb(0 0 0 / 80%);
+    --skeleton: #24232f;
+    --skeleton-shine: #2e2d3c;
     color-scheme: dark;
   }
 }
@@ -182,11 +217,20 @@ code { font-size: var(--text-sm); background: var(--color-bg-subtle); padding: 2
 .menu-head strong { font-weight: var(--weight-semibold); }
 .me-menu .menu-head .p-avatar { width: 48px !important; height: 48px !important; font-size: 18px !important; }
 
+/* Sélecteur segmenté (apparence, vue de l'emploi du temps) */
+.segmented { display: inline-flex; gap: 2px; padding: 3px; border-radius: var(--radius-pill); background: var(--color-bg-subtle); }
+.segmented button { display: inline-flex; align-items: center; justify-content: center; gap: var(--space-1); min-height: 34px; padding: 0 var(--space-3); border: 0; border-radius: var(--radius-pill); background: none; color: var(--color-text-secondary); font: inherit; font-size: var(--text-sm); font-weight: var(--weight-semibold); white-space: nowrap; cursor: pointer; }
+.segmented button:hover { color: var(--color-text); }
+.segmented button[aria-checked="true"], .segmented button[aria-pressed="true"] { background: var(--color-surface); color: var(--color-text); box-shadow: 0 1px 3px rgb(21 20 31 / 12%), 0 0 0 1px var(--color-border); }
+.segmented-compact { display: flex; width: 100%; }
+.segmented-compact button { flex: 1; min-height: 32px; padding: 0 var(--space-2); font-size: 12px; }
+.menu-theme { display: flex; flex-direction: column; gap: var(--space-2); padding: var(--space-2) var(--space-3) var(--space-3); margin-bottom: var(--space-1); border-bottom: 1px solid var(--color-border); }
+
 /* Menus déroulants (⋯, avatar) */
 .menu { position: relative; flex: none; }
 .menu-dots { width: 36px; height: 36px; border: 0; background: none; color: var(--color-text-secondary); }
 .menu-dots:hover { background: var(--color-bg-subtle); color: var(--color-text); }
-.menu-panel { position: absolute; top: calc(100% + var(--space-1)); z-index: 40; min-width: 220px; max-width: min(320px, calc(100vw - 2 * var(--space-4))); padding: var(--space-1); border-radius: var(--radius); background: var(--color-surface); box-shadow: 0 0 0 1px var(--color-border), var(--shadow-lg); }
+.menu-panel { position: absolute; top: calc(100% + var(--space-1)); z-index: 40; min-width: 240px; max-width: min(320px, calc(100vw - 2 * var(--space-4))); padding: var(--space-1); border-radius: var(--radius); background: var(--color-surface); box-shadow: 0 0 0 1px var(--color-border), var(--shadow-lg); }
 .menu-end { right: 0; }
 .menu-start { left: 0; }
 .menu-item { display: flex; align-items: center; gap: var(--space-3); width: 100%; min-height: 42px; padding: 0 var(--space-3); border: 0; border-radius: var(--radius-sm); background: none; color: var(--color-text); font: inherit; font-size: var(--text-sm); font-weight: var(--weight-medium); text-align: left; cursor: pointer; }

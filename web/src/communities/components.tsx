@@ -17,6 +17,7 @@ import {
   categoryLabel, communityPath, followerCount, initials, memberCount, uploadPostImage, uploadVideo, videoDuration,
   type CommunityDetail, type CommunitySummary, type FeedPost, type PostDto,
 } from "./communities";
+import { confirmAction } from "../components/Feedback";
 
 /** Logo du club / image du groupe, ou initiales sur fond neutre. */
 export function CommunityAvatar({ name, url, size = 48 }: { name: string; url?: string | null; size?: number }) {
@@ -227,7 +228,7 @@ export function PostItem({ dto, showCommunity = true, onChange, onDeleted }: {
     <PostCard dto={dto} post={dto.post} showCommunity={showCommunity} onChange={onChange}
       menu={[
         dto.canReport && !reported && { label: "Signaler", icon: "flag", onSelect: () => setReporting(true) },
-        dto.canDelete && { label: "Supprimer", icon: "trash", danger: true, onSelect: () => { if (confirm("Supprimer cette publication ?")) remove.mutate(); } },
+        dto.canDelete && { label: "Supprimer", icon: "trash", danger: true, onSelect: () => { void confirmAction({ title: "Supprimer cette publication ?", danger: true }).then((ok) => { if (ok) remove.mutate(); }); } },
       ]}
       extra={<>
         {reported && <p className="s-note"><Icon name="flag" size={14} /> Signalement transmis.</p>}
@@ -412,7 +413,7 @@ function CommentRow({ c, onChange }: { c: import("../api/client").Schemas["PostC
       {c.status === "Masque" && <p className="ann-status">Masqué après des signalements : en attente de modération.</p>}
       <p className="comment-body">{c.body}</p>
       <div className="comment-actions">
-        {c.canDelete && <button type="button" className="btn-link small" onClick={() => confirm("Supprimer ce commentaire ?") && remove.mutate()}>Supprimer</button>}
+        {c.canDelete && <button type="button" className="btn-link small" onClick={() => void confirmAction({ title: "Supprimer ce commentaire ?", danger: true }).then((ok) => { if (ok) remove.mutate(); })}>Supprimer</button>}
         {c.canReport && !reporting && <button type="button" className="btn-link small report-link" onClick={() => setReporting(true)}>Signaler</button>}
         {c.reportedByMe && <span className="muted small">Signalé</span>}
       </div>

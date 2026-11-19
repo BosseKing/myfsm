@@ -13,6 +13,8 @@ import { CommunityAvatar, PostComposer, PostItem } from "./components";
 import { CommunityForm } from "./DirectoryPages";
 import { Menu } from "../components/Menu";
 import { BackLink } from "../components/Social";
+import { confirmAction } from "../components/Feedback";
+import { Skeleton, SkeletonFeed, SkeletonRows } from "../components/Feedback";
 
 type Tab = "publications" | "membres" | "apropos";
 
@@ -27,7 +29,7 @@ export function CommunityPage({ kind }: { kind: CommunityKind }) {
   const tab = (params.get("onglet") as Tab | null) ?? "publications";
   const back = kind === "Club" ? <BackLink to="/clubs">Clubs</BackLink> : <BackLink to="/groupes">Groupes</BackLink>;
 
-  if (detail.isPending) return <main className="page"><Loading /></main>;
+  if (detail.isPending) return <main className="page page-community">{back}<CoverSkeleton /><SkeletonFeed count={2} /></main>;
   if (detail.isError) {
     return (
       <main className="page">
@@ -140,7 +142,7 @@ function CommunityHeader({ d, tabs }: { d: CommunityDetail; tabs: ReactNode }) {
               pendingRequest && { label: "Annuler ma demande", icon: "x", onSelect: () => cancel.mutate() },
               inside && {
                 label: isClub ? "Quitter le club" : "Quitter le groupe", icon: "logout", danger: true,
-                onSelect: () => { if (confirm(isClub ? "Quitter ce club ?" : "Quitter ce groupe ?")) leave.mutate(); },
+                onSelect: () => { void confirmAction({ title: isClub ? "Quitter ce club ?" : "Quitter ce groupe ?", danger: true }).then((ok) => { if (ok) leave.mutate(); }); },
               },
             ]} />
           </div>
@@ -181,7 +183,7 @@ function Posts({ d }: { d: CommunityDetail }) {
   return (
     <section className="c-posts">
       {d.canPublish && <PostComposer community={d} onPublished={refresh} />}
-      {posts.isPending ? <Loading /> : posts.isError ? <ErrorAlert error={posts.error} /> : items.length === 0 ? (
+      {posts.isPending ? <SkeletonFeed count={2} /> : posts.isError ? <ErrorAlert error={posts.error} /> : items.length === 0 ? (
         <p className="feed-empty">Aucune publication pour l'instant.</p>
       ) : (
         <div className="feed-list">
@@ -198,7 +200,7 @@ function Members({ d }: { d: CommunityDetail }) {
     queryKey: ["communities", "people", d.community.id],
     queryFn: () => call(api.GET("/api/communities/{id}/people", { params: { path: { id: d.community.id } } })),
   });
-  if (people.isPending) return <Loading />;
+  if (people.isPending) return <SkeletonRows count={5} />;
   if (people.isError) return <ErrorAlert error={people.error} />;
   const team = people.data.filter((p) => p.role !== "Aucun");
   const members = people.data.filter((p) => p.role === "Aucun");
@@ -357,9 +359,9 @@ function ManageMembers({ d }: { d: CommunityDetail }) {
             </select>
           )}
           {iAmOwner && p.membership === "Confirme" && (
-            <Button size="small" variant="secondary" onClick={() => confirm(`Transmettre ton rôle de ${kind === "Club" ? "responsable" : "créateur"} à ${p.name} ? Tu deviendras administrateur.`) && transfer.mutate(p.userId)}>Passation</Button>
+            <Button size="small" variant="secondary" onClick={() => void confirmAction({ title: `Transmettre ton rôle de ${kind === "Club" ? "responsable" : "créateur"} à ${p.name} ? Tu deviendras administrateur.` }).then((ok) => { if (ok) transfer.mutate(p.userId); })}>Passation</Button>
           )}
-          <Button size="small" variant="secondary" onClick={() => confirm(`Retirer ${p.name} ?${kind === "Groupe" ? " Il ne pourra pas redemander à rejoindre pendant 30 jours." : ""}`) && remove.mutate(p.userId)}>Retirer</Button>
+          <Button size="small" variant="secondary" onClick={() => void confirmAction({ title: `Retirer ${p.name} ?${kind === "Groupe" ? " Il ne pourra pas redemander à rejoindre pendant 30 jours." : ""}`, danger: true }).then((ok) => { if (ok) remove.mutate(p.userId); })}>Retirer</Button>
         </span>
       )} />
       <ErrorAlert error={setRole.error ?? remove.error ?? transfer.error} />
@@ -471,10 +473,23 @@ function Settings({ d }: { d: CommunityDetail }) {
         <section className="card c-danger">
           <h2>Supprimer</h2>
           <p className="muted small">Le contenu disparaît immédiatement ; les fichiers sont effacés ensuite. Cette action ne peut pas être annulée.</p>
-          <Button variant="danger" loading={remove.isPending} onClick={() => confirm(`Supprimer définitivement « ${d.community.name} » ?`) && remove.mutate()}>Supprimer {d.community.kind === "Club" ? "le club" : "le groupe"}</Button>
+          <Button variant="danger" loading={remove.isPending} onClick={() => void confirmAction({ title: `Supprimer définitivement « ${d.community.name} » ?`, danger: true }).then((ok) => { if (ok) remove.mutate(); })}>Supprimer {d.community.kind === "Club" ? "le club" : "le groupe"}</Button>
           <ErrorAlert error={remove.error} />
         </section>
       )}
     </>
+  );
+}
+
+/** Squelette de l'en-tête d'un club ou d'un groupe (bannière, logo, nom). */
+function CoverSkeleton() {
+  return (
+    <div className="c-cover" aria-hidden>
+      <div className="c-banner" />
+      <div className="c-cover-body">
+        <Skeleton width={96} height={96} radius={16} className="c-cover-sk-avatar" />
+        <div className="sk-col"><Skeleton width="50%" height={28} /><Skeleton width="35%" /></div>
+      </div>
+    </div>
   );
 }

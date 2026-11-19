@@ -10,6 +10,7 @@ import {
   type AnnouncementDetail, type CommentDto, type ReportReason,
 } from "./announcements";
 import { Markdown, ReportBox, RoleBadge } from "./components";
+import { confirmAction } from "../components/Feedback";
 
 /** Détail d'une annonce : texte, pièces jointes, historique, commentaires, signalement, modération (admin). */
 export function AnnouncementPage() {
@@ -93,7 +94,7 @@ export function AnnouncementPage() {
               {d.commentsEnabled ? "Désactiver les commentaires" : "Réactiver les commentaires"}
             </Button>
             <Button variant="secondary" size="small" loading={remove.isPending}
-              onClick={() => confirm("Supprimer définitivement cette annonce ?") && remove.mutate()}>Supprimer</Button>
+              onClick={() => void confirmAction({ title: "Supprimer définitivement cette annonce ?", danger: true }).then((ok) => { if (ok) remove.mutate(); })}>Supprimer</Button>
           </div>
         )}
         {d.canEdit && d.reportCount > 0 && <p className="muted small">{d.reportCount} signalement{d.reportCount > 1 ? "s" : ""} transmis à l'administration.</p>}
@@ -212,7 +213,7 @@ function AdminPanel({ id, detail, onChange }: { id: string; detail: Announcement
           <ErrorAlert error={removeIt.error ?? dismiss.error} />
           <div className="actions">
             <Button size="small" disabled={!note.trim()} loading={removeIt.isPending}
-              onClick={() => confirm("Retirer cette annonce ? L'action est tracée.") && removeIt.mutate()}>Retirer</Button>
+              onClick={() => void confirmAction({ title: "Retirer cette annonce ? L'action est tracée.", danger: true }).then((ok) => { if (ok) removeIt.mutate(); })}>Retirer</Button>
             {detail.reportCount > 0 && <Button variant="secondary" size="small" loading={dismiss.isPending} onClick={() => dismiss.mutate()}>Classer sans suite</Button>}
           </div>
         </div>
@@ -297,7 +298,7 @@ function CommentItem({ c, onChange }: { c: CommentDto; onChange: () => void }) {
       <div className="comment-actions">
         {c.canDelete && (
           <button type="button" className="btn-link small" disabled={remove.isPending}
-            onClick={() => confirm(c.isMine ? "Supprimer ton commentaire ?" : "Supprimer ce commentaire de ton annonce ?") && remove.mutate()}>
+            onClick={() => void confirmAction({ title: c.isMine ? "Supprimer ton commentaire ?" : "Supprimer ce commentaire de ton annonce ?", danger: true }).then((ok) => { if (ok) remove.mutate(); })}>
             Supprimer
           </button>
         )}

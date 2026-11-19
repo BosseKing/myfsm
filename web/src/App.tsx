@@ -31,6 +31,7 @@ import { ExpiredAnnouncementsPage, ModerationPage, MyAnnouncementsPage } from ".
 import { ResourcePage } from "./resources/ResourcePage";
 import { WeekPage } from "./timetable/WeekPage";
 import { AppError } from "./components/AppError";
+import { ConfirmHost, Toaster } from "./components/Feedback";
 
 const router = createBrowserRouter([
   {
@@ -123,5 +124,11 @@ function HomeRoute() {
 }
 
 export function App() {
-  return <RouterProvider router={router} />;
+  return (
+    <>
+      <RouterProvider router={router} />
+      <Toaster />
+      <ConfirmHost />
+    </>
+  );
 }

@@ -1,21 +1,13 @@
-import { useEffect, useState } from "react";
 import { Link } from "react-router";
 import { Icon } from "../components/Icon";
-import { ErrorAlert, Loading } from "../components/ui";
+import { ErrorAlert } from "../components/ui";
 import { KindPill, TimetableStatusMessage } from "./components";
 import {
-  addDays, formatDelay, formatWeekday, nowInTunis, toMinutes, useMyTimetable, type MyTimetable, type Session,
+  addDays, formatDelay, formatWeekday, toMinutes, useMyTimetable, useNowTick, type MyTimetable, type Session,
 } from "./timetable";
+import { Skeleton } from "../components/Feedback";
 
-/** Heure courante (Monastir), rafraîchie toutes les 30 s pour faire avancer « en cours / prochain ». */
-function useNow() {
-  const [now, setNow] = useState(() => nowInTunis());
-  useEffect(() => {
-    const timer = setInterval(() => setNow(nowInTunis()), 30_000);
-    return () => clearInterval(timer);
-  }, []);
-  return now;
-}
+const useNow = useNowTick;
 
 type Upcoming = { date: string; session: Session };
 
@@ -46,7 +38,7 @@ export function NowSummary() {
   const nextWeek = useMyTimetable(data?.week ? addDays(data.week.monday, 7) : null, needNextWeek);
   const upcoming = !current && !next ? laterThisWeek ?? firstAfter(nextWeek.data, today) : null;
 
-  if (week.isPending) return <Loading label="Emploi du temps…" />;
+  if (week.isPending) return <Skeleton height={132} radius={18} />;
   if (week.isError) return <ErrorAlert error={week.error} />;
   if (data && !available) return <TimetableStatusMessage data={data} />;
   return (

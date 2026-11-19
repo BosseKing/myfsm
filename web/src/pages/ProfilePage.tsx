@@ -8,8 +8,10 @@ import { useLogout, useLogoutAll } from "../auth/useAuthActions";
 import { useMe } from "../auth/useMe";
 import { Icon } from "../components/Icon";
 import { PersonAvatar } from "../components/Social";
+import { ThemeSwitch } from "../components/ThemeSwitch";
 import { Alert, ErrorAlert } from "../components/ui";
 import { formatDate, roleLabels, UNIVERSITY_DOMAIN, verificationLabels } from "../format";
+import { confirmAction } from "../components/Feedback";
 
 /**
  * Profil façon réseau social : en-tête (bannière neutre, initiales, nom, classe, statut), puis des cartes de
@@ -91,12 +93,18 @@ export function ProfilePage() {
         {(!student || user.isVerified) && <SearchVisibility hidden={user.hideFromSearch ?? false} />}
 
         <section className="card settings-card">
+          <h2>Apparence</h2>
+          <p className="muted small settings-help">Mémorisée sur cet appareil. « Système » suit le réglage de ton téléphone ou de ton ordinateur.</p>
+          <ThemeSwitch />
+        </section>
+
+        <section className="card settings-card">
           <h2>Sécurité</h2>
           <ul className="settings-list">
             <li><Link to="/mot-de-passe" className="settings-link"><span><Icon name="key" size={18} /> Changer de mot de passe</span><Icon name="chevronRight" size={18} /></Link></li>
             <li>
               <button type="button" className="settings-link" disabled={logoutAll.isPending}
-                onClick={() => { if (confirm("Déconnecter tous tes appareils, y compris celui-ci ?")) logoutAll.mutate(); }}>
+                onClick={() => { void confirmAction({ title: "Déconnecter tous tes appareils, y compris celui-ci ?", danger: true }).then((ok) => { if (ok) logoutAll.mutate(); }); }}>
                 <span><Icon name="shield" size={18} /> Déconnecter tous mes appareils</span><Icon name="chevronRight" size={18} />
               </button>
             </li>

@@ -7,6 +7,7 @@ import { App } from "./App";
 import "@fontsource-variable/inter/wght.css";
 import "@fontsource-variable/bricolage-grotesque/index.css";
 import "./styles.css";
+import "./theme";
 
 const queryClient = new QueryClient({
   defaultOptions: {

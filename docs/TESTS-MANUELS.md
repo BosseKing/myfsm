@@ -209,15 +209,24 @@ Une fois récupéré, l'emploi du temps reste en base même si EduPage tombe.
 3. Chaque séance montre l'horaire (aligné à gauche), une carte teintée selon le type (**Cours / TD / TP**), la matière, la salle, le
    nom de l'enseignant tel qu'affiché sur EduPage, et si besoin **Commun à N classes**, **Semaine A/B seulement**,
    **Groupe 1 / 2**.
-4. **Emploi du temps** (onglet) sur téléphone → ✅ pastilles des 6 jours avec le nombre de cours, ouvert sur
-   aujourd'hui ; **glisser** à gauche / à droite change de jour et la pastille suit ; toucher une pastille y va.
-   Badge **Semaine A / B**.
+4. **Emploi du temps** (onglet) → ✅ choix de la vue **Jour / Colonnes / Lignes / Liste**, mémorisé sur
+   l'appareil (par défaut : Jour sur téléphone, Colonnes sur ordinateur). Badge **Semaine A / B**.
+   - **Jour** : bande des 6 jours (points = nombre de cours), ouverte sur aujourd'hui ; **glisser** à gauche /
+     à droite change de jour. Titre « Jeudi 19 novembre · 4 cours · 08:30 – 17:00 », cartes blanches identiques
+     (seule la pastille **Cours / TD / TP** est en couleur, jamais de bordure colorée), **Pause · 15 min** entre
+     deux cours, ligne violette de **l'heure actuelle**, cours en cours entouré de violet avec « fin dans 25 min »
+     et une barre de progression ; cours passés en texte gris (lisibles). Jour sans cours → « Pas de cours » et
+     le **prochain cours**.
+   - **Colonnes** : jours en colonnes, créneaux en lignes, sans cases vides ; colonne du jour teintée.
+   - **Lignes** : jours en lignes, créneaux en colonnes.
+   - **Liste** : toute la semaine, un bloc par jour (« Aujourd'hui » repéré).
+   - Sur téléphone, les vues Colonnes et Lignes défilent horizontalement (heures / jours restent visibles).
 5. Flèches **‹ ›** : semaine précédente / suivante → ✅ les séances « Semaine A » / « Semaine B » alternent ;
    **Aujourd'hui** revient à la semaine en cours.
 6. Aller jusqu'en janvier (ou ouvrir http://localhost:3000/emploi-du-temps?semaine=2027-02-01) → ✅ « Pas
    d'emploi du temps EduPage pour cette période (examens ou vacances) » + bouton **Aller à la dernière semaine**.
-7. Sur ordinateur → ✅ grille horaire : créneaux en lignes, jours en colonnes, cours de 2 créneaux sur deux
-   lignes, aujourd'hui entouré de violet, légende des couleurs en dessous.
+7. Sur ordinateur, vue **Colonnes** → ✅ cours de 2 créneaux sur deux lignes, aujourd'hui repéré, légende des
+   couleurs en dessous. Vue **Jour** : la liste des jours passe à gauche.
 8. Se connecter en **enseignant** ou **admin** → page Accueil : ✅ « L'emploi du temps enseignant arrivera
    bientôt » (jamais « choisis ta classe »).
 9. Admin → Synchro → **Inverser les semaines A et B** → ✅ la semaine en cours change de lettre, et côté
@@ -417,6 +426,14 @@ mieux rangé.
 9. **Onglets de section** partout (gestion d'un club, modération, ressources…) : une seule forme, soulignée ;
    seules les **pastilles** servent de filtres.
 10. Rien ne dépasse de l'écran sur téléphone (pas de défilement horizontal de la page).
+11. **Apparence** : menu avatar (ou Profil → Apparence) → **Clair / Sombre / Système** → ✅ le site change tout de
+    suite, le choix est gardé après rechargement (sans flash blanc) ; « Système » suit le téléphone. L'espace
+    admin a le même choix dans son menu latéral.
+12. **Chargement** : à l'ouverture du site, écran de chargement (logo et barre) ; ensuite, pendant les chargements,
+    des **squelettes** gris à la forme du contenu (cartes du fil, clubs, emploi du temps), jamais « Chargement… ».
+13. **Confirmations** : Quitter un club, Supprimer une publication… → ✅ boîte du site (en bas de l'écran sur
+    téléphone) avec **Annuler** et le verbe de l'action (« Quitter », « Supprimer ») ; Échap ou clic à côté =
+    Annuler. Plus aucune fenêtre grise du navigateur.
 
 ## Couvert uniquement par les tests automatiques
 

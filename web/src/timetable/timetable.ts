@@ -1,4 +1,5 @@
 import { useQuery } from "@tanstack/react-query";
+import { useEffect, useState } from "react";
 import { api, call, type Schemas } from "../api/client";
 
 export type MyTimetable = Schemas["MyTimetableResponse"];
@@ -69,3 +70,13 @@ export function formatDelay(minutes: number) {
 }
 
 export const kindLabels: Record<string, string> = { CR: "Cours", TD: "TD", TP: "TP" };
+
+/** Heure courante (Monastir), rafraîchie toutes les 30 s pour faire avancer « en cours / prochain ». */
+export function useNowTick() {
+  const [now, setNow] = useState(() => nowInTunis());
+  useEffect(() => {
+    const timer = setInterval(() => setNow(nowInTunis()), 30_000);
+    return () => clearInterval(timer);
+  }, []);
+  return now;
+}

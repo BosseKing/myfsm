@@ -7,6 +7,7 @@ import { roleLabels } from "../format";
 import { Icon, type IconName } from "./Icon";
 import { Menu } from "./Menu";
 import { PersonAvatar } from "./Social";
+import { ThemeSwitch } from "./ThemeSwitch";
 
 /**
  * Pages connectées : une interface par rôle.
@@ -97,10 +98,13 @@ function MeMenu() {
     <Menu label="Mon compte" className="me-menu"
       trigger={<><PersonAvatar name={name} size={32} /><span className="me-label">Moi <Icon name="chevronDown" size={14} /></span></>}
       header={
-        <Link to="/profil" className="menu-head">
-          <PersonAvatar name={name} size={48} />
-          <span><strong>{name}</strong><span className="muted small">{subtitle}</span></span>
-        </Link>
+        <>
+          <Link to="/profil" className="menu-head">
+            <PersonAvatar name={name} size={48} />
+            <span><strong>{name}</strong><span className="muted small">{subtitle}</span></span>
+          </Link>
+          <div className="menu-theme"><span className="muted small">Apparence</span><ThemeSwitch compact /></div>
+        </>
       }
       items={[
         { label: "Voir mon profil", icon: "user", to: "/profil" },
@@ -152,6 +156,7 @@ function AdminShell() {
           <span className="admin-nav-sep" />
           <NavLink to="/annonces/nouvelle"><Icon name="plus" size={18} /> Publier une annonce</NavLink>
           <NavLink to="/profil"><Icon name="user" size={18} /> {user.firstName} {user.lastName}</NavLink>
+          <div className="admin-theme"><ThemeSwitch compact /></div>
           <button type="button" className="admin-logout" onClick={() => logout.mutate()} disabled={logout.isPending}>
             <Icon name="arrowRight" size={18} /> Déconnexion
           </button>

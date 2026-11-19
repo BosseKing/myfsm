@@ -7,6 +7,7 @@ import { Alert, Button, ErrorAlert, Loading } from "../components/ui";
 import { formatDate, formatDateTime } from "../format";
 import { statusLabel, VerifyGate } from "./components";
 import { fileLabel, isForbidden, levelLabel, REASONS, reasonLabel, typeLine, type ReportReason } from "./resources";
+import { confirmAction } from "../components/Feedback";
 
 /** Détail : aperçu (PDF, image), téléchargement par URL signée, signalement, modération. */
 export function ResourcePage() {
@@ -105,7 +106,7 @@ export function ResourcePage() {
             <div className="actions">
               <Link className="btn btn-secondary btn-small" to={`/ressources/${r.id}/modifier`}>Modifier</Link>
               <Button variant="secondary" size="small" loading={remove.isPending}
-                onClick={() => confirm("Supprimer définitivement cette ressource ?") && remove.mutate()}>Supprimer</Button>
+                onClick={() => void confirmAction({ title: "Supprimer définitivement cette ressource ?", danger: true }).then((ok) => { if (ok) remove.mutate(); })}>Supprimer</Button>
             </div>
           )}
 
@@ -184,7 +185,7 @@ function ModerationPanel({ id, status, reportCount, onChange }: { id: string; st
           <ErrorAlert error={removeIt.error ?? restore.error} />
           <div className="actions">
             <Button size="small" disabled={!note.trim()} loading={removeIt.isPending}
-              onClick={() => confirm("Retirer cette ressource ? L'action est tracée.") && removeIt.mutate()}>Retirer</Button>
+              onClick={() => void confirmAction({ title: "Retirer cette ressource ? L'action est tracée.", danger: true }).then((ok) => { if (ok) removeIt.mutate(); })}>Retirer</Button>
             {(status === "Masquee" || reportCount > 0) && (
               <Button variant="secondary" size="small" loading={restore.isPending} onClick={() => restore.mutate()}>Remettre en ligne</Button>
             )}

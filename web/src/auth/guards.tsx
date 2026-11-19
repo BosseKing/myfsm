@@ -1,6 +1,6 @@
 import { Navigate, Outlet, useLocation } from "react-router";
 import type { components } from "../api/schema";
-import { Loading } from "../components/ui";
+import { AppLoading } from "../components/Feedback";
 import { useSession } from "./session";
 
 type Role = components["schemas"]["UserRole"];
@@ -13,7 +13,7 @@ export function RequireAuth() {
   const session = useSession();
   const location = useLocation();
 
-  if (session.status === "loading") return <Loading />;
+  if (session.status === "loading") return <AppLoading />;
   if (session.status === "anonymous") {
     // Un visiteur qui arrive sur la racine découvre d'abord l'application.
     if (location.pathname === "/") return <Navigate to="/accueil" replace />;
@@ -42,7 +42,7 @@ export function RequireRole({ roles, verified }: { roles: Role[]; verified?: boo
 export function GuestOnly() {
   const session = useSession();
   const location = useLocation();
-  if (session.status === "loading") return <Loading />;
+  if (session.status === "loading") return <AppLoading />;
   if (session.status === "authenticated") {
     const from = (location.state as { from?: string } | null)?.from;
     return <Navigate to={from ?? "/"} replace />;

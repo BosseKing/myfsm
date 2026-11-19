@@ -13,38 +13,39 @@ export function KindPill({ kind }: { kind: string | null | undefined }) {
   return <span className={`kind kind-${kindKey(kind)}`}>{kind ? kindLabels[kind] ?? kind : "Séance"}</span>;
 }
 
-/** Une séance dans la journée : heure à gauche, carte teintée selon le type de cours. */
-export function SessionRow({ session, state, note }: {
-  session: Session;
-  state?: "past" | "current";
-  /** Ligne d'état (ex : « En cours · fin dans 25 min »). */
-  note?: string;
+export type SessionState = "past" | "current" | undefined;
+
+/**
+ * Carte d'une séance, uniforme pour tous les types : fond de carte, matière, salle, enseignant.
+ * Seule la pastille du type (Cours, TD, TP) est en couleur. En cours : contour d'accent et progression ;
+ * passée : texte atténué (jamais transparente).
+ */
+export function SessionCard({ session, state, note, progress, compact }: {
+  session: Session; state?: SessionState; note?: string; progress?: number; compact?: boolean;
 }) {
   const extra = [
     session.subgroup,
     session.weeks !== "All" ? `Semaine ${session.weeks}` : null,
-    session.sharedWithClasses > 1 ? `Commun à ${session.sharedWithClasses} classes` : null,
+    !compact && session.sharedWithClasses > 1 ? `Commun à ${session.sharedWithClasses} classes` : null,
   ].filter(Boolean) as string[];
-
+  const rooms = session.rooms.length > 0 ? session.rooms.join(", ") : "Salle non indiquée";
   return (
-    <article className={`session kind-bg-${kindKey(session.kind)}${state ? ` is-${state}` : ""}`}
-      aria-current={state === "current" ? "time" : undefined}>
-      <div className="session-time">
-        <time>{session.start}</time>
-        <time>{session.end}</time>
+    <article className={`tt-card${compact ? " is-compact" : ""}${state ? ` is-${state}` : ""}`} aria-current={state === "current" ? "time" : undefined}>
+      {note && <p className="tt-card-note"><span className="live-dot" aria-hidden /> {note}</p>}
+      <div className="tt-card-top">
+        <h3>{session.subject}</h3>
+        <KindPill kind={session.kind} />
       </div>
-      <div className="session-card">
-        {note && <p className="session-note"><span className="live-dot" aria-hidden /> {note}</p>}
-        <div className="session-top">
-          <h3 className="session-subject">{session.subject}</h3>
-          <KindPill kind={session.kind} />
-        </div>
-        <p className="session-meta">
-          <span><Icon name="pin" size={14} /> {session.rooms.length > 0 ? session.rooms.join(", ") : "Salle non indiquée"}</span>
+      {compact ? (
+        <p className="tt-card-meta"><span>{session.start} – {session.end}</span><span>{rooms}</span></p>
+      ) : (
+        <p className="tt-card-meta">
+          <span><Icon name="pin" size={14} /> {rooms}</span>
           {session.teachers.length > 0 && <span><Icon name="user" size={14} /> {session.teachers.join(", ")}</span>}
         </p>
-        {extra.length > 0 && <p className="session-tags">{extra.map((t) => <span key={t}>{t}</span>)}</p>}
-      </div>
+      )}
+      {extra.length > 0 && <p className="tt-card-tags">{extra.map((x) => <span key={x}>{x}</span>)}</p>}
+      {progress !== undefined && <span className="tt-progress" aria-hidden><span style={{ width: `${Math.round(progress * 100)}%` }} /></span>}
     </article>
   );
 }

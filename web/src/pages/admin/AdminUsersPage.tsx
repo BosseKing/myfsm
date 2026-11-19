@@ -5,6 +5,7 @@ import { useCurrentUser } from "../../auth/session";
 import { groupTreeQuery } from "../../components/GroupPicker";
 import { Alert, Button, ErrorAlert, Loading, PageHeader, SelectField, TextField } from "../../components/ui";
 import { formatDate, formatDateTime, roleLabels, statusLabels, verificationLabels } from "../../format";
+import { confirmAction } from "../../components/Feedback";
 
 type User = Schemas["AdminUserResponse"];
 type Role = Schemas["UserRole"];
@@ -136,8 +137,8 @@ function UserRow({ user }: { user: User }) {
     onError: () => setNotice(null),
   });
 
-  const run = (kind: Parameters<typeof action.mutate>[0], confirmation?: string) => {
-    if (confirmation && !confirm(confirmation)) return;
+  const run = async (kind: Parameters<typeof action.mutate>[0], confirmation?: string) => {
+    if (confirmation && !(await confirmAction({ title: confirmation, danger: /suspend|supprim|retir/i.test(confirmation) }))) return;
     action.mutate(kind);
   };
   const busy = (kind: string) => action.isPending && action.variables === kind;

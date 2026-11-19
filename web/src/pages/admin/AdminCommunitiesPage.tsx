@@ -7,6 +7,7 @@ import { categoryLabel, communityPath, memberCount } from "../../communities/com
 import { CommunityAvatar } from "../../communities/components";
 import { Alert, Button, ErrorAlert, Loading } from "../../components/ui";
 import { formatDate } from "../../format";
+import { confirmAction } from "../../components/Feedback";
 
 type Status = Schemas["CommunityStatus"];
 type Kind = Schemas["CommunityKind"];
@@ -97,7 +98,7 @@ function CommunityAdminRow({ d }: { d: Schemas["CommunityDetail"] }) {
           <Button size="small" loading={act.isPending && act.variables === "approve"} onClick={() => act.mutate("approve")}>Valider</Button>
           <Button size="small" variant="secondary" disabled={!reason.trim()} onClick={() => act.mutate("reject")}>Refuser</Button>
         </>}
-        {c.status === "Actif" && <Button size="small" variant="secondary" disabled={!reason.trim()} onClick={() => confirm(`Suspendre « ${c.name} » ? Son contenu sera masqué.`) && act.mutate("suspend")}>Suspendre</Button>}
+        {c.status === "Actif" && <Button size="small" variant="secondary" disabled={!reason.trim()} onClick={() => void confirmAction({ title: `Suspendre « ${c.name} » ? Son contenu sera masqué.`, danger: true }).then((ok) => { if (ok) act.mutate("suspend"); })}>Suspendre</Button>}
         {c.status === "Suspendu" && <Button size="small" onClick={() => act.mutate("restore")}>Réactiver</Button>}
         {(c.status === "Actif" || c.status === "Suspendu") && <Button size="small" variant="secondary" onClick={() => setOpen(!open)}>Réattribuer le responsable</Button>}
       </div>

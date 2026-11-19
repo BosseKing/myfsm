@@ -1,0 +1,3 @@
+<Project Sdk="Microsoft.NET.Sdk">
+  <!-- API publique du module Communities (clubs et groupes) : seule dépendance autorisée pour les autres modules. -->
+</Project>

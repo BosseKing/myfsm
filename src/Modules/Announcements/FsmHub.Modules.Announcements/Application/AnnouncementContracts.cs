@@ -145,6 +145,9 @@ public enum FeedItemType
 {
     Annonce,
     Ressources,
+
+    /// <summary>Publication d'un club suivi ou d'un groupe dont je suis membre.</summary>
+    Publication,
 }
 
 /// <summary>Filtre du fil : tout, annonces seulement, ressources seulement.</summary>
@@ -153,13 +156,18 @@ public enum FeedFilter
     Tout,
     Annonces,
     Ressources,
+
+    /// <summary>« Clubs &amp; groupes ».</summary>
+    Communautes,
 }
 
 /// <summary>« 5 nouvelles ressources en Algèbre 1 » : ressources d'une matière publiées le même jour.</summary>
 public sealed record ResourceGroupDto(
     string Program, int Level, string SubjectKey, string SubjectName, DateOnly Day, int Count, int NewCount, IReadOnlyList<string> LatestTitles);
 
-public sealed record FeedItem(FeedItemType Type, DateTimeOffset At, bool IsNew, AnnouncementSummary? Announcement, ResourceGroupDto? Resources);
+public sealed record FeedItem(
+    FeedItemType Type, DateTimeOffset At, bool IsNew, AnnouncementSummary? Announcement, ResourceGroupDto? Resources,
+    FsmHub.Modules.Communities.Contracts.FeedPost? Post = null);
 
 /// <summary>
 /// Pinned : 3 épinglées au plus (première page seulement). NextCursor : à repasser pour la page suivante (null : fin).

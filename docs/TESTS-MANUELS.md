@@ -37,7 +37,19 @@ powershell -ExecutionPolicy Bypass -File scripts/seed-test-accounts.ps1   # clas
 | Délégué (LEEA1ATD1TP1) | `delegue@example.com` | `Test-1234` |
 | Étudiant vérifié (LEEA1ATD1TP1) | `etudiant.verifie@example.com` | `Test-1234` |
 | Étudiant non vérifié (LEEA1ATD1TP1) | `etudiant.nonverifie@example.com` | `Test-1234` |
-| Étudiant d'une autre classe (LEEA1ATD1TP2) | `etudiant.autreclasse@example.com` | `Test-1234` |
+| Étudiant d'une autre classe (LEEA1ATD1TP2), non vérifié | `etudiant.autreclasse@example.com` | `Test-1234` |
+| Délégué d'une autre filière (MPSD1-pinfo) | `delegue2@example.com` | `Test-1234` |
+| Étudiant vérifié TD 2 (LEEA1ATD2TP3), responsable du Club Théâtre | `etudiant.td2@example.com` | `Test-1234` |
+| Étudiant vérifié MPSD (demande de club en attente) | `etudiant.mpsd@example.com` | `Test-1234` |
+| Responsable du Club Robotique | `club.responsable@example.com` | `Test-1234` |
+| Administrateur du Club Robotique | `club.admin@example.com` | `Test-1234` |
+| Rédacteur du Club Robotique | `club.redacteur@example.com` | `Test-1234` |
+| Invité dans le groupe secret « Projet tutoré L1 » | `etudiant.invite@example.com` | `Test-1234` |
+| Compte suspendu (connexion refusée) | `etudiant.suspendu@example.com` | `Test-1234` |
+
+**Qui voit quoi ?** Admin : espace d'administration (tableau de bord). Enseignant : tableau de bord (annonces,
+ressources). Délégué : fil + bloc « Ma classe ». Étudiant vérifié : fil complet. Non vérifié : écran « Vérifie ton
+compte » à la place du fil, des ressources, des clubs et des groupes.
 
 Le seed dépose aussi des **ressources** en LEEA 1re année (dès que l'emploi du temps est récupéré) : un résumé
 PDF et un TD en photo (étudiant vérifié), un examen anonyme, un support de cours de l'**enseignant** (badge
@@ -46,6 +58,11 @@ Enseignant), et une ressource **signalée 3 fois** (masquée, dans la file de mo
 Et des **annonces** : une annonce de l'admin pour toute la fac et une annonce d'examen de l'enseignant (LEEA 1,
 avec pièce jointe), toutes deux épinglées ; une annonce pour le TD 2 seulement ; la réunion du délégué pour sa classe
 (signalée une fois : file admin) ; des commentaires, dont un **signalé 3 fois** (masqué, file du délégué).
+
+Et des **clubs et groupes** : Club Robotique FSM (responsable, administrateur, rédacteur, membres, abonnés, vidéo
+YouTube, événement), Club Théâtre (publication avec image), Club Astronomie (demande en attente pour l'admin),
+groupe visible « Révisions Analyse 1 » (une demande en attente, une publication signalée) et groupe secret « Projet
+tutoré L1 » (une invitation en attente).
 
 Sans le seed, la base ne contient que l'admin initial et les classes déjà synchronisées : commencer par
 **Admin → Synchro → Synchroniser depuis EduPage** si la liste des classes est vide.
@@ -300,9 +317,76 @@ Changement d'emploi du temps, Absence, Événement sont des libellés gris ; seu
 14. Anti-spam : au 31e commentaire en une heure → ✅ « Tu as écrit 30 commentaires en une heure » (testé
     automatiquement).
 
+## 14. Clubs et groupes (onglet **Clubs**)
+
+Réservé aux comptes vérifiés. Sous-onglets **Clubs** et **Groupes**. Les catégories (Sciences, Culture…) et les
+types de groupe sont des libellés gris ; l'accent ne sert qu'aux actions principales et au filtre choisi.
+
+**Clubs**
+
+1. `etudiant.nonverifie@example.com` → Clubs → ✅ « Les clubs et les groupes sont réservés aux comptes vérifiés ».
+2. `etudiant.verifie@example.com` → Clubs → ✅ **Mes clubs** (Robotique : badge Membre ; Théâtre : Abonné), puis
+   l'annuaire avec recherche (« robot », sans accent) et filtres par catégorie. Le **Club Astronomie** (demande en
+   attente) n'apparaît pas.
+3. Ouvrir **Club Robotique FSM** → ✅ en-tête (abonnés, membres), onglets **Publications / Membres / À propos**.
+   Publications : l'événement (date, lieu, « Ça m'intéresse » avec compteur, cliquer → le compteur change) et la
+   vidéo YouTube : ✅ seulement une vignette ; le lecteur (youtube-nocookie.com) se charge **au clic**.
+   Membres : ✅ l'équipe (responsable, administrateur, rédacteur) et les membres confirmés avec leur poste
+   (Trésorière) ; la déclaration d'Ahmed (en attente) n'apparaît pas.
+4. **Suivre / Abonné** et **Je suis membre** (avec un poste) sont indépendants : ne plus suivre ne retire pas
+   l'appartenance. Profil → section **Clubs** : ✅ seules les participations **confirmées** apparaissent.
+5. Créer un club : **Créer un club** → logo, nom, description, catégorie, contact → ✅ « en attente de validation »,
+   invisible pour les autres. Essayer « club robotique fsm » → ✅ refusé (nom déjà pris, accents et majuscules
+   ignorés).
+6. `admin@fsmhub.local` → Administration → **Clubs et groupes** → ✅ la demande **Club Astronomie** : **Valider**
+   (le club devient visible) ou **Refuser** avec un motif (le demandeur voit le motif dans « Mes demandes »).
+   Sur un club actif : **Suspendre** (motif obligatoire, contenu masqué) puis **Réactiver** ; **Réattribuer le
+   responsable** à un membre confirmé (motif obligatoire, tracé).
+7. `club.responsable@example.com` → Club Robotique → **Gérer** → ✅ quota vidéo (« 0 Mo sur 5,0 Go »), onglets
+   **Demandes** (déclaration d'Ahmed : Confirmer / Refuser), **Membres et rôles** (Rédacteur, Administrateur,
+   **Passation**, Retirer), **Modération**, **Paramètres** (modifier, historique, supprimer).
+   **Quitter** le club sans passation → ✅ « Transmets d'abord ton rôle de responsable ».
+8. Publier (`club.redacteur@example.com` ou `club.admin@example.com`) : texte (gras, listes), jusqu'à 10 images,
+   lien YouTube ou Facebook (un autre site → ✅ refusé), **Événement** (date, heure, lieu), **Vidéo** : un fichier de
+   moins de 2 minutes → ✅ « Vidéo en cours de traitement » pour l'auteur, puis la publication apparaît quand la
+   vidéo est prête (recompressée en 720p, vignette générée). Une vidéo de plus de 2 minutes → ✅ refusée avant
+   l'envoi. Un simple membre ou un abonné ne voit pas le bouton de publication.
+
+**Groupes**
+
+9. `etudiant.verifie@example.com` → Groupes → ✅ **Mes groupes** (Révisions Analyse 1 en tant que créateur,
+   Projet tutoré L1). **Trouver un groupe** : ✅ « Révisions Analyse 1 » apparaît, « Projet tutoré L1 » (secret)
+   jamais.
+10. `etudiant.mpsd@example.com` → ouvrir Révisions Analyse 1 → ✅ « Seuls les membres voient les publications » et
+    « Demande envoyée ». `etudiant.verifie@example.com` → Gérer → **Demandes** → Confirmer.
+11. Inviter : Gérer → **Inviter** → taper au moins 3 lettres d'un nom (ex. « Hamdi ») → ✅ nom et filière / niveau,
+    jamais l'e-mail ; **Inviter** deux fois → ✅ « Déjà invité ». Profil → **Ne pas apparaître dans les recherches**
+    → ✅ le compte n'est plus proposé.
+12. `etudiant.invite@example.com` → Groupes → ✅ invitation à **Projet tutoré L1** : Accepter, Refuser, ou
+    **Ignorer ce groupe** (plus aucune invitation de ce groupe).
+13. Retirer un membre d'un groupe **secret** puis, avec ce compte, rouvrir l'adresse du groupe ou d'une de ses
+    publications → ✅ « introuvable » (404). Groupe **visible** : le membre retiré voit « Nouvelle demande possible
+    le … » (30 jours).
+14. Modération d'un groupe : la publication « Vends corrigés… » a été signalée 2 fois par le seed ; un 3e signalement
+    la masque. Créateur → Gérer → **Modération** → ✅ Retirer (explication obligatoire), Remettre en ligne ou
+    **Transmettre** à l'administration (automatique après 72 h). Admin → Modération → onglet **Clubs & groupes** →
+    ✅ les contenus transmis et les publications de club signalées.
+15. Compte suspendu : `etudiant.suspendu@example.com` → ✅ connexion refusée ; il n'apparaît pas dans les membres
+    de Révisions Analyse 1. Admin → Comptes → réactiver → ✅ il réapparaît, avec son rôle.
+
+**Fil**
+
+16. `etudiant.verifie@example.com` → Accueil → filtre **Clubs & groupes** → ✅ les publications des clubs suivis et
+    des groupes dont il est membre (avec le nom du club ou du groupe en en-tête) ; elles apparaissent aussi dans
+    **Tout**, et comptent dans la pastille de l'onglet.
+
 ## Couvert uniquement par les tests automatiques
 
-`dotnet test` (Docker requis) : annonces (droits de publication par rôle, délégué limité aux cibles qui contiennent sa
+`dotnet test` (Docker requis) : clubs et groupes (nom unique sans accents ni casse, passation obligatoire avant de
+partir, compte suspendu masqué avec rôles conservés, suppression logique puis nettoyage des fichiers, 404 après retrait
+d'un groupe secret, invitations et demandes idempotentes, 50 invitations par jour, droits relus en base à chaque
+action, vidéo en échec qui ne bloque pas la suivante, quota vidéo sur la taille finale, 10 groupes par compte,
+recherche de comptes limitée, liens vidéo officiels seulement, escalade et réattribution du responsable), annonces (droits de publication par rôle, délégué limité aux cibles qui contiennent sa
 classe, ciblage section / TD / classe, ordre des épinglées et une seule épinglée par délégué, expiration, historique
 des modifications, 30 commentaires par heure, masquage des commentaires à 3 signalements, file admin des annonces
 signalées, fil paginé et compteur de nouveautés), `npm test` dans `web/` (mise en forme des annonces : liens
@@ -316,5 +400,5 @@ rattachement des étudiants quand une classe change d'identifiant EduPage, migra
 ## Checklist avant fusion
 
 - [ ] `docker compose up -d --build` sans erreur, http://localhost:3000 s'ouvre
-- [ ] Sections 0 à 9, 11, 12 et 13 : comportements ✅ constatés
+- [ ] Sections 0 à 9, 11 à 14 : comportements ✅ constatés
 - [ ] `dotnet test` vert ; `npm test` et `npm run build` (dans `web/`) sans erreur

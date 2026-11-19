@@ -11,8 +11,9 @@ import { NowSummary, useTodayHeading } from "../timetable/NowSummary";
 import { formatLongDay } from "../timetable/timetable";
 import { canPublish, CATEGORIES, type AnnouncementCategory, type FeedFilter } from "./announcements";
 import { AnnouncementCard, ResourceGroupRow, VerifyGate } from "./components";
+import { PostCard } from "../communities/components";
 
-const FILTERS: [FeedFilter, string][] = [["Tout", "Tout"], ["Annonces", "Annonces"], ["Ressources", "Ressources"]];
+const FILTERS: [FeedFilter, string][] = [["Tout", "Tout"], ["Annonces", "Annonces"], ["Ressources", "Ressources"], ["Communautes", "Clubs & groupes"]];
 
 /**
  * Accueil = fil d'actualité. En haut, le cours du moment ; ensuite les annonces épinglées (3 au plus),
@@ -166,7 +167,8 @@ function Feed() {
 
           {items.length === 0 && pinned.length === 0 ? (
             <p className="feed-empty">
-              {filter === "Ressources" && !hasClass ? "Les nouvelles ressources s'affichent pour les étudiants, selon leur filière et leur niveau."
+              {filter === "Communautes" ? "Suis des clubs ou rejoins des groupes pour voir leurs publications ici."
+                : filter === "Ressources" && !hasClass ? "Les nouvelles ressources s'affichent pour les étudiants, selon leur filière et leur niveau."
                 : category ? "Aucune annonce dans cette catégorie pour l'instant."
                   : "Rien de neuf pour l'instant. Les annonces de ta classe et les nouvelles ressources de ta promo apparaîtront ici."}
             </p>
@@ -174,7 +176,9 @@ function Feed() {
             <div className="feed-list">
               {items.map((item) => item.announcement
                 ? <AnnouncementCard key={`a-${item.announcement.id}`} a={item.announcement} isNew={item.isNew} />
-                : <ResourceGroupRow key={`r-${item.resources!.subjectKey}-${item.resources!.day}`} item={item} />)}
+                : item.post ? <PostCard key={`p-${item.post.id}`} post={item.post} />
+                  : item.resources ? <ResourceGroupRow key={`r-${item.resources.subjectKey}-${item.resources.day}`} item={item} />
+                    : null /* type d'élément inconnu (version plus récente de l'API) : ignoré */)}
             </div>
           )}
 

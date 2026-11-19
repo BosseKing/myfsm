@@ -7,6 +7,7 @@ using Microsoft.AspNetCore.Builder;
 using Microsoft.AspNetCore.Http;
 using Microsoft.AspNetCore.Http.HttpResults;
 using Microsoft.AspNetCore.Routing;
+using Microsoft.EntityFrameworkCore;
 
 namespace FsmHub.Modules.Identity.Api;
 
@@ -36,6 +37,18 @@ internal static class AccountEndpoints
             .WithValidation<ChangeGroupRequest>()
             .WithName("ChangeMyGroup")
             .WithSummary("Change de classe (libre 24 h après l'inscription, puis 1 fois / 30 jours). Renvoie de nouveaux tokens.");
+
+        app.MapPut("/api/me/search-visibility", async (SearchVisibilityRequest request, IUserContext user, FsmHub.Modules.Identity.Application.Abstractions.IIdentityDbContext db, TimeProvider clock, CancellationToken ct) =>
+            {
+                var me = await db.Users.FirstAsync(u => u.Id == user.UserId, ct);
+                me.SetHideFromSearch(request.Hidden, clock.GetUtcNow());
+                await db.SaveChangesAsync(ct);
+                return TypedResults.NoContent();
+            })
+            .WithTags("Me")
+            .RequireAuthorization(AuthPolicies.Authenticated)
+            .WithName("SetSearchVisibility")
+            .WithSummary("« Ne pas apparaître dans les recherches » (invitations dans les groupes).");
 
         app.MapPost("/api/invitations/accept", AcceptInvitation)
             .WithTags("Invitations")

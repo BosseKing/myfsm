@@ -22,6 +22,8 @@ COPY src/Modules/Timetable/FsmHub.Modules.Timetable/FsmHub.Modules.Timetable.csp
 COPY src/Modules/Resources/FsmHub.Modules.Resources.Contracts/FsmHub.Modules.Resources.Contracts.csproj src/Modules/Resources/FsmHub.Modules.Resources.Contracts/
 COPY src/Modules/Resources/FsmHub.Modules.Resources/FsmHub.Modules.Resources.csproj src/Modules/Resources/FsmHub.Modules.Resources/
 COPY src/Modules/Announcements/FsmHub.Modules.Announcements/FsmHub.Modules.Announcements.csproj src/Modules/Announcements/FsmHub.Modules.Announcements/
+COPY src/Modules/Communities/FsmHub.Modules.Communities.Contracts/FsmHub.Modules.Communities.Contracts.csproj src/Modules/Communities/FsmHub.Modules.Communities.Contracts/
+COPY src/Modules/Communities/FsmHub.Modules.Communities/FsmHub.Modules.Communities.csproj src/Modules/Communities/FsmHub.Modules.Communities/
 COPY src/Host/FsmHub.Api/FsmHub.Api.csproj src/Host/FsmHub.Api/
 RUN dotnet restore src/Host/FsmHub.Api/FsmHub.Api.csproj -a $TARGETARCH
 
@@ -29,6 +31,11 @@ COPY src/ src/
 RUN dotnet publish src/Host/FsmHub.Api/FsmHub.Api.csproj -c Release -a $TARGETARCH --no-restore -o /app /p:UseAppHost=false
 
 FROM mcr.microsoft.com/dotnet/aspnet:10.0 AS runtime
+# ffmpeg / ffprobe : recompression des vidéos des clubs (paquets disponibles en amd64 et arm64).
+RUN apt-get -o Acquire::Retries=5 update \
+    && apt-get -o Acquire::Retries=5 install -y --no-install-recommends ffmpeg \
+    && rm -rf /var/lib/apt/lists/* \
+    && ffmpeg -hide_banner -version | head -n 1
 WORKDIR /app
 ENV ASPNETCORE_URLS=http://+:8080 \
     DOTNET_RUNNING_IN_CONTAINER=true

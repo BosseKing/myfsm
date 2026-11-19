@@ -149,6 +149,10 @@ namespace FsmHub.Modules.Identity.Infrastructure.Persistence.Migrations
                         .HasColumnType("uuid")
                         .HasColumnName("group_id");
 
+                    b.Property<bool>("HideFromSearch")
+                        .HasColumnType("boolean")
+                        .HasColumnName("hide_from_search");
+
                     b.Property<DateTimeOffset?>("LastLoginAt")
                         .HasColumnType("timestamp with time zone")
                         .HasColumnName("last_login_at");

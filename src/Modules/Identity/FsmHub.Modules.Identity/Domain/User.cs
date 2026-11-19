@@ -36,6 +36,15 @@ public sealed class User
     /// <summary>Doit choisir un nouveau mot de passe avant d'accéder à l'application (admin initial).</summary>
     public bool MustChangePassword { get; private set; }
 
+    /// <summary>« Ne pas apparaître dans les recherches » (invitations dans les groupes).</summary>
+    public bool HideFromSearch { get; private set; }
+
+    public void SetHideFromSearch(bool hidden, DateTimeOffset now)
+    {
+        HideFromSearch = hidden;
+        UpdatedAt = now;
+    }
+
     public DateTimeOffset CreatedAt { get; private set; }
     public DateTimeOffset UpdatedAt { get; private set; }
     public DateTimeOffset? LastLoginAt { get; private set; }

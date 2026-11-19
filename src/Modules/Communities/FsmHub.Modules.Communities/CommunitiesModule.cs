@@ -1,0 +1,36 @@
+using FsmHub.Modules.Communities.Api;
+using FsmHub.Modules.Communities.Application;
+using FsmHub.Modules.Communities.Contracts;
+using FsmHub.Modules.Communities.Infrastructure;
+using Microsoft.AspNetCore.Routing;
+using Microsoft.EntityFrameworkCore;
+using Microsoft.Extensions.Configuration;
+using Microsoft.Extensions.DependencyInjection;
+using Microsoft.Extensions.DependencyInjection.Extensions;
+
+namespace FsmHub.Modules.Communities;
+
+/// <summary>Module Communities : clubs (validés), groupes (libres), publications, vidéos, événements, modération.</summary>
+public static class CommunitiesModule
+{
+    public static IServiceCollection AddCommunitiesModule(this IServiceCollection services, IConfiguration configuration)
+    {
+        services.AddDbContext<CommunitiesDbContext>((sp, o) => CommunitiesDbContext.Configure(o,
+            sp.GetRequiredService<IConfiguration>().GetConnectionString("Postgres")
+            ?? throw new InvalidOperationException("ConnectionStrings:Postgres manquant.")));
+        services.AddScoped<ICommunitiesDb>(sp => sp.GetRequiredService<CommunitiesDbContext>());
+        services.AddScoped<CommunityService>();
+        services.AddScoped<PostService>();
+        services.AddScoped<ICommunityFeed, CommunityFeed>();
+        services.TryAddSingleton<IVideoTranscoder, FfmpegTranscoder>();
+        services.AddSingleton<VideoQueueSignal>();
+        services.AddHostedService<VideoProcessingService>();
+        services.AddHostedService<CommunityMaintenanceService>();
+        return services;
+    }
+
+    public static IEndpointRouteBuilder MapCommunitiesModule(this IEndpointRouteBuilder app) => app.MapCommunitiesEndpoints();
+
+    public static Task MigrateCommunitiesDatabaseAsync(this IServiceProvider services, CancellationToken cancellationToken = default) =>
+        services.GetRequiredService<CommunitiesDbContext>().Database.MigrateAsync(cancellationToken);
+}

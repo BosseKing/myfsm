@@ -23,27 +23,31 @@ export type SessionState = "past" | "current" | undefined;
 export function SessionCard({ session, state, note, progress, compact }: {
   session: Session; state?: SessionState; note?: string; progress?: number; compact?: boolean;
 }) {
-  const extra = [
+  const extra = compact ? [] : [
     session.subgroup,
     session.weeks !== "All" ? `Semaine ${session.weeks}` : null,
     !compact && session.sharedWithClasses > 1 ? `Commun à ${session.sharedWithClasses} classes` : null,
   ].filter(Boolean) as string[];
   const rooms = session.rooms.length > 0 ? session.rooms.join(", ") : "Salle non indiquée";
   return (
-    <article className={`tt-card${compact ? " is-compact" : ""}${state ? ` is-${state}` : ""}`} aria-current={state === "current" ? "time" : undefined}>
+    <article className={`tt-card kind-bg-${kindKey(session.kind)}${compact ? ` is-compact${session.endPeriod > session.startPeriod ? " is-tall" : ""}` : ""}${state ? ` is-${state}` : ""}`}
+      aria-current={state === "current" ? "time" : undefined} title={compact ? `${session.subject} · ${session.start} – ${session.end} · ${rooms}` : undefined}>
       {note && <p className="tt-card-note"><span className="live-dot" aria-hidden /> {note}</p>}
+      {compact ? (
+        <>
+          <h3>{session.subject}</h3>
+          <p className="tt-card-meta"><KindPill kind={session.kind} /><span>{[rooms, session.subgroup, session.weeks !== "All" ? `Sem. ${session.weeks}` : null].filter(Boolean).join(" · ")}</span></p>
+        </>
+      ) : (<>
       <div className="tt-card-top">
         <h3>{session.subject}</h3>
         <KindPill kind={session.kind} />
       </div>
-      {compact ? (
-        <p className="tt-card-meta"><span>{session.start} – {session.end}</span><span>{rooms}</span></p>
-      ) : (
         <p className="tt-card-meta">
           <span><Icon name="pin" size={14} /> {rooms}</span>
           {session.teachers.length > 0 && <span><Icon name="user" size={14} /> {session.teachers.join(", ")}</span>}
         </p>
-      )}
+      </>)}
       {extra.length > 0 && <p className="tt-card-tags">{extra.map((x) => <span key={x}>{x}</span>)}</p>}
       {progress !== undefined && <span className="tt-progress" aria-hidden><span style={{ width: `${Math.round(progress * 100)}%` }} /></span>}
     </article>

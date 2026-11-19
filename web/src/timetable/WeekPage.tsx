@@ -71,24 +71,25 @@ export function WeekPage() {
           </p>
           <h1>{monday ? formatWeekRange(monday) : "Emploi du temps"}</h1>
         </div>
-        <div className="tt-nav">
-          <button type="button" className="icon-btn" aria-label="Semaine précédente" disabled={!monday}
-            onClick={() => monday && goTo(addDays(monday, -7))}><Icon name="chevronLeft" /></button>
-          <button type="button" className="btn btn-secondary btn-small" disabled={!requested} onClick={() => goTo(null)}>Aujourd'hui</button>
-          <button type="button" className="icon-btn" aria-label="Semaine suivante" disabled={!monday}
-            onClick={() => monday && goTo(addDays(monday, 7))}><Icon name="chevronRight" /></button>
+        <div className="tt-tools">
+          {(week.isPending || available) && (
+            <div className="segmented tt-views" role="group" aria-label="Affichage">
+              {VIEWS.map(([key, icon, label, hint]) => (
+                <button key={key} type="button" aria-pressed={view === key} title={hint} onClick={() => setView(key)}>
+                  <Icon name={icon} size={16} /> <span>{label}</span>
+                </button>
+              ))}
+            </div>
+          )}
+          <div className="tt-nav">
+            <button type="button" className="icon-btn" aria-label="Semaine précédente" disabled={!monday}
+              onClick={() => monday && goTo(addDays(monday, -7))}><Icon name="chevronLeft" /></button>
+            <button type="button" className="btn btn-secondary btn-small" disabled={!requested} onClick={() => goTo(null)}>Aujourd'hui</button>
+            <button type="button" className="icon-btn" aria-label="Semaine suivante" disabled={!monday}
+              onClick={() => monday && goTo(addDays(monday, 7))}><Icon name="chevronRight" /></button>
+          </div>
         </div>
       </header>
-
-      {(week.isPending || available) && (
-        <div className="segmented tt-views" role="group" aria-label="Affichage">
-          {VIEWS.map(([key, icon, label, hint]) => (
-            <button key={key} type="button" aria-pressed={view === key} title={hint} onClick={() => setView(key)}>
-              <Icon name={icon} size={16} /> <span>{label}</span>
-            </button>
-          ))}
-        </div>
-      )}
 
       {week.isPending ? <TimetableSkeleton /> : week.isError ? <ErrorAlert error={week.error} /> : data && !available ? (
         <TimetableStatusMessage data={data} onGoToWeek={goTo} />
@@ -98,7 +99,7 @@ export function WeekPage() {
           {view === "colonnes" && <GridView data={data} today={today} stateOf={stateOf} orientation="columns" />}
           {view === "lignes" && <GridView data={data} today={today} stateOf={stateOf} orientation="rows" />}
           {view === "liste" && <ListView data={data} today={today} stateOf={stateOf} />}
-          <Legend />
+          {(view === "jour" || view === "liste") && <Legend />}
         </>
       ) : null}
     </main>
@@ -228,14 +229,15 @@ function GridView({ data, today, stateOf, orientation }: { data: MyTimetable; to
   const cols = orientation === "columns";
   // Colonnes : jours en colonnes (axe 2), créneaux en lignes (axe 1). Lignes : l'inverse.
   const style = cols
-    ? { gridTemplateColumns: `64px repeat(${data.days.length}, minmax(132px, 1fr))`, gridTemplateRows: `auto repeat(${data.periods.length}, minmax(96px, auto))` }
-    : { gridTemplateColumns: `96px repeat(${data.periods.length}, minmax(150px, 1fr))`, gridTemplateRows: `auto repeat(${data.days.length}, minmax(88px, auto))` };
+    ? { gridTemplateColumns: `64px repeat(${data.days.length}, minmax(124px, 1fr))`, gridTemplateRows: `auto repeat(${data.periods.length}, minmax(var(--tt-row-min), 1fr))` }
+    : { gridTemplateColumns: `84px repeat(${data.periods.length}, minmax(140px, 1fr))`, gridTemplateRows: `auto repeat(${data.days.length}, minmax(var(--tt-row-min), 1fr))` };
   const place = (dayIdx: number, from: number, to: number) => cols
     ? { gridColumn: dayIdx + 2, gridRow: `${from + 2} / ${to + 3}` }
     : { gridRow: dayIdx + 2, gridColumn: `${from + 2} / ${to + 3}` };
 
   return (
     <div className="tt-scroll">
+      <Legend />
       <div className={`tt-grid tt-grid-${orientation}`} style={style}>
         <div className="tt-corner" />
         {data.days.map((d, i) => (

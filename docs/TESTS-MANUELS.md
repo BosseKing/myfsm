@@ -212,12 +212,13 @@ Une fois récupéré, l'emploi du temps reste en base même si EduPage tombe.
 4. **Emploi du temps** (onglet) → ✅ choix de la vue **Jour / Colonnes / Lignes / Liste**, mémorisé sur
    l'appareil (par défaut : Jour sur téléphone, Colonnes sur ordinateur). Badge **Semaine A / B**.
    - **Jour** : bande des 6 jours (points = nombre de cours), ouverte sur aujourd'hui ; **glisser** à gauche /
-     à droite change de jour. Titre « Jeudi 19 novembre · 4 cours · 08:30 – 17:00 », cartes blanches identiques
-     (seule la pastille **Cours / TD / TP** est en couleur, jamais de bordure colorée), **Pause · 15 min** entre
+     à droite change de jour. Titre « Jeudi 19 novembre · 4 cours · 08:30 – 17:00 », cartes au fond teinté selon le
+     type (Cours violet, TD corail, TP vert, autre bleu), **jamais de bordure colorée**, **Pause · 15 min** entre
      deux cours, ligne violette de **l'heure actuelle**, cours en cours entouré de violet avec « fin dans 25 min »
      et une barre de progression ; cours passés en texte gris (lisibles). Jour sans cours → « Pas de cours » et
      le **prochain cours**.
-   - **Colonnes** : jours en colonnes, créneaux en lignes, sans cases vides ; colonne du jour teintée.
+   - **Colonnes** : jours en colonnes, créneaux en lignes, sans cases vides ; colonne du jour teintée. Sur
+     ordinateur, la grille **tient dans l'écran** (même en 1366 × 768) : pas de défilement de la page.
    - **Lignes** : jours en lignes, créneaux en colonnes.
    - **Liste** : toute la semaine, un bloc par jour (« Aujourd'hui » repéré).
    - Sur téléphone, les vues Colonnes et Lignes défilent horizontalement (heures / jours restent visibles).
@@ -434,6 +435,7 @@ mieux rangé.
 13. **Confirmations** : Quitter un club, Supprimer une publication… → ✅ boîte du site (en bas de l'écran sur
     téléphone) avec **Annuler** et le verbe de l'action (« Quitter », « Supprimer ») ; Échap ou clic à côté =
     Annuler. Plus aucune fenêtre grise du navigateur.
+14. Mode **sombre** : gris neutres (pas de teinte bleue), cartes séparées par un fin contour.
 
 ## Couvert uniquement par les tests automatiques
 

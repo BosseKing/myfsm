@@ -24,10 +24,10 @@
       .boot i::after { content: ""; position: absolute; inset: 0; width: 40%; border-radius: inherit; background: #5b4cf0; animation: boot-bar 1.1s ease-in-out infinite; }
       @keyframes boot-pulse { 50% { transform: scale(.92); opacity: .8; } }
       @keyframes boot-bar { from { transform: translateX(-100%); } to { transform: translateX(260%); } }
-      :root[data-theme="dark"] .boot { background: #0d0c14; } :root[data-theme="dark"] .boot b { color: #f2f1f8; } :root[data-theme="dark"] .boot i { background: #2d2c3b; } :root[data-theme="dark"] .boot i::after { background: #8c7dff; }
+      :root[data-theme="dark"] .boot { background: #111113; } :root[data-theme="dark"] .boot b { color: #f3f3f4; } :root[data-theme="dark"] .boot i { background: #313135; } :root[data-theme="dark"] .boot i::after { background: #8c7dff; }
       @media (prefers-color-scheme: dark) {
-        :root:not([data-theme="light"]) .boot { background: #0d0c14; } :root:not([data-theme="light"]) .boot b { color: #f2f1f8; }
-        :root:not([data-theme="light"]) .boot i { background: #2d2c3b; } :root:not([data-theme="light"]) .boot i::after { background: #8c7dff; }
+        :root:not([data-theme="light"]) .boot { background: #111113; } :root:not([data-theme="light"]) .boot b { color: #f3f3f4; }
+        :root:not([data-theme="light"]) .boot i { background: #313135; } :root:not([data-theme="light"]) .boot i::after { background: #8c7dff; }
       }
       @media (prefers-reduced-motion: reduce) { .boot img, .boot i::after { animation: none; } }
     </style>

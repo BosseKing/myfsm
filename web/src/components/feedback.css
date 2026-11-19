@@ -41,7 +41,7 @@
 
 /* Boîte de confirmation */
 .confirm { width: min(440px, calc(100vw - 2 * var(--space-4))); padding: 0; border: 0; border-radius: var(--radius-lg); background: var(--color-surface); color: var(--color-text); box-shadow: var(--shadow-lg); }
-.confirm::backdrop { background: rgb(13 12 20 / 45%); backdrop-filter: blur(2px); }
+.confirm::backdrop { background: rgb(10 10 12 / 55%); backdrop-filter: blur(2px); }
 .confirm-body { display: flex; flex-direction: column; gap: var(--space-3); padding: var(--space-5); }
 .confirm-body h2 { font-size: var(--text-lg); }
 .confirm-text { color: var(--color-text-secondary); }

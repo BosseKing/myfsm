@@ -23,7 +23,7 @@ export function applyTheme(choice: ThemeChoice) {
   if (choice === "system") delete root.dataset.theme;
   else root.dataset.theme = choice;
   const dark = choice === "dark" || (choice === "system" && matchMedia("(prefers-color-scheme: dark)").matches);
-  document.querySelectorAll('meta[name="theme-color"]').forEach((m) => m.setAttribute("content", dark ? "#17161f" : "#ffffff"));
+  document.querySelectorAll('meta[name="theme-color"]').forEach((m) => m.setAttribute("content", dark ? "#1c1c1f" : "#ffffff"));
 }
 
 export function setTheme(choice: ThemeChoice) {

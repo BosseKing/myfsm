@@ -54,7 +54,11 @@ public sealed record CurrentUserResponse(
     bool MustReselectGroup,
     bool CanChangeGroup,
     DateTimeOffset? NextGroupChangeAllowedAt,
-    bool MustChangePassword);
+    bool MustChangePassword,
+    bool HideFromSearch = false);
+
+/// <summary>« Ne pas apparaître dans les recherches ».</summary>
+public sealed record SearchVisibilityRequest(bool Hidden);
 
 public sealed record VerificationCodeSentResponse(DateTimeOffset ExpiresAt, DateTimeOffset ResendAvailableAt);
 

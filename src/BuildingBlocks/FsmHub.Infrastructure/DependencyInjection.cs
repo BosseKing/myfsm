@@ -50,6 +50,7 @@ public static class DependencyInjection
         services.AddSingleton<IFileStorage, S3FileStorage>();
         services.AddSingleton<IDocumentProcessor, SkiaDocumentProcessor>();
         services.AddSingleton<IFileUrlLimiter, RedisFileUrlLimiter>();
+        services.AddSingleton<IHourlyQuota, RedisHourlyQuota>();
 
         // Clés d'API (empreintes SHA-256).
         services.AddOptions<ApiKeyOptions>().BindConfiguration(ApiKeyOptions.Section);

@@ -24,7 +24,8 @@ internal static class UserMapping
             user.MustReselectGroup,
             decision.IsAllowed,
             decision.NextAllowedAt,
-            user.MustChangePassword);
+            user.MustChangePassword,
+            user.HideFromSearch);
     }
 
     public static AdminUserResponse ToAdminUser(this User user, GroupInfo? group) =>

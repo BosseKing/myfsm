@@ -1,5 +1,5 @@
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
-import { useEffect, useRef, useState } from "react";
+import { useEffect, useRef, useState, type ReactNode } from "react";
 import { Link, NavLink, useNavigate, useParams, useSearchParams } from "react-router";
 import { api, call } from "../api/client";
 import { isStudent } from "../auth/session";
@@ -10,8 +10,11 @@ import { Button, ErrorAlert } from "../components/ui";
 import { isForbidden } from "../resources/resources";
 import {
   CLUB_CATEGORIES, communityPath, uploadLogo,
-  type ClubCategory, type CommunityDetail, type CommunityKind,
+  type ClubCategory, type CommunityDetail, type CommunityKind, type CommunitySummary,
 } from "./communities";
+import { ChoiceCard, FormPage, FormSection, SubmitBar } from "../components/Form";
+import { Alert } from "../components/ui";
+import { toast } from "../components/Feedback";
 import { CommunityAvatar, CommunityCard, CommunityStrip, PostComments, PostItem } from "./components";
 import { BackLink } from "../components/Social";
 import { confirmAction } from "../components/Feedback";
@@ -184,8 +187,15 @@ export function GroupsPage() {
   );
 }
 
-/** Formulaire commun : demande de club, création de groupe, modification. */
-export function CommunityForm({ kind, initial, onDone }: { kind: CommunityKind; initial?: CommunityDetail; onDone: (d: CommunityDetail) => void }) {
+/**
+ * Formulaire commun : demande de club, création de groupe, modification.
+ * En page (création) : sections numérotées, aperçu de la carte de l'annuaire, barre d'envoi.
+ * Intégré (Gérer → Paramètres) : mêmes sections, sans en-tête de page.
+ */
+export function CommunityForm({ kind, initial, onDone, page, above }: {
+  kind: CommunityKind; initial?: CommunityDetail; onDone: (d: CommunityDetail) => void;
+  page?: { back: { to: string; label: string }; title: string }; above?: ReactNode;
+}) {
   const [name, setName] = useState(initial?.community.name ?? "");
   const [description, setDescription] = useState(initial?.description ?? "");
   const [category, setCategory] = useState<ClubCategory | null>(initial?.community.category ?? null);
@@ -208,7 +218,7 @@ export function CommunityForm({ kind, initial, onDone }: { kind: CommunityKind; 
       }
       return isClub ? call(api.POST("/api/communities/clubs", { body })) : call(api.POST("/api/communities/groups", { body }));
     },
-    onSuccess: onDone,
+    onSuccess: (d) => { toast(initial ? "Modifications enregistrées." : isClub ? "Demande envoyée à l'administration." : "Groupe créé."); onDone(d); },
   });
 
   const pick = async (f: File | undefined) => {
@@ -218,47 +228,67 @@ export function CommunityForm({ kind, initial, onDone }: { kind: CommunityKind; 
     try { const r = await uploadLogo(f); setLogo({ id: r.imageId, url: r.url }); } catch (e) { setError(e); } finally { setUploading(false); }
   };
 
-  return (
-    <form className="form" onSubmit={(e) => { e.preventDefault(); save.mutate(); }}>
-      <div className="c-logo-row">
-        <CommunityAvatar name={name || "?"} url={logo.url} size={64} />
-        <input ref={file} type="file" accept="image/*" hidden onChange={(e) => void pick(e.target.files?.[0])} />
-        <Button type="button" variant="secondary" size="small" loading={uploading} onClick={() => file.current?.click()}>
-          {logo.url ? "Changer" : isClub ? "Ajouter un logo" : "Ajouter une image"}
-        </Button>
-        {logo.url && <button type="button" className="btn-link small" onClick={() => setLogo({ id: null, url: null })}>Retirer</button>}
-      </div>
-      <label className="field"><span>Nom</span>
-        <input required minLength={3} maxLength={80} value={name} onChange={(e) => setName(e.target.value)} placeholder={isClub ? "Ex. : Club Robotique FSM" : "Ex. : Révisions Analyse 1"} /></label>
-      <label className="field"><span>Description</span>
-        <textarea required rows={4} maxLength={2000} value={description} onChange={(e) => setDescription(e.target.value)} /></label>
+  const reason = name.trim().length < 3 ? "Donne un nom (3 caractères au moins)."
+    : !description.trim() ? "Ajoute une description."
+      : isClub && !category ? "Choisis une catégorie."
+        : uploading ? "Envoi de l'image en cours…" : null;
+
+  const form = (
+    <form className="form-main" onSubmit={(e) => { e.preventDefault(); if (!reason) save.mutate(); }}>
+      {above}
+      <FormSection step={1} title="Identité" hint={isClub ? "Le nom doit être unique (majuscules et accents ignorés)." : undefined}>
+        <div className="c-logo-row">
+          <CommunityAvatar name={name || "?"} url={logo.url} size={64} />
+          <input ref={file} type="file" accept="image/*" hidden onChange={(e) => void pick(e.target.files?.[0])} />
+          <Button type="button" variant="secondary" size="small" loading={uploading} onClick={() => file.current?.click()}>
+            {logo.url ? "Changer" : isClub ? "Ajouter un logo" : "Ajouter une image"}
+          </Button>
+          {logo.url && <button type="button" className="btn-link small" onClick={() => setLogo({ id: null, url: null })}>Retirer</button>}
+        </div>
+        <label className="field"><span>Nom</span>
+          <input required minLength={3} maxLength={80} value={name} onChange={(e) => setName(e.target.value)} placeholder={isClub ? "Ex. : Club Robotique FSM" : "Ex. : Révisions Analyse 1"} /></label>
+        <label className="field"><span>Description</span>
+          <textarea required rows={4} maxLength={2000} value={description} onChange={(e) => setDescription(e.target.value)}
+            placeholder={isClub ? "Activités, rythme des rencontres, à qui s'adresse le club…" : "But du groupe, qui peut le rejoindre…"} /></label>
+      </FormSection>
+
       {isClub ? (
-        <>
-          <fieldset className="field c-fieldset"><legend>Catégorie</legend>
-            <div className="chips">
-              {CLUB_CATEGORIES.map(([k, l]) => <button key={k} type="button" className="chip" aria-pressed={category === k} onClick={() => setCategory(k)}>{l}</button>)}
-            </div>
-          </fieldset>
+        <FormSection step={2} title="Catégorie et contact">
+          <div className="chips">
+            {CLUB_CATEGORIES.map(([k, l]) => <button key={k} type="button" className="chip" aria-pressed={category === k} onClick={() => setCategory(k)}>{l}</button>)}
+          </div>
           <label className="field"><span>Contact (e-mail, page, téléphone)</span>
-            <input maxLength={200} value={contact} onChange={(e) => setContact(e.target.value)} /></label>
-        </>
+            <input maxLength={200} value={contact} onChange={(e) => setContact(e.target.value)} placeholder="Facultatif" /></label>
+        </FormSection>
       ) : (
-        <fieldset className="field c-fieldset"><legend>Type de groupe</legend>
-          <label className="check"><input type="radio" name="visibility" checked={visibility === "Visible"} onChange={() => setVisibility("Visible")} />
-            <span><strong>Visible</strong> : trouvable par recherche, on peut demander à rejoindre. Seuls les membres voient le contenu.</span></label>
-          <label className="check"><input type="radio" name="visibility" checked={visibility === "Secret"} onChange={() => setVisibility("Secret")} />
-            <span><strong>Secret</strong> : introuvable, uniquement sur invitation.</span></label>
-        </fieldset>
+        <FormSection step={2} title="Type de groupe" hint="Dans tous les cas, seuls les membres voient le contenu.">
+          <div className="choice-grid">
+            <ChoiceCard type="radio" name="visibility" checked={visibility === "Visible"} onChange={() => setVisibility("Visible")}
+              title="Visible" description="Trouvable par recherche ; on peut demander à le rejoindre." />
+            <ChoiceCard type="radio" name="visibility" checked={visibility === "Secret"} onChange={() => setVisibility("Secret")}
+              title="Secret" description="Introuvable : on y entre uniquement sur invitation." />
+          </div>
+        </FormSection>
       )}
+
+      {isClub && !initial && <Alert kind="info">L'administration valide chaque club. Tant que la demande n'est pas validée, le club n'est pas visible.</Alert>}
       <ErrorAlert error={error ?? save.error} />
-      <div className="actions">
-        <Button type="submit" disabled={uploading || (isClub && !category)} loading={save.isPending}>
+      <SubmitBar reason={reason}>
+        {page && <Link className="btn btn-secondary" to={page.back.to}>Annuler</Link>}
+        <Button type="submit" disabled={reason !== null} loading={save.isPending}>
           {initial ? "Enregistrer" : isClub ? "Envoyer la demande" : "Créer le groupe"}
         </Button>
-      </div>
-      {isClub && !initial && <p className="hint">L'administration valide chaque club. Tant que la demande n'est pas validée, le club n'est pas visible.</p>}
+      </SubmitBar>
     </form>
   );
+
+  if (!page) return form;
+  const preview: CommunitySummary = {
+    id: "apercu", kind, slug: "apercu", name: name.trim() || (isClub ? "Nom du club" : "Nom du groupe"), shortDescription: description.trim() || "La description apparaîtra ici.",
+    imageUrl: logo.url, category: isClub ? category : null, visibility: isClub ? null : visibility, status: isClub ? "EnAttente" : "Actif",
+    followerCount: 0, memberCount: 1, iFollow: false, myMembership: "Confirme", myRole: "Responsable",
+  } as CommunitySummary;
+  return <FormPage back={page.back} title={page.title} preview={<CommunityCard c={preview} />}>{form}</FormPage>;
 }
 
 export function NewCommunityPage({ kind }: { kind: CommunityKind }) {
@@ -266,29 +296,25 @@ export function NewCommunityPage({ kind }: { kind: CommunityKind }) {
   const queryClient = useQueryClient();
   const verified = useVerified();
   const requests = useQuery({ queryKey: ["communities", "requests"], queryFn: () => call(api.GET("/api/communities/clubs/requests")), enabled: kind === "Club" && verified });
+  const back = kind === "Club" ? { to: "/clubs", label: "Clubs" } : { to: "/groupes", label: "Groupes" };
+  const title = kind === "Club" ? "Demander la création d'un club" : "Créer un groupe";
+  if (!verified) return <main className="page"><BackLink to={back.to}>{back.label}</BackLink><h1>{title}</h1><Gate /></main>;
   return (
-    <main className="page page-narrow-md">
-      <BackLink to={kind === "Club" ? "/clubs" : "/groupes"}>{kind === "Club" ? "Clubs" : "Groupes"}</BackLink>
-      <h1>{kind === "Club" ? "Demander la création d'un club" : "Créer un groupe"}</h1>
-      {!verified ? <Gate /> : (
-        <>
-          {requests.data && requests.data.length > 0 && (
-            <section className="card c-requests">
-              <h2>Mes demandes</h2>
-              <ul>{requests.data.map((r) => (
-                <li key={r.community.id}><strong>{r.community.name}</strong> · {r.community.status === "EnAttente" ? "en attente de validation" : `refusée${r.statusReason ? ` : ${r.statusReason}` : ""}`}</li>
-              ))}</ul>
-            </section>
-          )}
-          <div className="card">
-            <CommunityForm kind={kind} onDone={(d) => {
-              void queryClient.invalidateQueries({ queryKey: ["communities"] });
-              navigate(communityPath(d.community), { replace: true });
-            }} />
-          </div>
-        </>
+    <CommunityForm kind={kind} page={{ back, title }}
+      above={requests.data && requests.data.length > 0 && (
+        <FormSection title="Mes demandes">
+          <ul className="c-request-list">{requests.data.map((r) => (
+            <li key={r.community.id}><strong>{r.community.name}</strong>
+              <span className={`badge${r.community.status === "EnAttente" ? " badge-warning" : " badge-danger"}`}>{r.community.status === "EnAttente" ? "En attente" : "Refusée"}</span>
+              {r.community.status !== "EnAttente" && r.statusReason && <span className="muted small">{r.statusReason}</span>}
+            </li>
+          ))}</ul>
+        </FormSection>
       )}
-    </main>
+      onDone={(d) => {
+        void queryClient.invalidateQueries({ queryKey: ["communities"] });
+        navigate(communityPath(d.community), { replace: true });
+      }} />
   );
 }
 

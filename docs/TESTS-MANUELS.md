@@ -454,6 +454,12 @@ mieux rangé.
     Les champs de saisie n'ont plus de halo coloré au clic (seule la bordure passe en violet).
 17. **Ressource** : l'aperçu s'affiche directement (PDF ou image), sans bouton ; sur téléphone, **Ouvrir l'aperçu**
     pour un PDF, et **Télécharger** reste fixé en bas de l'écran.
+18. **Formulaires** (Publier une annonce, Déposer une ressource, Créer un club / un groupe, Gérer → Paramètres) :
+    sections **numérotées** en cartes (1 Contenu, 2 Catégorie, 3 Qui doit la voir…), options en **interrupteurs**,
+    cibles du délégué et type de groupe en **cartes à cocher**. Sur ordinateur, **aperçu en direct** à droite : la
+    carte telle qu'elle apparaîtra dans le fil (annonce) ou l'annuaire (club, groupe), mise à jour à chaque frappe.
+    La **barre d'envoi** reste en bas de l'écran avec la raison quand le bouton est grisé (« Choisis au moins une
+    cible », « Commence par envoyer le fichier »), puis « Tout est prêt. ».
 
 ## Couvert uniquement par les tests automatiques
 

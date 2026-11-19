@@ -6,12 +6,15 @@ import { ApiError } from "../api/errors";
 import { useCurrentUser } from "../auth/session";
 import { groupTreeQuery } from "../components/GroupPicker";
 import { Icon } from "../components/Icon";
-import { Alert, Button, ErrorAlert, Loading, TextField } from "../components/ui";
+import { Alert, Button, ErrorAlert, TextField } from "../components/ui";
 import { ResourceRow, ScopePicker, VerifyGate } from "./components";
 import {
   compressPhoto, isForbidden, levelLabel, needsExam, TYPES, uploadFiles, useCatalog,
   type ExamSession, type ResourceType, type UploadedFile,
 } from "./resources";
+import { ChoiceCard, FormPage, FormSection, SubmitBar, Switch } from "../components/Form";
+import { Skeleton, SkeletonCard } from "../components/Feedback";
+import "../components/detail.css";
 
 type Photo = { id: string; file: File; url: string };
 const MAX_PHOTOS = 20;
@@ -26,7 +29,7 @@ export function DepositPage() {
     enabled: editing,
   });
 
-  if (editing && existing.isPending) return <main className="page"><Loading /></main>;
+  if (editing && existing.isPending) return <main className="page page-form"><SkeletonCard /></main>;
   if (editing && existing.isError) return <main className="page"><ErrorAlert error={existing.error} /></main>;
   return <DepositForm edit={existing.data} />;
 }
@@ -123,28 +126,32 @@ function DepositForm({ edit }: { edit?: import("./resources").ResourceDetail }) 
   const duplicateId = save.error instanceof ApiError && save.error.code === "duplicate_resource" ? String(save.error.extensions.existingId) : null;
   const submit = (e: FormEvent) => { e.preventDefault(); save.mutate(); };
 
-  return (
-    <main className="page page-narrow-md">
-      <header className="res-head">
-        <div>
-          <p className="home-date"><Link to="/ressources">Ressources</Link></p>
-          <h1>{edit ? "Modifier la ressource" : "Déposer une ressource"}</h1>
-        </div>
-      </header>
+  const reason = !edit && !uploaded ? "Commence par envoyer le fichier."
+    : !subject ? "Choisis la matière."
+      : title.trim().length < 3 ? "Donne un titre (3 caractères au moins)."
+        : needsExam(type) && !examYear ? "Indique l'année de l'examen."
+          : !edit && !rules ? "Confirme que ton document respecte les règles."
+            : null;
 
+  return (
+    <FormPage back={edit ? { to: `/ressources/${edit.resource.id}`, label: "Ressource" } : { to: "/ressources", label: "Ressources" }}
+      title={edit ? "Modifier la ressource" : "Déposer une ressource"}
+      intro={!edit && quota.data ? `${quota.data.used} / ${quota.data.limit} dépôts aujourd'hui.` : undefined}>
       {!edit && (
-        <section className="card res-step">
-          <h2><span className="step-num">1</span> Le fichier</h2>
+        <FormSection step={1} title="Le fichier" hint={`PDF, JPG, PNG, Word ou PowerPoint, 20 Mo au plus. Jusqu'à ${MAX_PHOTOS} photos assemblées en un seul PDF, dans l'ordre.`}>
           {uploaded ? (
             <div className="stack">
-              <Alert kind="success">Fichier reçu : {uploaded.kind === "Pdf" && uploaded.pageCount ? `PDF de ${uploaded.pageCount} page${uploaded.pageCount > 1 ? "s" : ""}` : uploaded.kind}.</Alert>
+              <div className="file-row">
+                <span className="i-avatar" style={{ width: 36, height: 36 }}><Icon name="file" size={18} /></span>
+                <span className="file-row-main"><strong>Fichier reçu</strong><span className="muted small">{uploaded.kind === "Pdf" && uploaded.pageCount ? `PDF de ${uploaded.pageCount} page${uploaded.pageCount > 1 ? "s" : ""}` : uploaded.kind}</span></span>
+                <Button variant="secondary" size="small" onClick={() => { setUploaded(null); setPhotos([]); }}>Changer</Button>
+              </div>
               {uploaded.existingResources.length > 0 && (
                 <Alert kind="warning">
                   <strong>Ce fichier est déjà publié.</strong> Regarde si la ressource existante te convient ; tu peux quand même le publier dans une autre matière.
                   <div className="res-list res-list-compact">{uploaded.existingResources.map((r) => <ResourceRow key={r.id} item={r} showSubject />)}</div>
                 </Alert>
               )}
-              <button type="button" className="btn-link small" onClick={() => { setUploaded(null); setPhotos([]); }}>Changer de fichier</button>
             </div>
           ) : (
             <div className="stack">
@@ -163,7 +170,6 @@ function DepositForm({ edit }: { edit?: import("./resources").ResourceDetail }) 
               <input ref={photoInput} type="file" accept="image/*" multiple hidden onChange={(e) => { addPhotos(e.target.files); e.target.value = ""; }} />
               <input ref={fileInput} type="file" accept=".pdf,.jpg,.jpeg,.png,.docx,.pptx,application/pdf,image/jpeg,image/png" hidden
                 onChange={(e) => { const f = e.target.files?.[0]; e.target.value = ""; if (f) void send([f]); }} />
-              <p className="muted small">PDF, JPG, PNG, Word ou PowerPoint, 20 Mo maximum. Plusieurs photos (jusqu'à {MAX_PHOTOS}) sont assemblées en un seul PDF, dans l'ordre ci-dessous.</p>
 
               {photos.length > 0 && (
                 <>
@@ -193,15 +199,13 @@ function DepositForm({ edit }: { edit?: import("./resources").ResourceDetail }) 
               <ErrorAlert error={uploadError} />
             </div>
           )}
-        </section>
+        </FormSection>
       )}
 
-      {(edit || uploaded) && (
-        <form className="card form res-step" onSubmit={submit}>
-          {!edit && <h2><span className="step-num">2</span> Les informations</h2>}
-
+      <form className="form-main" onSubmit={submit}>
+        <FormSection step={edit ? undefined : 2} title="Où la ranger ?">
           {!edit && (teacher ? (
-            program ? <ScopePicker program={program} level={level || 1} onChange={(p, l) => { setProgram(p); setLevel(l); setSubject(""); }} /> : <Loading />
+            program ? <ScopePicker program={program} level={level || 1} onChange={(p, l) => { setProgram(p); setLevel(l); setSubject(""); }} /> : <Skeleton height={46} radius={10} />
           ) : (
             <label className="field">
               <span>Niveau ({program})</span>
@@ -210,7 +214,6 @@ function DepositForm({ edit }: { edit?: import("./resources").ResourceDetail }) 
               </select>
             </label>
           ))}
-
           <label className="field">
             <span>Matière</span>
             <select value={subject} required onChange={(e) => setSubject(e.target.value)}>
@@ -218,8 +221,10 @@ function DepositForm({ edit }: { edit?: import("./resources").ResourceDetail }) 
               {catalog.data?.subjects.map((s) => <option key={s.key} value={s.key}>{s.name}{s.inTimetable ? "" : " (semestre précédent)"}</option>)}
             </select>
           </label>
+        </FormSection>
 
-          <fieldset className="field">
+        <FormSection step={edit ? undefined : 3} title="Le document">
+          <fieldset className="field c-fieldset">
             <legend>Type</legend>
             <div className="chips">
               {TYPES.map(([key, label]) => (
@@ -227,13 +232,12 @@ function DepositForm({ edit }: { edit?: import("./resources").ResourceDetail }) 
               ))}
             </div>
           </fieldset>
-
           {needsExam(type) && (
             <div className="row">
               <TextField label="Année" type="number" inputMode="numeric" min={1990} max={new Date().getFullYear()} required
                 value={examYear} onChange={(e) => setExamYear(e.target.value)} placeholder={String(new Date().getFullYear() - 1)} />
-              <fieldset className="field">
-                <legend className="small">Session</legend>
+              <fieldset className="field c-fieldset">
+                <legend>Session</legend>
                 <div className="chips">
                   <button type="button" className="chip" aria-pressed={examSession === "Principale"} onClick={() => setExamSession("Principale")}>Principale</button>
                   <button type="button" className="chip" aria-pressed={examSession === "Rattrapage"} onClick={() => setExamSession("Rattrapage")}>Rattrapage</button>
@@ -241,19 +245,18 @@ function DepositForm({ edit }: { edit?: import("./resources").ResourceDetail }) 
               </fieldset>
             </div>
           )}
-
           <TextField label="Titre" required minLength={3} maxLength={160} value={title} onChange={(e) => setTitle(e.target.value)}
             placeholder="Ex : TD 3 corrigé — intégrales" />
           <label className="field">
             <span>Description (facultatif)</span>
             <textarea rows={3} maxLength={2000} value={description} onChange={(e) => setDescription(e.target.value)} />
           </label>
+        </FormSection>
 
-          <label className="check">
-            <input type="checkbox" checked={anonymous} onChange={(e) => setAnonymous(e.target.checked)} />
-            <span>Publier anonymement <span className="muted small">(les modérateurs voient quand même le déposant)</span></span>
-          </label>
-
+        <FormSection step={edit ? undefined : 4} title="Publication">
+          <div>
+            <Switch checked={anonymous} onChange={setAnonymous} label="Publier anonymement" description="Ton nom n'apparaît pas ; les modérateurs voient quand même le déposant." />
+          </div>
           {!edit && (
             <div className="res-rules">
               <strong>Règles de dépôt</strong>
@@ -262,23 +265,19 @@ function DepositForm({ edit }: { edit?: import("./resources").ResourceDetail }) 
                 <li>Pas de sujets d'examen qui n'ont pas encore eu lieu.</li>
                 <li>Des documents lisibles, dans la bonne matière.</li>
               </ul>
-              <label className="check">
-                <input type="checkbox" checked={rules} onChange={(e) => setRules(e.target.checked)} required />
-                <span>J'ai lu les règles et mon document les respecte.</span>
-              </label>
+              <ChoiceCard checked={rules} onChange={setRules} title="J'ai lu les règles et mon document les respecte." />
             </div>
           )}
+        </FormSection>
 
-          {duplicateId ? (
-            <Alert kind="warning">Ce fichier est déjà publié dans cette matière. <Link to={`/ressources/${duplicateId}`}>Voir la ressource existante</Link></Alert>
-          ) : <ErrorAlert error={save.error} />}
-
-          <Button type="submit" block loading={save.isPending} disabled={!subject || title.trim().length < 3 || (!edit && !rules)}>
-            {edit ? "Enregistrer" : "Publier"}
-          </Button>
-          {!edit && quota.data && <p className="muted small center-text">{quota.data.used} / {quota.data.limit} dépôts aujourd'hui</p>}
-        </form>
-      )}
-    </main>
+        {duplicateId ? (
+          <Alert kind="warning">Ce fichier est déjà publié dans cette matière. <Link to={`/ressources/${duplicateId}`}>Voir la ressource existante</Link></Alert>
+        ) : <ErrorAlert error={save.error} />}
+        <SubmitBar reason={reason}>
+          <Link className="btn btn-secondary" to={edit ? `/ressources/${edit.resource.id}` : "/ressources"}>Annuler</Link>
+          <Button type="submit" loading={save.isPending} disabled={reason !== null}>{edit ? "Enregistrer" : "Publier"}</Button>
+        </SubmitBar>
+      </form>
+    </FormPage>
   );
 }

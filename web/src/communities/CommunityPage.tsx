@@ -455,12 +455,10 @@ function Settings({ d }: { d: CommunityDetail }) {
   });
   return (
     <>
-      <section className="card">
-        <CommunityForm kind={d.community.kind} initial={d} onDone={(next) => {
-          void queryClient.invalidateQueries({ queryKey: ["communities"] });
-          navigate(`${communityPath(next.community)}/gerer`, { replace: true });
-        }} />
-      </section>
+      <CommunityForm kind={d.community.kind} initial={d} onDone={(next) => {
+        void queryClient.invalidateQueries({ queryKey: ["communities"] });
+        navigate(`${communityPath(next.community)}/gerer`, { replace: true });
+      }} />
       {history.data && history.data.length > 0 && (
         <section className="card">
           <h2>Historique</h2>

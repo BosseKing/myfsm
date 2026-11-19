@@ -29,6 +29,7 @@ function MemberShell() {
   const isTeacher = user.role === "Enseignant";
   const unread = useUnreadCount(!incomplete && !isTeacher && (!isStudent(user) || user.isVerified));
   const count = location.pathname === "/" ? 0 : unread.data?.count ?? 0;
+  const inCommunities = /^\/(clubs|groupes|publications)/.test(location.pathname);
 
   return (
     <div className={incomplete ? "" : "has-bottom-nav"}>
@@ -43,7 +44,8 @@ function MemberShell() {
               ? <NavItem to="/annonces/mes-annonces" icon="feed" active={location.pathname.startsWith("/annonces")}>Annonces</NavItem>
               : <NavItem to="/emploi-du-temps" icon="calendar"><span className="label-long">Emploi du temps</span><span className="label-short">Emploi</span></NavItem>}
             <NavItem to="/ressources" icon="book">Ressources</NavItem>
-            {isDelegate && <NavItem to="/delegue" icon="users">Ma classe</NavItem>}
+            <NavItem to="/clubs" icon="sparkles" active={inCommunities}>Clubs</NavItem>
+            {isDelegate && <NavItem to="/delegue" icon="users" className="nav-desktop-only">Ma classe</NavItem>}
             <NavItem to="/profil" icon="user">Profil</NavItem>
           </nav>
         )}
@@ -65,6 +67,7 @@ const ADMIN_NAV: [string, IconName, string][] = [
   ["/admin/annonces", "feed", "Annonces"],
   ["/admin/moderation", "flag", "Modération"],
   ["/admin/ressources", "book", "Ressources"],
+  ["/admin/clubs", "sparkles", "Clubs et groupes"],
   ["/admin/synchro", "sync", "Synchro EduPage"],
 ];
 
@@ -108,11 +111,11 @@ function AdminShell() {
   );
 }
 
-function NavItem({ to, icon, end, active, count = 0, children }: {
-  to: string; icon: IconName; end?: boolean; active?: boolean; count?: number; children: ReactNode;
+function NavItem({ to, icon, end, active, count = 0, className, children }: {
+  to: string; icon: IconName; end?: boolean; active?: boolean; count?: number; className?: string; children: ReactNode;
 }) {
   return (
-    <NavLink to={to} end={end} className={({ isActive }) => (isActive || active ? "active" : undefined)}>
+    <NavLink to={to} end={end} className={({ isActive }) => [isActive || active ? "active" : "", className ?? ""].join(" ").trim() || undefined}>
       <span className="nav-icon">
         <Icon name={icon} size={22} />
         {count > 0 && <span className="nav-count" aria-label={`${count} nouveautés`}>{count > 99 ? "99+" : count}</span>}

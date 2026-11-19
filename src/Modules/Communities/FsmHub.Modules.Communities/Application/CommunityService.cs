@@ -185,7 +185,8 @@ internal sealed partial class CommunityService(
     {
         var (c, me) = await ReadableAsync(caller, id, ct);
         var manager = me is not null && CommunityPolicy.CanManage(me.Role);
-        if (!CommunityPolicy.CanSeeContent(c.Kind, me?.Membership ?? Membership.Aucun) && !manager)
+        // L'administration voit la liste (réattribution du rôle de responsable), pas le contenu d'un groupe secret.
+        if (!CommunityPolicy.CanSeeContent(c.Kind, me?.Membership ?? Membership.Aucun) && !manager && !caller.IsPlatformAdmin)
         {
             throw new CommunityException(403, "members_only", "Seuls les membres voient la liste des membres.");
         }
@@ -955,7 +956,8 @@ internal sealed partial class CommunityService(
             manager && c.IsClub ? c.VideoUsedBytes : null,
             manager && c.IsClub ? c.VideoQuotaBytes : null,
             me?.RejoinBlockedUntil > clock.GetUtcNow() ? me.RejoinBlockedUntil : null,
-            c.CreatedAt);
+            c.CreatedAt,
+            c.ImageId);
     }
 
     private static (string Name, string Description) ValidateText(string? name, string? description)

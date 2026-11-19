@@ -25,6 +25,8 @@ const PATHS = {
   trash: <><path d="M4 7h16M9 7V4h6v3M6 7l1 14h10l1-14" /></>,
   x: <path d="M6 6l12 12M18 6 6 18" />,
   menu: <path d="M4 7h16M4 12h16M4 17h16" />,
+  play: <path d="M8 5.5v13l11-6.5-11-6.5Z" />,
+  sparkle: <path d="M12 3l1.8 5.2L19 10l-5.2 1.8L12 17l-1.8-5.2L5 10l5.2-1.8L12 3Z" />,
   chart: <><path d="M4 20V10M10 20V4M16 20v-7M22 20H2" /></>,
   alert: <><path d="M12 3 2 20h20L12 3Z" /><path d="M12 10v4M12 17.5v.5" /></>,
   chevronLeft: <path d="m15 6-6 6 6 6" />,

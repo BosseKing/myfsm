@@ -24,6 +24,9 @@ import { TeacherHomePage } from "./announcements/TeacherHomePage";
 import { AdminAnnouncementsPage, AdminResourcesPage } from "./pages/admin/AdminContentPages";
 import { AdminDashboardPage } from "./pages/admin/AdminDashboardPage";
 import { useCurrentUser } from "./auth/session";
+import { CommunityPage, ManagePage } from "./communities/CommunityPage";
+import { ClubsPage, GroupsPage, NewCommunityPage, PostPage } from "./communities/DirectoryPages";
+import { AdminCommunitiesPage } from "./pages/admin/AdminCommunitiesPage";
 import { ExpiredAnnouncementsPage, ModerationPage, MyAnnouncementsPage } from "./announcements/ManagePages";
 import { ResourcePage } from "./resources/ResourcePage";
 import { WeekPage } from "./timetable/WeekPage";
@@ -52,6 +55,15 @@ const router = createBrowserRouter([
           { path: "/annonces/:id", element: <AnnouncementPage /> },
           { path: "/annonces/:id/modifier", element: <ComposePage /> },
           { path: "/moderation", element: <ModerationPage /> },
+          { path: "/clubs", element: <ClubsPage /> },
+          { path: "/clubs/nouveau", element: <NewCommunityPage kind="Club" /> },
+          { path: "/clubs/:slug", element: <CommunityPage kind="Club" /> },
+          { path: "/clubs/:slug/gerer", element: <ManagePage kind="Club" /> },
+          { path: "/groupes", element: <GroupsPage /> },
+          { path: "/groupes/nouveau", element: <NewCommunityPage kind="Groupe" /> },
+          { path: "/groupes/:slug", element: <CommunityPage kind="Groupe" /> },
+          { path: "/groupes/:slug/gerer", element: <ManagePage kind="Groupe" /> },
+          { path: "/publications/:id", element: <PostPage /> },
           { path: "/emploi-du-temps", element: <WeekPage /> },
           { path: "/profil", element: <ProfilePage /> },
           { path: "/ressources", element: <ResourcesHomePage /> },
@@ -75,6 +87,7 @@ const router = createBrowserRouter([
               { path: "/admin/annonces", element: <AdminAnnouncementsPage /> },
               { path: "/admin/moderation", element: <ModerationPage /> },
               { path: "/admin/ressources", element: <AdminResourcesPage /> },
+              { path: "/admin/clubs", element: <AdminCommunitiesPage /> },
               { path: "/admin/comptes", element: <AdminUsersPage /> },
               { path: "/admin/invitations", element: <AdminInvitePage /> },
               { path: "/admin/synchro", element: <AdminSyncPage /> },

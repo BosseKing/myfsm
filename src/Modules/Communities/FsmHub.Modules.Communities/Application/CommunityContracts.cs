@@ -38,7 +38,8 @@ public sealed record CommunityDetail(
     long? VideoUsedBytes,
     long? VideoQuotaBytes,
     DateTimeOffset? RejoinBlockedUntil,
-    DateTimeOffset CreatedAt);
+    DateTimeOffset CreatedAt,
+    Guid? ImageId = null);
 
 /// <summary>Demande de club ou création de groupe. ImageId : logo envoyé avant (facultatif).</summary>
 public sealed record CommunityRequest(

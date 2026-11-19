@@ -7,6 +7,7 @@ import { Icon } from "../components/Icon";
 import { Button, ErrorAlert, Loading } from "../components/ui";
 import { formatDateTime } from "../format";
 import { ResourceModerationQueue } from "../resources/ManagePages";
+import { CommunityPlatformQueue } from "../pages/admin/AdminCommunitiesPage";
 import { contentReasonLabel, type ReportedComment, type ReportReason } from "./announcements";
 import { AnnouncementCard } from "./components";
 
@@ -52,7 +53,7 @@ export function ExpiredAnnouncementsPage() {
   );
 }
 
-type Tab = "ressources" | "commentaires" | "annonces";
+type Tab = "ressources" | "commentaires" | "annonces" | "clubs";
 
 /** Modération : ressources et commentaires (délégués : leur filière et leur niveau ; admin : tout), annonces (admin). */
 export function ModerationPage() {
@@ -60,8 +61,9 @@ export function ModerationPage() {
   const isAdmin = user.role === "Admin";
   const [params, setParams] = useSearchParams();
   const requested = (params.get("onglet") as Tab | null) ?? "ressources";
-  const tab: Tab = requested === "annonces" && !isAdmin ? "ressources" : requested;
-  const tabs: [Tab, string][] = [["ressources", "Ressources"], ["commentaires", "Commentaires"], ...(isAdmin ? [["annonces", "Annonces"] as [Tab, string]] : [])];
+  const tab: Tab = (requested === "annonces" || requested === "clubs") && !isAdmin ? "ressources" : requested;
+  const tabs: [Tab, string][] = [["ressources", "Ressources"], ["commentaires", "Commentaires"],
+    ...(isAdmin ? [["annonces", "Annonces"], ["clubs", "Clubs & groupes"]] as [Tab, string][] : [])];
 
   return (
     <main className="page page-wide-md">
@@ -81,6 +83,7 @@ export function ModerationPage() {
       {tab === "ressources" && <ResourceModerationQueue />}
       {tab === "commentaires" && <CommentQueue />}
       {tab === "annonces" && <AnnouncementQueue />}
+      {tab === "clubs" && <CommunityPlatformQueue />}
     </main>
   );
 }

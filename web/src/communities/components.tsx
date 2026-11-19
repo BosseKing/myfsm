@@ -1,0 +1,365 @@
+import "../resources/resources.css";
+import "../announcements/announcements.css";
+import "./communities.css";
+import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
+import { useRef, useState } from "react";
+import { Link } from "react-router";
+import { api, call } from "../api/client";
+import { formatRelative } from "../announcements/announcements";
+import { Markdown, ReportBox } from "../announcements/components";
+import { Icon } from "../components/Icon";
+import { Alert, Button, ErrorAlert, Loading } from "../components/ui";
+import { formatDateTime } from "../format";
+import {
+  categoryLabel, communityPath, followerCount, initials, memberCount, uploadPostImage, uploadVideo, videoDuration,
+  type CommunityDetail, type CommunitySummary, type FeedPost, type PostDto,
+} from "./communities";
+
+/** Logo du club / image du groupe, ou initiales sur fond neutre. */
+export function CommunityAvatar({ name, url, size = 48 }: { name: string; url?: string | null; size?: number }) {
+  return url
+    ? <img className="c-avatar" src={url} alt="" width={size} height={size} style={{ width: size, height: size }} />
+    : <span className="c-avatar c-avatar-text" style={{ width: size, height: size, fontSize: size * 0.36 }} aria-hidden>{initials(name)}</span>;
+}
+
+/** Carte d'annuaire : logo, nom, catégorie (texte gris), compteurs, ma place. */
+export function CommunityCard({ c }: { c: CommunitySummary }) {
+  const mine = c.myMembership === "Confirme" ? "Membre" : c.myRole !== "Aucun" ? "Équipe" : c.iFollow ? "Abonné" : c.myMembership === "Invite" ? "Invité" : null;
+  return (
+    <Link to={communityPath(c)} className="c-card">
+      <CommunityAvatar name={c.name} url={c.imageUrl} />
+      <span className="c-card-main">
+        <span className="c-card-line">
+          {c.kind === "Club" ? categoryLabel(c.category) : c.visibility === "Secret" ? "Groupe secret" : "Groupe"}
+          {c.status === "EnAttente" && <> · en attente de validation</>}
+        </span>
+        <strong>{c.name}</strong>
+        <span className="c-card-desc">{c.shortDescription}</span>
+        <span className="c-card-meta">
+          {c.kind === "Club" && <span>{followerCount(c.followerCount)}</span>}
+          <span>{memberCount(c.memberCount)}</span>
+          {mine && <span className="role-badge">{mine}</span>}
+        </span>
+      </span>
+    </Link>
+  );
+}
+
+/** Vidéo : vignette d'abord ; le lecteur (youtube-nocookie, Facebook) ne se charge qu'au clic. */
+export function VideoBlock({ video }: { video: NonNullable<FeedPost["video"]> }) {
+  const [playing, setPlaying] = useState(false);
+  if (video.source === "Fichier") {
+    return (
+      <div className="p-video">
+        <video controls preload="none" poster={video.thumbnailUrl ?? undefined} src={video.url ?? undefined} playsInline />
+      </div>
+    );
+  }
+
+  if (playing) {
+    const src = video.source === "YouTube"
+      ? `https://www.youtube-nocookie.com/embed/${encodeURIComponent(video.ref ?? "")}?autoplay=1&rel=0`
+      : `https://www.facebook.com/plugins/video.php?href=${encodeURIComponent(video.ref ?? "")}&show_text=false&autoplay=true`;
+    return (
+      <div className="p-video p-embed">
+        <iframe src={src} title={`Vidéo ${video.source}`} allow="autoplay; encrypted-media; picture-in-picture; fullscreen" allowFullScreen
+          referrerPolicy="strict-origin-when-cross-origin" />
+      </div>
+    );
+  }
+
+  return (
+    <button type="button" className="p-video p-video-cover" onClick={() => setPlaying(true)} aria-label={`Lire la vidéo ${video.source}`}>
+      {video.thumbnailUrl ? <img src={video.thumbnailUrl} alt="" loading="lazy" /> : <span className="p-video-fb">Vidéo Facebook</span>}
+      <span className="p-play" aria-hidden><Icon name="play" size={28} /></span>
+      <span className="p-video-src">{video.source} · lecture au clic</span>
+    </button>
+  );
+}
+
+function Images({ images }: { images: FeedPost["images"] }) {
+  const [open, setOpen] = useState<number | null>(null);
+  if (images.length === 0) return null;
+  const shown = images.slice(0, 4);
+  return (
+    <>
+      <div className={`p-images p-images-${Math.min(images.length, 4)}`}>
+        {shown.map((img, i) => (
+          <button key={img.id} type="button" onClick={() => setOpen(i)} aria-label={`Agrandir l'image ${i + 1}`}>
+            <img src={img.url} alt="" loading="lazy" />
+            {i === 3 && images.length > 4 && <span className="p-more">+{images.length - 4}</span>}
+          </button>
+        ))}
+      </div>
+      {open !== null && (
+        <div className="lightbox" role="dialog" aria-label="Image" onClick={() => setOpen(null)}>
+          <img src={images[open]!.url} alt="" />
+          {images.length > 1 && (
+            <div className="lightbox-nav" onClick={(e) => e.stopPropagation()}>
+              <button type="button" className="icon-btn" aria-label="Précédente" onClick={() => setOpen((open + images.length - 1) % images.length)}><Icon name="chevronLeft" /></button>
+              <span>{open + 1} / {images.length}</span>
+              <button type="button" className="icon-btn" aria-label="Suivante" onClick={() => setOpen((open + 1) % images.length)}><Icon name="chevronRight" /></button>
+            </div>
+          )}
+        </div>
+      )}
+    </>
+  );
+}
+
+/** Événement : date, heure, lieu, « Ça m'intéresse » avec compteur. */
+function EventBlock({ post, onChange }: { post: FeedPost; onChange?: (p: PostDto) => void }) {
+  const queryClient = useQueryClient();
+  const event = post.event!;
+  const toggle = useMutation({
+    mutationFn: () => event.interestedByMe
+      ? call(api.DELETE("/api/posts/{id}/interest", { params: { path: { id: post.id } } }))
+      : call(api.PUT("/api/posts/{id}/interest", { params: { path: { id: post.id } } })),
+    onSuccess: (p) => { onChange?.(p); void queryClient.invalidateQueries({ queryKey: ["feed"] }); void queryClient.invalidateQueries({ queryKey: ["posts"] }); },
+  });
+  const date = new Date(event.startsAt);
+  return (
+    <div className="p-event">
+      <span className="p-event-date" aria-hidden>
+        <strong>{date.toLocaleDateString("fr-FR", { day: "numeric" })}</strong>
+        <span>{date.toLocaleDateString("fr-FR", { month: "short" })}</span>
+      </span>
+      <span className="p-event-main">
+        <strong>{date.toLocaleDateString("fr-FR", { weekday: "long", day: "numeric", month: "long" })} à {date.toLocaleTimeString("fr-FR", { hour: "2-digit", minute: "2-digit" })}</strong>
+        {event.place && <span className="muted small"><Icon name="pin" size={14} /> {event.place}</span>}
+        <span className="muted small">{event.interestedCount} intéressé{event.interestedCount > 1 ? "s" : ""}</span>
+      </span>
+      <Button size="small" variant={event.interestedByMe ? "secondary" : "primary"} loading={toggle.isPending} onClick={() => toggle.mutate()}>
+        {event.interestedByMe ? "Intéressé ✓" : "Ça m'intéresse"}
+      </Button>
+    </div>
+  );
+}
+
+/**
+ * Publication (fil, page du club / groupe). L'en-tête montre le club ou le groupe ; « Événement » et la catégorie
+ * restent du texte gris.
+ */
+export function PostCard({ dto, post, showCommunity = true, onChange }: {
+  dto?: PostDto; post: FeedPost; showCommunity?: boolean; onChange?: (p: PostDto) => void;
+}) {
+  const status = dto?.status;
+  return (
+    <article className="p-card">
+      <header className="p-head">
+        {showCommunity && <Link to={communityPath({ kind: post.communityKind, slug: post.communitySlug })} aria-hidden tabIndex={-1}><CommunityAvatar name={post.communityName} url={post.communityImageUrl} size={40} /></Link>}
+        <span className="p-head-main">
+          {showCommunity ? (
+            <Link className="p-community" to={communityPath({ kind: post.communityKind, slug: post.communitySlug })}>{post.communityName}</Link>
+          ) : <strong className="p-community">{post.authorName}</strong>}
+          <span className="ann-line">
+            <span>{post.communityKind === "Club" ? "Club" : "Groupe"}</span>
+            {showCommunity && <><span aria-hidden>·</span><span>{post.authorName}</span></>}
+            <span aria-hidden>·</span><span>{formatRelative(post.createdAt)}{post.editedAt && " · modifiée"}</span>
+            {post.kind === "Evenement" && <><span aria-hidden>·</span><span>Événement</span></>}
+            {post.isNew && <span className="new-badge">Nouveau</span>}
+          </span>
+        </span>
+      </header>
+
+      {status === "EnTraitement" && <Alert kind="info">Vidéo en cours de traitement : la publication sera visible dès qu'elle est prête.</Alert>}
+      {status === "Echec" && <Alert kind="error">La vidéo n'a pas pu être traitée{dto?.processingError ? ` : ${dto.processingError}` : ""}. Supprime cette publication et renvoie la vidéo.</Alert>}
+      {status === "Masquee" && <Alert kind="warning">Masquée après des signalements : en attente de modération.</Alert>}
+
+      {post.body && <div className="p-body"><Markdown source={post.body} /></div>}
+      {post.event && <EventBlock post={post} onChange={onChange} />}
+      <Images images={post.images} />
+      {post.video && <VideoBlock video={post.video} />}
+
+      <footer className="p-foot">
+        <Link to={`/publications/${post.id}`} className="p-action"><Icon name="chat" size={16} /> {post.commentCount > 0 ? `${post.commentCount} commentaire${post.commentCount > 1 ? "s" : ""}` : "Commenter"}</Link>
+      </footer>
+    </article>
+  );
+}
+
+/** Rédiger une publication : texte, images (10), lien vidéo, vidéo envoyée (clubs), événement (clubs). */
+export function PostComposer({ community, onPublished }: { community: CommunityDetail; onPublished: () => void }) {
+  const c = community.community;
+  const isClub = c.kind === "Club";
+  const [body, setBody] = useState("");
+  const [images, setImages] = useState<{ id: string; url: string }[]>([]);
+  const [link, setLink] = useState("");
+  const [video, setVideo] = useState<{ id: string; name: string } | null>(null);
+  const [event, setEvent] = useState(false);
+  const [eventDate, setEventDate] = useState("");
+  const [eventTime, setEventTime] = useState("18:00");
+  const [place, setPlace] = useState("");
+  const [progress, setProgress] = useState<number | null>(null);
+  const [error, setError] = useState<unknown>(null);
+  const [open, setOpen] = useState(false);
+  const imageInput = useRef<HTMLInputElement>(null);
+  const videoInput = useRef<HTMLInputElement>(null);
+
+  const reset = () => { setBody(""); setImages([]); setLink(""); setVideo(null); setEvent(false); setEventDate(""); setPlace(""); setOpen(false); };
+  const publish = useMutation({
+    mutationFn: () => call(api.POST("/api/communities/{id}/posts", {
+      params: { path: { id: c.id } },
+      body: {
+        body, imageIds: images.map((i) => i.id), videoId: video?.id ?? null, videoLink: link.trim() || null,
+        kind: event ? "Evenement" : "Texte",
+        eventStartsAt: event && eventDate ? `${eventDate}T${eventTime}:00+01:00` : null,
+        eventPlace: event ? place || null : null,
+      },
+    })),
+    onSuccess: () => { reset(); onPublished(); },
+  });
+
+  const addImages = async (files: FileList | null) => {
+    if (!files) return;
+    setError(null);
+    try {
+      for (const f of Array.from(files).slice(0, 10 - images.length)) {
+        setProgress(0);
+        const r = await uploadPostImage(c.id, f, setProgress);
+        setImages((list) => [...list, { id: r.imageId, url: r.url }]);
+      }
+    } catch (e) { setError(e); } finally { setProgress(null); if (imageInput.current) imageInput.current.value = ""; }
+  };
+  const addVideo = async (file: File | undefined) => {
+    if (!file) return;
+    setError(null);
+    const duration = await videoDuration(file);
+    if (duration !== null && duration > 121) { setError(new Error("Vidéo trop longue : 2 minutes au maximum.")); return; }
+    if (file.size > 200 * 1024 * 1024) { setError(new Error("Vidéo trop lourde : 200 Mo au maximum.")); return; }
+    try {
+      setProgress(0);
+      const r = await uploadVideo(c.id, file, setProgress);
+      setVideo({ id: r.videoId, name: file.name });
+      setLink("");
+    } catch (e) { setError(e); } finally { setProgress(null); if (videoInput.current) videoInput.current.value = ""; }
+  };
+
+  if (!open) {
+    return (
+      <button type="button" className="composer-open" onClick={() => setOpen(true)}>
+        <CommunityAvatar name={c.name} url={c.imageUrl} size={36} />
+        <span>{isClub ? "Publier au nom du club…" : "Écrire dans le groupe…"}</span>
+      </button>
+    );
+  }
+
+  const busy = progress !== null;
+  const canPublish = (body.trim() || images.length || video || link.trim()) && (!event || eventDate) && !busy;
+  return (
+    <form className="card form composer" onSubmit={(e) => { e.preventDefault(); if (canPublish) publish.mutate(); }}>
+      <label className="field">
+        <span className="sr-only">Texte</span>
+        <textarea rows={4} maxLength={5000} value={body} autoFocus placeholder="Quoi de neuf ? (**gras**, listes, liens)" onChange={(e) => setBody(e.target.value)} />
+      </label>
+
+      {images.length > 0 && (
+        <ul className="composer-images">
+          {images.map((img) => (
+            <li key={img.id}><img src={img.url} alt="" />
+              <button type="button" className="icon-btn" aria-label="Retirer l'image" onClick={() => setImages(images.filter((x) => x.id !== img.id))}><Icon name="x" size={14} /></button>
+            </li>
+          ))}
+        </ul>
+      )}
+      {video && <p className="composer-file"><Icon name="file" size={16} /> {video.name} · sera recompressée après la publication <button type="button" className="btn-link small" onClick={() => setVideo(null)}>Retirer</button></p>}
+      {busy && <div className="upload-progress" aria-label="Envoi en cours"><span style={{ width: `${Math.round(progress! * 100)}%` }} /></div>}
+
+      {!video && (
+        <label className="field">
+          <span className="small">Lien vidéo YouTube ou Facebook (facultatif)</span>
+          <input type="url" inputMode="url" value={link} placeholder="https://youtu.be/…" onChange={(e) => setLink(e.target.value)} />
+        </label>
+      )}
+
+      {isClub && (
+        <label className="check">
+          <input type="checkbox" checked={event} onChange={(e) => setEvent(e.target.checked)} />
+          <span><strong>Événement</strong> : date, heure, lieu et bouton « Ça m'intéresse »</span>
+        </label>
+      )}
+      {event && (
+        <div className="row">
+          <label className="field"><span className="small">Date</span><input type="date" required value={eventDate} onChange={(e) => setEventDate(e.target.value)} /></label>
+          <label className="field"><span className="small">Heure</span><input type="time" required value={eventTime} onChange={(e) => setEventTime(e.target.value)} /></label>
+          <label className="field"><span className="small">Lieu</span><input maxLength={160} value={place} placeholder="Amphi A, foyer…" onChange={(e) => setPlace(e.target.value)} /></label>
+        </div>
+      )}
+
+      <ErrorAlert error={error ?? publish.error} />
+      <div className="composer-bar">
+        <input ref={imageInput} type="file" accept="image/*" multiple hidden onChange={(e) => void addImages(e.target.files)} />
+        <Button type="button" variant="secondary" size="small" disabled={busy || images.length >= 10} onClick={() => imageInput.current?.click()}>
+          <Icon name="camera" size={16} /> Images ({images.length}/10)
+        </Button>
+        {community.canUploadVideo && !video && (
+          <>
+            <input ref={videoInput} type="file" accept="video/*" hidden onChange={(e) => void addVideo(e.target.files?.[0])} />
+            <Button type="button" variant="secondary" size="small" disabled={busy || !!link.trim()} onClick={() => videoInput.current?.click()}>
+              <Icon name="play" size={16} /> Vidéo
+            </Button>
+          </>
+        )}
+        <span className="composer-spacer" />
+        <Button type="button" variant="secondary" size="small" onClick={reset}>Annuler</Button>
+        <Button type="submit" size="small" disabled={!canPublish} loading={publish.isPending}>Publier</Button>
+      </div>
+      {community.canUploadVideo && <p className="hint">Vidéo : 2 minutes et 200 Mo au maximum, recompressée sur le serveur (quelques minutes).</p>}
+    </form>
+  );
+}
+
+/** Commentaires d'une publication (même système que les annonces : signalement, suppression). */
+export function PostComments({ postId }: { postId: string }) {
+  const queryClient = useQueryClient();
+  const key = ["posts", "comments", postId];
+  const comments = useQuery({ queryKey: key, queryFn: () => call(api.GET("/api/posts/{id}/comments", { params: { path: { id: postId } } })) });
+  const [body, setBody] = useState("");
+  const refresh = () => { void queryClient.invalidateQueries({ queryKey: key }); void queryClient.invalidateQueries({ queryKey: ["posts", "detail", postId] }); };
+  const post = useMutation({
+    mutationFn: () => call(api.POST("/api/posts/{id}/comments", { params: { path: { id: postId } }, body: { body } })),
+    onSuccess: () => { setBody(""); refresh(); },
+  });
+  return (
+    <section className="ann-comments" aria-label="Commentaires">
+      <h2 className="feed-section-title">Commentaires</h2>
+      {comments.isPending ? <Loading /> : comments.isError ? <ErrorAlert error={comments.error} /> : comments.data.length === 0 ? (
+        <p className="muted small">Pas encore de commentaire.</p>
+      ) : (
+        <ul className="comment-list">{comments.data.map((c) => <CommentRow key={c.id} c={c} onChange={refresh} />)}</ul>
+      )}
+      <form className="comment-form" onSubmit={(e) => { e.preventDefault(); if (body.trim()) post.mutate(); }}>
+        <label className="field"><span className="sr-only">Ton commentaire</span>
+          <textarea rows={2} maxLength={1000} placeholder="Écrire un commentaire…" value={body} onChange={(e) => setBody(e.target.value)} /></label>
+        <ErrorAlert error={post.error} />
+        <div className="actions"><Button type="submit" size="small" disabled={!body.trim()} loading={post.isPending}>Commenter</Button></div>
+      </form>
+    </section>
+  );
+}
+
+function CommentRow({ c, onChange }: { c: import("../api/client").Schemas["PostCommentDto"]; onChange: () => void }) {
+  const [reporting, setReporting] = useState(false);
+  const remove = useMutation({ mutationFn: () => call(api.DELETE("/api/post-comments/{id}", { params: { path: { id: c.id } } })), onSuccess: onChange });
+  const report = useMutation({
+    mutationFn: (v: { reason: import("../api/client").Schemas["ReportReason"]; comment: string | null }) =>
+      call(api.POST("/api/post-comments/{id}/reports", { params: { path: { id: c.id } }, body: v })),
+    onSuccess: () => { setReporting(false); onChange(); },
+  });
+  return (
+    <li className="comment">
+      <p className="comment-head"><strong>{c.authorName}</strong><span className="muted small">{formatRelative(c.createdAt)}</span></p>
+      {c.status === "Masque" && <p className="ann-status">Masqué après des signalements : en attente de modération.</p>}
+      <p className="comment-body">{c.body}</p>
+      <div className="comment-actions">
+        {c.canDelete && <button type="button" className="btn-link small" onClick={() => confirm("Supprimer ce commentaire ?") && remove.mutate()}>Supprimer</button>}
+        {c.canReport && !reporting && <button type="button" className="btn-link small report-link" onClick={() => setReporting(true)}>Signaler</button>}
+        {c.reportedByMe && <span className="muted small">Signalé</span>}
+      </div>
+      {reporting && <ReportBox title="Signaler ce commentaire" pending={report.isPending} error={report.error}
+        onSubmit={(reason, comment) => report.mutate({ reason, comment })} onCancel={() => setReporting(false)} />}
+    </li>
+  );
+}
+
+export const formatEventDate = (iso: string) => formatDateTime(iso);

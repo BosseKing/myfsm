@@ -2309,9 +2309,13 @@ export interface components {
             canDelete: boolean;
             canReport: boolean;
             reportedByMe: boolean;
+            /** Format: uuid */
+            parentId?: null | string;
         };
         CommentRequest: {
             body: string;
+            /** Format: uuid */
+            parentId?: null | string;
         };
         CommentsEnabledRequest: {
             enabled: boolean;
@@ -2875,9 +2879,13 @@ export interface components {
             canDelete: boolean;
             canReport: boolean;
             reportedByMe: boolean;
+            /** Format: uuid */
+            parentId?: null | string;
         };
         PostCommentRequest: {
             body: string;
+            /** Format: uuid */
+            parentId?: null | string;
         };
         /** @enum {unknown} */
         PostCommentStatus: "Visible" | "Masque" | "Supprime" | "Retire";

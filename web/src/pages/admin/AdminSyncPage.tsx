@@ -1,9 +1,10 @@
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { api, call, type Schemas } from "../../api/client";
 import { ApiError } from "../../api/errors";
-import { Alert, Button, ErrorAlert, Loading, PageHeader } from "../../components/ui";
+import { Alert, Button, ErrorAlert, PageHeader } from "../../components/ui";
 import { formatDateTime } from "../../format";
 import { AdminTimetableCard } from "./AdminTimetableCard";
+import { confirmAction, SkeletonRows } from "../../components/Feedback";
 
 type Run = Schemas["GroupImportResult"];
 
@@ -71,7 +72,7 @@ export function AdminSyncPage() {
         <div className="grid-2">
           <section className="card">
             <h2>Dernière synchronisation</h2>
-            {status.isPending ? <Loading /> : status.isError ? <ErrorAlert error={status.error} /> : status.data.lastRun ? (
+            {status.isPending ? <SkeletonRows count={3} /> : status.isError ? <ErrorAlert error={status.error} /> : status.data.lastRun ? (
               <RunDetails run={status.data.lastRun} />
             ) : (
               <p className="muted">Aucune synchronisation pour le moment.</p>
@@ -79,7 +80,7 @@ export function AdminSyncPage() {
           </section>
           <section className="card">
             <h2>Dernière réussie</h2>
-            {status.isPending ? <Loading /> : status.isError ? null : status.data.lastSuccessfulRun ? (
+            {status.isPending ? <SkeletonRows count={3} /> : status.isError ? null : status.data.lastSuccessfulRun ? (
               <RunDetails run={status.data.lastSuccessfulRun} />
             ) : (
               <p className="muted">Aucune synchronisation réussie.</p>
@@ -89,7 +90,7 @@ export function AdminSyncPage() {
 
         <section className="card">
           <h2>Historique</h2>
-          {runs.isPending ? <Loading /> : runs.isError ? <ErrorAlert error={runs.error} /> : runs.data.length === 0 ? (
+          {runs.isPending ? <SkeletonRows count={3} /> : runs.isError ? <ErrorAlert error={runs.error} /> : runs.data.length === 0 ? (
             <p className="muted">Aucune synchronisation.</p>
           ) : (
             <div className="table-wrap">
@@ -127,7 +128,7 @@ export function AdminSyncPage() {
           <ErrorAlert error={newYear.error} />
           <Button variant="danger" loading={newYear.isPending} style={{ marginTop: ".75rem" }}
             onClick={() => {
-              if (confirm("Tous les étudiants devront rechoisir leur classe. Continuer ?")) newYear.mutate();
+              void confirmAction({ title: "Tous les étudiants devront rechoisir leur classe. Continuer ?", danger: true }).then((ok) => { if (ok) newYear.mutate(); });
             }}>
             Démarrer une nouvelle année
           </Button>

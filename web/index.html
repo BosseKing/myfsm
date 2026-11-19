@@ -3,15 +3,43 @@
   <head>
     <meta charset="UTF-8" />
     <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover" />
-    <meta name="theme-color" content="#f6f6fb" media="(prefers-color-scheme: light)" />
-    <meta name="theme-color" content="#0d0c14" media="(prefers-color-scheme: dark)" />
+    <meta name="theme-color" content="#ffffff" />
     <meta name="description" content="L'espace des étudiants de la Faculté des Sciences de Monastir." />
     <link rel="icon" href="/icon.svg" type="image/svg+xml" />
     <link rel="apple-touch-icon" href="/apple-touch-icon.png" />
     <title>myFsm</title>
+    <!-- Thème choisi appliqué avant l'affichage (pas de flash blanc en mode sombre). -->
+    <script>
+      try {
+        var t = localStorage.getItem("myfsm-theme");
+        if (t === "light" || t === "dark") document.documentElement.dataset.theme = t;
+      } catch (e) {}
+    </script>
+    <!-- Écran de chargement : visible jusqu'au premier affichage de l'application. -->
+    <style>
+      .boot { position: fixed; inset: 0; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 20px; background: #f6f6fb; font-family: system-ui, sans-serif; }
+      .boot img { width: 64px; height: 64px; animation: boot-pulse 1.4s ease-in-out infinite; }
+      .boot b { font-size: 22px; letter-spacing: -0.03em; color: #15141f; }
+      .boot i { width: 120px; height: 4px; border-radius: 4px; background: #e6e6ef; overflow: hidden; position: relative; }
+      .boot i::after { content: ""; position: absolute; inset: 0; width: 40%; border-radius: inherit; background: #5b4cf0; animation: boot-bar 1.1s ease-in-out infinite; }
+      @keyframes boot-pulse { 50% { transform: scale(.92); opacity: .8; } }
+      @keyframes boot-bar { from { transform: translateX(-100%); } to { transform: translateX(260%); } }
+      :root[data-theme="dark"] .boot { background: #111113; } :root[data-theme="dark"] .boot b { color: #f3f3f4; } :root[data-theme="dark"] .boot i { background: #313135; } :root[data-theme="dark"] .boot i::after { background: #8c7dff; }
+      @media (prefers-color-scheme: dark) {
+        :root:not([data-theme="light"]) .boot { background: #111113; } :root:not([data-theme="light"]) .boot b { color: #f3f3f4; }
+        :root:not([data-theme="light"]) .boot i { background: #313135; } :root:not([data-theme="light"]) .boot i::after { background: #8c7dff; }
+      }
+      @media (prefers-reduced-motion: reduce) { .boot img, .boot i::after { animation: none; } }
+    </style>
   </head>
   <body>
-    <div id="root"></div>
+    <div id="root">
+      <div class="boot" role="status" aria-label="Chargement de myFsm">
+        <img src="/icon.svg" alt="" />
+        <b>myFsm</b>
+        <i></i>
+      </div>
+    </div>
     <script type="module" src="/src/main.tsx"></script>
   </body>
 </html>

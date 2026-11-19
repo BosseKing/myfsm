@@ -4,12 +4,14 @@ import { Link, useSearchParams } from "react-router";
 import { api, call } from "../api/client";
 import { useMe } from "../auth/useMe";
 import { Icon } from "../components/Icon";
-import { Button, ErrorAlert, Loading } from "../components/ui";
+import { Button, ErrorAlert } from "../components/ui";
 import { formatDateTime } from "../format";
 import { ResourceModerationQueue } from "../resources/ManagePages";
 import { CommunityPlatformQueue } from "../pages/admin/AdminCommunitiesPage";
 import { contentReasonLabel, type ReportedComment, type ReportReason } from "./announcements";
 import { AnnouncementCard } from "./components";
+import { EmptyState, SkeletonRows } from "../components/Feedback";
+import { BackLink } from "../components/Social";
 
 /** Mes annonces : en ligne, expirées ou retirées. */
 export function MyAnnouncementsPage() {
@@ -18,12 +20,12 @@ export function MyAnnouncementsPage() {
     <main className="page page-wide-md">
       <header className="res-head">
         <div>
-          <p className="home-date"><Link to="/">Fil</Link></p>
+          <BackLink to="/">Fil</BackLink>
           <h1>Mes annonces</h1>
         </div>
         <Link className="btn" to="/annonces/nouvelle"><Icon name="plus" size={18} /> Publier</Link>
       </header>
-      {mine.isPending ? <Loading /> : mine.isError ? <ErrorAlert error={mine.error} /> : mine.data.length === 0 ? (
+      {mine.isPending ? <SkeletonRows count={3} /> : mine.isError ? <ErrorAlert error={mine.error} /> : mine.data.length === 0 ? (
         <p className="feed-empty">Tu n'as encore publié aucune annonce.</p>
       ) : (
         <div className="feed-list">{mine.data.map((a) => <AnnouncementCard key={a.id} a={a} showStatus />)}</div>
@@ -39,12 +41,12 @@ export function ExpiredAnnouncementsPage() {
     <main className="page page-wide-md">
       <header className="res-head">
         <div>
-          <p className="home-date"><Link to="/">Fil</Link></p>
+          <BackLink to="/">Fil</BackLink>
           <h1>Annonces expirées</h1>
           <p className="muted">Elles n'apparaissent plus dans le fil, mais restent consultables.</p>
         </div>
       </header>
-      {expired.isPending ? <Loading /> : expired.isError ? <ErrorAlert error={expired.error} /> : expired.data.length === 0 ? (
+      {expired.isPending ? <SkeletonRows count={3} /> : expired.isError ? <ErrorAlert error={expired.error} /> : expired.data.length === 0 ? (
         <p className="feed-empty">Aucune annonce expirée.</p>
       ) : (
         <div className="feed-list">{expired.data.map((a) => <AnnouncementCard key={a.id} a={a} showStatus />)}</div>
@@ -90,13 +92,13 @@ export function ModerationPage() {
 
 function Reasons({ count, reasons, comments }: { count: number; reasons: Record<string, number>; comments: string[] }) {
   return (
-    <>
+    <div className="mod-report">
       <p className="mod-reasons">
-        <strong>{count} signalement{count > 1 ? "s" : ""}</strong>
-        {Object.entries(reasons).map(([reason, n]) => <span key={reason}>{contentReasonLabel(reason as ReportReason)} ({n})</span>)}
+        <strong><Icon name="flag" size={15} /> {count} signalement{count > 1 ? "s" : ""}</strong>
+        {Object.entries(reasons).map(([reason, n]) => <span key={reason} className="badge">{contentReasonLabel(reason as ReportReason)} · {n}</span>)}
       </p>
       {comments.length > 0 && <ul className="mod-comments">{comments.map((c, i) => <li key={i}>« {c} »</li>)}</ul>}
-    </>
+    </div>
   );
 }
 
@@ -105,9 +107,9 @@ function CommentQueue() {
   const queryClient = useQueryClient();
   const queue = useQuery({ queryKey: ["moderation", "comments"], queryFn: () => call(api.GET("/api/moderation/comments")), retry: false });
   const refresh = () => void queryClient.invalidateQueries({ queryKey: ["moderation", "comments"] });
-  if (queue.isPending) return <Loading />;
+  if (queue.isPending) return <SkeletonRows count={3} />;
   if (queue.isError) return <ErrorAlert error={queue.error} />;
-  if (queue.data.length === 0) return <p className="res-empty">Aucun commentaire à modérer.</p>;
+  if (queue.data.length === 0) return <EmptyState icon="check" title="Rien à modérer">Aucun commentaire signalé pour l'instant.</EmptyState>;
   return (
     <div className="res-list">
       {queue.data.map((c) => <CommentModerationItem key={c.commentId} item={c} onDone={refresh} />)}
@@ -126,7 +128,7 @@ function CommentModerationItem({ item, onDone }: { item: ReportedComment; onDone
     onSuccess: onDone,
   });
   return (
-    <article className="card mod-card">
+    <article className="mod-item mod-card">
       <p className="ann-line">
         <span>{item.status === "Masque" ? "Masqué automatiquement" : "Signalé"}</span><span aria-hidden>·</span>
         <Link to={`/annonces/${item.announcementId}`}>{item.announcementTitle}</Link>
@@ -150,9 +152,9 @@ function CommentModerationItem({ item, onDone }: { item: ReportedComment; onDone
 /** Annonces signalées (pas de masquage automatique) : l'admin les ouvre pour retirer ou classer. */
 function AnnouncementQueue() {
   const queue = useQuery({ queryKey: ["moderation", "announcements"], queryFn: () => call(api.GET("/api/moderation/announcements")), retry: false });
-  if (queue.isPending) return <Loading />;
+  if (queue.isPending) return <SkeletonRows count={3} />;
   if (queue.isError) return <ErrorAlert error={queue.error} />;
-  if (queue.data.length === 0) return <p className="res-empty">Aucune annonce signalée.</p>;
+  if (queue.data.length === 0) return <EmptyState icon="check" title="Rien à modérer">Aucune annonce signalée.</EmptyState>;
   return (
     <div className="res-list">
       {queue.data.map((q) => (

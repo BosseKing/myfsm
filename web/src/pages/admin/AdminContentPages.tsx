@@ -5,10 +5,11 @@ import { Link } from "react-router";
 import { api, call, type Schemas } from "../../api/client";
 import { categoryLabel, CATEGORIES, roleBadge, type AnnouncementCategory } from "../../announcements/announcements";
 import { Icon } from "../../components/Icon";
-import { Button, ErrorAlert, Loading } from "../../components/ui";
+import { Button, ErrorAlert } from "../../components/ui";
 import { formatDate, formatDateTime } from "../../format";
 import { levelLabel, typeLabel } from "../../resources/resources";
 import { Kpi } from "./AdminDashboardPage";
+import { SkeletonRows } from "../../components/Feedback";
 
 type Status = Schemas["AnnouncementStatus"];
 
@@ -61,7 +62,7 @@ export function AdminAnnouncementsPage() {
         </select>
       </div>
 
-      {list.isPending ? <Loading /> : list.isError ? <ErrorAlert error={list.error} /> : (
+      {list.isPending ? <SkeletonRows count={3} /> : list.isError ? <ErrorAlert error={list.error} /> : (
         <>
           <div className="table-wrap">
             <table className="admin-table">
@@ -118,7 +119,7 @@ export function AdminResourcesPage() {
         </div>
         <Link className="btn btn-secondary btn-small" to="/admin/moderation?onglet=ressources">Modération</Link>
       </header>
-      {stats.isPending ? <Loading /> : stats.isError ? <ErrorAlert error={stats.error} /> : (
+      {stats.isPending ? <SkeletonRows count={3} /> : stats.isError ? <ErrorAlert error={stats.error} /> : (
         <>
           <div className="kpi-row">
             <Kpi label="En ligne" value={s!.visible} />

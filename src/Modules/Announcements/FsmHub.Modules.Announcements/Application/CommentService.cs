@@ -60,11 +60,22 @@ internal sealed partial class CommentService(
                 $"Tu as écrit {AnnouncementLimits.HourlyComments} commentaires en une heure : réessaie un peu plus tard.");
         }
 
+        Guid? parentId = null;
+        if (request.ParentId is { } requested)
+        {
+            var parent = await db.Comments.AsNoTracking()
+                .Where(c => c.Id == requested && c.AnnouncementId == announcementId && c.Status == CommentStatus.Visible)
+                .Select(c => new { c.Id, c.ParentId }).FirstOrDefaultAsync(ct)
+                ?? throw new AnnouncementException(404, "parent_comment_not_found", "Le commentaire auquel tu réponds n'existe plus.");
+            parentId = parent.ParentId ?? parent.Id; // un seul niveau de réponses
+        }
+
         var me = await users.FindAsync(caller.UserId, ct);
         var comment = new Comment
         {
             Id = Guid.CreateVersion7(now),
             AnnouncementId = announcementId,
+            ParentId = parentId,
             AuthorId = caller.UserId,
             AuthorFirstName = me?.FirstName ?? "?",
             AuthorLastName = me?.LastName ?? string.Empty,
@@ -236,7 +247,7 @@ internal sealed partial class CommentService(
     {
         var mine = c.AuthorId == caller.UserId;
         return new CommentDto(c.Id, AuthorNames.Display(c.AuthorFirstName, c.AuthorLastName, c.AuthorRole), c.AuthorRole, c.Body, c.CreatedAt,
-            c.Status, mine, mine || a.AuthorId == caller.UserId, !mine && c.Status == CommentStatus.Visible && !reportedByMe, reportedByMe);
+            c.Status, mine, mine || a.AuthorId == caller.UserId, !mine && c.Status == CommentStatus.Visible && !reportedByMe, reportedByMe, c.ParentId);
     }
 
     private static AnnouncementException NotFound() => new(404, "comment_not_found", "Commentaire introuvable.");

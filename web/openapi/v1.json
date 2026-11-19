@@ -10070,6 +10070,13 @@
           },
           "reportedByMe": {
             "type": "boolean"
+          },
+          "parentId": {
+            "type": [
+              "null",
+              "string"
+            ],
+            "format": "uuid"
           }
         },
         "description": "CanDelete : auteur du commentaire ou de l'annonce. Status Masque : visible seulement par son auteur."
@@ -10082,6 +10089,13 @@
         "properties": {
           "body": {
             "type": "string"
+          },
+          "parentId": {
+            "type": [
+              "null",
+              "string"
+            ],
+            "format": "uuid"
           }
         }
       },
@@ -12074,6 +12088,13 @@
           },
           "reportedByMe": {
             "type": "boolean"
+          },
+          "parentId": {
+            "type": [
+              "null",
+              "string"
+            ],
+            "format": "uuid"
           }
         }
       },
@@ -12085,6 +12106,13 @@
         "properties": {
           "body": {
             "type": "string"
+          },
+          "parentId": {
+            "type": [
+              "null",
+              "string"
+            ],
+            "format": "uuid"
           }
         }
       },

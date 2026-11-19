@@ -1,18 +1,24 @@
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
-import { useEffect, useRef, useState } from "react";
+import { useEffect, useRef, useState, type ReactNode } from "react";
 import { Link, NavLink, useNavigate, useParams, useSearchParams } from "react-router";
 import { api, call } from "../api/client";
 import { isStudent } from "../auth/session";
 import { useMe } from "../auth/useMe";
-import { ReportBox, VerifyGate } from "../announcements/components";
+import { VerifyGate } from "../announcements/components";
 import { Icon } from "../components/Icon";
-import { Button, ErrorAlert, Loading } from "../components/ui";
+import { Button, ErrorAlert } from "../components/ui";
 import { isForbidden } from "../resources/resources";
 import {
   CLUB_CATEGORIES, communityPath, uploadLogo,
-  type ClubCategory, type CommunityDetail, type CommunityKind,
+  type ClubCategory, type CommunityDetail, type CommunityKind, type CommunitySummary,
 } from "./communities";
-import { CommunityAvatar, CommunityCard, PostCard, PostComments } from "./components";
+import { ChoiceCard, FormPage, FormSection, SubmitBar } from "../components/Form";
+import { Alert } from "../components/ui";
+import { toast } from "../components/Feedback";
+import { CommunityAvatar, CommunityCard, CommunityStrip, PostComments, PostItem } from "./components";
+import { BackLink } from "../components/Social";
+import { confirmAction } from "../components/Feedback";
+import { SkeletonFeed, SkeletonGrid } from "../components/Feedback";
 
 /** Sous-onglets de l'onglet Clubs. */
 export function ClubsTabs() {
@@ -73,7 +79,7 @@ export function ClubsPage() {
           {mine.data && mine.data.length > 0 && !q && !category && (
             <section className="res-section c-mine">
               <h2>Mes clubs</h2>
-              <div className="c-grid">{mine.data.map((c) => <CommunityCard key={c.id} c={c} />)}</div>
+              <CommunityStrip items={mine.data} />
             </section>
           )}
           <section className="res-section">
@@ -83,14 +89,14 @@ export function ClubsPage() {
                 <Icon name="search" size={18} />
                 <input type="search" placeholder="Rechercher un club" aria-label="Rechercher un club" value={text} onChange={(e) => setText(e.target.value)} />
               </label>
-              <div className="chips" role="group" aria-label="Catégorie">
+              <div className="chips chips-scroll" role="group" aria-label="Catégorie">
                 <button type="button" className="chip" aria-pressed={category === null} onClick={() => setParams({}, { replace: true })}>Toutes</button>
                 {CLUB_CATEGORIES.map(([k, l]) => (
                   <button key={k} type="button" className="chip" aria-pressed={category === k} onClick={() => setParams({ categorie: k ?? "" }, { replace: true })}>{l}</button>
                 ))}
               </div>
             </div>
-            {list.isPending ? <Loading /> : list.isError ? <ErrorAlert error={list.error} /> : list.data.items.length === 0 ? (
+            {list.isPending ? <SkeletonGrid /> : list.isError ? <ErrorAlert error={list.error} /> : list.data.items.length === 0 ? (
               <p className="res-empty">{q || category ? "Aucun club ne correspond." : "Aucun club pour l'instant. Lance le premier !"}</p>
             ) : (
               <div className="c-grid">{list.data.items.map((c) => <CommunityCard key={c.id} c={c} />)}</div>
@@ -150,7 +156,7 @@ export function GroupsPage() {
                     <span className="actions">
                       <Button size="small" onClick={() => respond.mutate({ id: inv.group.id, action: "accept" })}>Accepter</Button>
                       <Button size="small" variant="secondary" onClick={() => respond.mutate({ id: inv.group.id, action: "decline" })}>Refuser</Button>
-                      <button type="button" className="btn-link small" onClick={() => confirm("Ne plus jamais recevoir d'invitation de ce groupe ?") && respond.mutate({ id: inv.group.id, action: "ignore" })}>Ignorer ce groupe</button>
+                      <button type="button" className="btn-link small" onClick={() => void confirmAction({ title: "Ne plus jamais recevoir d'invitation de ce groupe ?", danger: true }).then((ok) => { if (ok) respond.mutate({ id: inv.group.id, action: "ignore" }); })}>Ignorer ce groupe</button>
                     </span>
                   </div>
                 ))}
@@ -160,9 +166,9 @@ export function GroupsPage() {
           )}
           <section className="res-section">
             <h2>Mes groupes</h2>
-            {mine.isPending ? <Loading /> : mine.isError ? <ErrorAlert error={mine.error} /> : mine.data.length === 0 ? (
+            {mine.isPending ? <SkeletonGrid count={2} /> : mine.isError ? <ErrorAlert error={mine.error} /> : mine.data.length === 0 ? (
               <p className="res-empty">Tu ne fais partie d'aucun groupe. Crée-en un ou rejoins un groupe visible.</p>
-            ) : <div className="c-grid">{mine.data.map((c) => <CommunityCard key={c.id} c={c} />)}</div>}
+            ) : <CommunityStrip items={mine.data} />}
           </section>
           <section className="res-section">
             <h2>Trouver un groupe</h2>
@@ -171,7 +177,7 @@ export function GroupsPage() {
               <input type="search" placeholder="Nom du groupe" aria-label="Rechercher un groupe" value={text} onChange={(e) => setText(e.target.value)} />
             </label>
             <p className="muted small c-hint">Les groupes secrets n'apparaissent jamais ici : on y entre seulement sur invitation.</p>
-            {search.isPending ? <Loading /> : search.isError ? <ErrorAlert error={search.error} /> : search.data.length === 0 ? (
+            {search.isPending ? <SkeletonGrid count={2} /> : search.isError ? <ErrorAlert error={search.error} /> : search.data.length === 0 ? (
               <p className="res-empty">Aucun groupe visible ne correspond.</p>
             ) : <div className="c-grid">{search.data.map((c) => <CommunityCard key={c.id} c={c} />)}</div>}
           </section>
@@ -181,8 +187,15 @@ export function GroupsPage() {
   );
 }
 
-/** Formulaire commun : demande de club, création de groupe, modification. */
-export function CommunityForm({ kind, initial, onDone }: { kind: CommunityKind; initial?: CommunityDetail; onDone: (d: CommunityDetail) => void }) {
+/**
+ * Formulaire commun : demande de club, création de groupe, modification.
+ * En page (création) : sections numérotées, aperçu de la carte de l'annuaire, barre d'envoi.
+ * Intégré (Gérer → Paramètres) : mêmes sections, sans en-tête de page.
+ */
+export function CommunityForm({ kind, initial, onDone, page, above }: {
+  kind: CommunityKind; initial?: CommunityDetail; onDone: (d: CommunityDetail) => void;
+  page?: { back: { to: string; label: string }; title: string }; above?: ReactNode;
+}) {
   const [name, setName] = useState(initial?.community.name ?? "");
   const [description, setDescription] = useState(initial?.description ?? "");
   const [category, setCategory] = useState<ClubCategory | null>(initial?.community.category ?? null);
@@ -205,7 +218,7 @@ export function CommunityForm({ kind, initial, onDone }: { kind: CommunityKind; 
       }
       return isClub ? call(api.POST("/api/communities/clubs", { body })) : call(api.POST("/api/communities/groups", { body }));
     },
-    onSuccess: onDone,
+    onSuccess: (d) => { toast(initial ? "Modifications enregistrées." : isClub ? "Demande envoyée à l'administration." : "Groupe créé."); onDone(d); },
   });
 
   const pick = async (f: File | undefined) => {
@@ -215,47 +228,67 @@ export function CommunityForm({ kind, initial, onDone }: { kind: CommunityKind; 
     try { const r = await uploadLogo(f); setLogo({ id: r.imageId, url: r.url }); } catch (e) { setError(e); } finally { setUploading(false); }
   };
 
-  return (
-    <form className="form" onSubmit={(e) => { e.preventDefault(); save.mutate(); }}>
-      <div className="c-logo-row">
-        <CommunityAvatar name={name || "?"} url={logo.url} size={64} />
-        <input ref={file} type="file" accept="image/*" hidden onChange={(e) => void pick(e.target.files?.[0])} />
-        <Button type="button" variant="secondary" size="small" loading={uploading} onClick={() => file.current?.click()}>
-          {logo.url ? "Changer" : isClub ? "Ajouter un logo" : "Ajouter une image"}
-        </Button>
-        {logo.url && <button type="button" className="btn-link small" onClick={() => setLogo({ id: null, url: null })}>Retirer</button>}
-      </div>
-      <label className="field"><span>Nom</span>
-        <input required minLength={3} maxLength={80} value={name} onChange={(e) => setName(e.target.value)} placeholder={isClub ? "Ex. : Club Robotique FSM" : "Ex. : Révisions Analyse 1"} /></label>
-      <label className="field"><span>Description</span>
-        <textarea required rows={4} maxLength={2000} value={description} onChange={(e) => setDescription(e.target.value)} /></label>
+  const reason = name.trim().length < 3 ? "Donne un nom (3 caractères au moins)."
+    : !description.trim() ? "Ajoute une description."
+      : isClub && !category ? "Choisis une catégorie."
+        : uploading ? "Envoi de l'image en cours…" : null;
+
+  const form = (
+    <form className="form-main" onSubmit={(e) => { e.preventDefault(); if (!reason) save.mutate(); }}>
+      {above}
+      <FormSection step={1} title="Identité" hint={isClub ? "Le nom doit être unique (majuscules et accents ignorés)." : undefined}>
+        <div className="c-logo-row">
+          <CommunityAvatar name={name || "?"} url={logo.url} size={64} />
+          <input ref={file} type="file" accept="image/*" hidden onChange={(e) => void pick(e.target.files?.[0])} />
+          <Button type="button" variant="secondary" size="small" loading={uploading} onClick={() => file.current?.click()}>
+            {logo.url ? "Changer" : isClub ? "Ajouter un logo" : "Ajouter une image"}
+          </Button>
+          {logo.url && <button type="button" className="btn-link small" onClick={() => setLogo({ id: null, url: null })}>Retirer</button>}
+        </div>
+        <label className="field"><span>Nom</span>
+          <input required minLength={3} maxLength={80} value={name} onChange={(e) => setName(e.target.value)} placeholder={isClub ? "Ex. : Club Robotique FSM" : "Ex. : Révisions Analyse 1"} /></label>
+        <label className="field"><span>Description</span>
+          <textarea required rows={4} maxLength={2000} value={description} onChange={(e) => setDescription(e.target.value)}
+            placeholder={isClub ? "Activités, rythme des rencontres, à qui s'adresse le club…" : "But du groupe, qui peut le rejoindre…"} /></label>
+      </FormSection>
+
       {isClub ? (
-        <>
-          <fieldset className="field c-fieldset"><legend>Catégorie</legend>
-            <div className="chips">
-              {CLUB_CATEGORIES.map(([k, l]) => <button key={k} type="button" className="chip" aria-pressed={category === k} onClick={() => setCategory(k)}>{l}</button>)}
-            </div>
-          </fieldset>
+        <FormSection step={2} title="Catégorie et contact">
+          <div className="chips">
+            {CLUB_CATEGORIES.map(([k, l]) => <button key={k} type="button" className="chip" aria-pressed={category === k} onClick={() => setCategory(k)}>{l}</button>)}
+          </div>
           <label className="field"><span>Contact (e-mail, page, téléphone)</span>
-            <input maxLength={200} value={contact} onChange={(e) => setContact(e.target.value)} /></label>
-        </>
+            <input maxLength={200} value={contact} onChange={(e) => setContact(e.target.value)} placeholder="Facultatif" /></label>
+        </FormSection>
       ) : (
-        <fieldset className="field c-fieldset"><legend>Type de groupe</legend>
-          <label className="check"><input type="radio" name="visibility" checked={visibility === "Visible"} onChange={() => setVisibility("Visible")} />
-            <span><strong>Visible</strong> : trouvable par recherche, on peut demander à rejoindre. Seuls les membres voient le contenu.</span></label>
-          <label className="check"><input type="radio" name="visibility" checked={visibility === "Secret"} onChange={() => setVisibility("Secret")} />
-            <span><strong>Secret</strong> : introuvable, uniquement sur invitation.</span></label>
-        </fieldset>
+        <FormSection step={2} title="Type de groupe" hint="Dans tous les cas, seuls les membres voient le contenu.">
+          <div className="choice-grid">
+            <ChoiceCard type="radio" name="visibility" checked={visibility === "Visible"} onChange={() => setVisibility("Visible")}
+              title="Visible" description="Trouvable par recherche ; on peut demander à le rejoindre." />
+            <ChoiceCard type="radio" name="visibility" checked={visibility === "Secret"} onChange={() => setVisibility("Secret")}
+              title="Secret" description="Introuvable : on y entre uniquement sur invitation." />
+          </div>
+        </FormSection>
       )}
+
+      {isClub && !initial && <Alert kind="info">L'administration valide chaque club. Tant que la demande n'est pas validée, le club n'est pas visible.</Alert>}
       <ErrorAlert error={error ?? save.error} />
-      <div className="actions">
-        <Button type="submit" disabled={uploading || (isClub && !category)} loading={save.isPending}>
+      <SubmitBar reason={reason}>
+        {page && <Link className="btn btn-secondary" to={page.back.to}>Annuler</Link>}
+        <Button type="submit" disabled={reason !== null} loading={save.isPending}>
           {initial ? "Enregistrer" : isClub ? "Envoyer la demande" : "Créer le groupe"}
         </Button>
-      </div>
-      {isClub && !initial && <p className="hint">L'administration valide chaque club. Tant que la demande n'est pas validée, le club n'est pas visible.</p>}
+      </SubmitBar>
     </form>
   );
+
+  if (!page) return form;
+  const preview: CommunitySummary = {
+    id: "apercu", kind, slug: "apercu", name: name.trim() || (isClub ? "Nom du club" : "Nom du groupe"), shortDescription: description.trim() || "La description apparaîtra ici.",
+    imageUrl: logo.url, category: isClub ? category : null, visibility: isClub ? null : visibility, status: isClub ? "EnAttente" : "Actif",
+    followerCount: 0, memberCount: 1, iFollow: false, myMembership: "Confirme", myRole: "Responsable",
+  } as CommunitySummary;
+  return <FormPage back={page.back} title={page.title} preview={<CommunityCard c={preview} />}>{form}</FormPage>;
 }
 
 export function NewCommunityPage({ kind }: { kind: CommunityKind }) {
@@ -263,71 +296,53 @@ export function NewCommunityPage({ kind }: { kind: CommunityKind }) {
   const queryClient = useQueryClient();
   const verified = useVerified();
   const requests = useQuery({ queryKey: ["communities", "requests"], queryFn: () => call(api.GET("/api/communities/clubs/requests")), enabled: kind === "Club" && verified });
+  const back = kind === "Club" ? { to: "/clubs", label: "Clubs" } : { to: "/groupes", label: "Groupes" };
+  const title = kind === "Club" ? "Demander la création d'un club" : "Créer un groupe";
+  if (!verified) return <main className="page"><BackLink to={back.to}>{back.label}</BackLink><h1>{title}</h1><Gate /></main>;
   return (
-    <main className="page page-narrow-md">
-      <p className="home-date"><Link to={kind === "Club" ? "/clubs" : "/groupes"}>{kind === "Club" ? "Clubs" : "Groupes"}</Link></p>
-      <h1>{kind === "Club" ? "Demander la création d'un club" : "Créer un groupe"}</h1>
-      {!verified ? <Gate /> : (
-        <>
-          {requests.data && requests.data.length > 0 && (
-            <section className="card c-requests">
-              <h2>Mes demandes</h2>
-              <ul>{requests.data.map((r) => (
-                <li key={r.community.id}><strong>{r.community.name}</strong> · {r.community.status === "EnAttente" ? "en attente de validation" : `refusée${r.statusReason ? ` : ${r.statusReason}` : ""}`}</li>
-              ))}</ul>
-            </section>
-          )}
-          <div className="card">
-            <CommunityForm kind={kind} onDone={(d) => {
-              void queryClient.invalidateQueries({ queryKey: ["communities"] });
-              navigate(communityPath(d.community), { replace: true });
-            }} />
-          </div>
-        </>
+    <CommunityForm kind={kind} page={{ back, title }}
+      above={requests.data && requests.data.length > 0 && (
+        <FormSection title="Mes demandes">
+          <ul className="c-request-list">{requests.data.map((r) => (
+            <li key={r.community.id}><strong>{r.community.name}</strong>
+              <span className={`badge${r.community.status === "EnAttente" ? " badge-warning" : " badge-danger"}`}>{r.community.status === "EnAttente" ? "En attente" : "Refusée"}</span>
+              {r.community.status !== "EnAttente" && r.statusReason && <span className="muted small">{r.statusReason}</span>}
+            </li>
+          ))}</ul>
+        </FormSection>
       )}
-    </main>
+      onDone={(d) => {
+        void queryClient.invalidateQueries({ queryKey: ["communities"] });
+        navigate(communityPath(d.community), { replace: true });
+      }} />
   );
 }
 
 /** Publication seule (lien du fil) : publication et commentaires. */
 export function PostPage() {
   const { id = "" } = useParams();
+  const navigate = useNavigate();
   const post = useQuery({ queryKey: ["posts", "detail", id], queryFn: () => call(api.GET("/api/posts/{id}", { params: { path: { id } } })), retry: false });
-  if (post.isPending) return <main className="page"><Loading /></main>;
-  if (post.isError) return <main className="page">{isForbidden(post.error) ? <Gate /> : <><ErrorAlert error={post.error} /><Link to="/">Retour au fil</Link></>}</main>;
+  if (post.isPending) return <main className="page page-detail"><SkeletonFeed count={1} /></main>;
+  if (post.isError) return <main className="page"><BackLink to="/">Fil</BackLink>{isForbidden(post.error) ? <Gate /> : <ErrorAlert error={post.error} />}</main>;
+  const p = post.data.post;
+  const path = communityPath({ kind: p.communityKind, slug: p.communitySlug });
   return (
-    <main className="page page-narrow-md">
-      <p className="home-date"><Link to={communityPath({ kind: post.data.post.communityKind, slug: post.data.post.communitySlug })}>{post.data.post.communityName}</Link></p>
-      <PostCard dto={post.data} post={post.data.post} />
-      <PostActions dto={post.data} />
-      <PostComments postId={id} />
+    <main className="page page-detail">
+      <BackLink to={path}>{p.communityName}</BackLink>
+      <h1 className="sr-only">Publication de {p.communityName}</h1>
+      <div className="detail-layout">
+        <div className="detail-main">
+          <PostItem dto={post.data} onDeleted={() => navigate(-1)} />
+          <PostComments postId={id} />
+        </div>
+        <aside className="detail-aside">
+          <Link to={path} className="info-card info-community">
+            <CommunityAvatar name={p.communityName} url={p.communityImageUrl} size={56} />
+            <span><strong>{p.communityName}</strong><span className="muted small">{p.communityKind === "Club" ? "Club" : "Groupe"} · voir la page</span></span>
+          </Link>
+        </aside>
+      </div>
     </main>
   );
 }
-
-/** Supprimer / signaler une publication. */
-export function PostActions({ dto, onChange }: { dto: import("./communities").PostDto; onChange?: () => void }) {
-  const navigate = useNavigate();
-  const queryClient = useQueryClient();
-  const [reporting, setReporting] = useState(false);
-  const remove = useMutation({
-    mutationFn: () => call(api.DELETE("/api/posts/{id}", { params: { path: { id: dto.post.id } } })),
-    onSuccess: () => { void queryClient.invalidateQueries({ queryKey: ["posts"] }); void queryClient.invalidateQueries({ queryKey: ["feed"] }); onChange ? onChange() : navigate(-1); },
-  });
-  const report = useMutation({
-    mutationFn: (v: { reason: import("../api/client").Schemas["ReportReason"]; comment: string | null }) =>
-      call(api.POST("/api/posts/{id}/reports", { params: { path: { id: dto.post.id } }, body: v })),
-    onSuccess: () => { setReporting(false); void queryClient.invalidateQueries({ queryKey: ["posts"] }); },
-  });
-  if (!dto.canDelete && !dto.canReport && !dto.reportedByMe) return null;
-  return (
-    <div className="p-actions">
-      {dto.canDelete && <button type="button" className="btn-link small" onClick={() => confirm("Supprimer cette publication ?") && remove.mutate()}><Icon name="trash" size={14} /> Supprimer</button>}
-      {dto.canReport && !reporting && !report.isSuccess && <button type="button" className="btn-link small report-link" onClick={() => setReporting(true)}><Icon name="flag" size={14} /> Signaler</button>}
-      {(dto.reportedByMe || report.isSuccess) && <span className="muted small">Signalement transmis.</span>}
-      {reporting && <ReportBox title="Signaler cette publication" pending={report.isPending} error={report.error} onSubmit={(reason, comment) => report.mutate({ reason, comment })} onCancel={() => setReporting(false)} />}
-      <ErrorAlert error={remove.error} />
-    </div>
-  );
-}
-

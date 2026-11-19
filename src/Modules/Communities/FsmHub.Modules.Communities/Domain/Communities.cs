@@ -283,6 +283,10 @@ public sealed class PostComment
 {
     public Guid Id { get; set; }
     public Guid PostId { get; set; }
+
+    /// <summary>Réponse à un commentaire (un seul niveau : toujours le commentaire d'origine).</summary>
+    public Guid? ParentId { get; set; }
+
     public Guid CommunityId { get; set; }
     public Guid AuthorId { get; set; }
     public string AuthorFirstName { get; set; } = string.Empty;

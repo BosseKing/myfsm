@@ -147,6 +147,7 @@ internal sealed partial class VideoProcessingService(
             }
 
             await db.SaveChangesAsync(ct);
+            await ReleasePostAsync(db, media.Id, PostStatus.Visible, ct);
             await storage.DeleteAsync(rawKey, ct); // original supprimé après une recompression réussie
             LogReady(media.Id, media.RawSizeBytes, size);
         }
@@ -155,6 +156,7 @@ internal sealed partial class VideoProcessingService(
             var message = ex is OperationCanceledException ? "Traitement trop long (plus de 15 minutes)." : ex.Message;
             await FailAsync(db, media, message, ct);
             await db.SaveChangesAsync(ct);
+            await ReleasePostAsync(db, media.Id, PostStatus.Echec, ct);
             LogFailed(ex, media.Id);
         }
         finally
@@ -164,6 +166,14 @@ internal sealed partial class VideoProcessingService(
 
         return true;
     }
+
+    /// <summary>
+    /// La publication a pu être créée pendant le traitement (la vidéo chargée ne la connaissait pas) : on relit le lien
+    /// en base. La création d'une publication fait la vérification inverse.
+    /// </summary>
+    private static Task ReleasePostAsync(CommunitiesDbContext db, Guid mediaId, PostStatus status, CancellationToken ct) =>
+        db.Posts.Where(p => p.Status == PostStatus.EnTraitement && db.Media.Any(m => m.Id == mediaId && m.PostId == p.Id))
+            .ExecuteUpdateAsync(s => s.SetProperty(p => p.Status, status), ct);
 
     private static async Task FailAsync(CommunitiesDbContext db, PostMedia media, string message, CancellationToken ct)
     {

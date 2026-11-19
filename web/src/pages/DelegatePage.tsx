@@ -2,8 +2,9 @@ import { useState } from "react";
 import { keepPreviousData, useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { api, call } from "../api/client";
 import { useCurrentUser } from "../auth/session";
-import { Button, ErrorAlert, Loading, PageHeader } from "../components/ui";
+import { Button, ErrorAlert, PageHeader } from "../components/ui";
 import { formatDate, roleLabels, verificationLabels } from "../format";
+import { EmptyState, SkeletonRows } from "../components/Feedback";
 
 type Filter = "all" | "unverified";
 
@@ -38,13 +39,13 @@ export function DelegatePage() {
 
       <ErrorAlert error={verify.error} />
       {students.isPending ? (
-        <Loading />
+        <SkeletonRows count={3} />
       ) : students.isError ? (
         <ErrorAlert error={students.error} />
       ) : students.data.length === 0 ? (
-        <p className="empty card">
-          {filter === "unverified" ? "Aucun étudiant en attente de validation." : "Aucun autre étudiant dans votre classe."}
-        </p>
+        <EmptyState icon={filter === "unverified" ? "check" : "users"} title={filter === "unverified" ? "Tout le monde est validé" : "Personne d'autre pour l'instant"}>
+          {filter === "unverified" ? "Aucun étudiant de ta classe n'attend de validation." : "Aucun autre étudiant n'est inscrit dans ta classe."}
+        </EmptyState>
       ) : (
         <ul className="list">
           {students.data.map((s) => (

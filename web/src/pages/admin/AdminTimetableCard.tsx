@@ -1,7 +1,8 @@
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { api, call, type Schemas } from "../../api/client";
-import { Alert, Button, ErrorAlert, Loading } from "../../components/ui";
+import { Alert, Button, ErrorAlert } from "../../components/ui";
 import { formatDate, formatDateTime } from "../../format";
+import { confirmAction, SkeletonRows } from "../../components/Feedback";
 
 type Version = Schemas["TimetableVersionDto"];
 
@@ -26,7 +27,7 @@ export function AdminTimetableCard() {
     onSuccess: onDone,
   });
 
-  if (status.isPending) return <section className="card"><h2>Emploi du temps</h2><Loading /></section>;
+  if (status.isPending) return <section className="card"><h2>Emploi du temps</h2><SkeletonRows count={3} /></section>;
   if (status.isError) return <section className="card"><h2>Emploi du temps</h2><ErrorAlert error={status.error} /></section>;
   const { current, rejected, autoFetch } = status.data;
 
@@ -46,10 +47,9 @@ export function AdminTimetableCard() {
           <div className="actions">
             <Button variant="danger" size="small" loading={force.isPending}
               onClick={() => {
-                if (confirm(`Appliquer quand même cet emploi du temps (${rejected.sessionCount} séances au lieu de ${rejected.previousSessionCount ?? 0}) ?`)) {
+                void confirmAction({ title: `Appliquer quand même cet emploi du temps (${rejected.sessionCount} séances au lieu de ${rejected.previousSessionCount ?? 0}) ?` }).then((ok) => { if (ok) {
                   force.mutate(rejected.id);
-                }
-              }}>
+                }; });}}>
               Appliquer quand même
             </Button>
           </div>
@@ -63,7 +63,7 @@ export function AdminTimetableCard() {
       ) : (
         <CurrentVersion version={current} onInvert={() => {
           const next = !current.parityInverted;
-          if (confirm(next ? "Inverser les semaines A et B ?" : "Revenir à l'alternance par défaut ?")) parity.mutate(next);
+          void confirmAction({ title: next ? "Inverser les semaines A et B ?" : "Revenir à l'alternance par défaut ?" }).then((ok) => { if (ok) parity.mutate(next); });
         }} inverting={parity.isPending} error={parity.error} />
       )}
     </section>

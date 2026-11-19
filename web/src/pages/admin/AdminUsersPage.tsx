@@ -3,8 +3,13 @@ import { keepPreviousData, useMutation, useQuery, useQueryClient } from "@tansta
 import { api, call, type Schemas } from "../../api/client";
 import { useCurrentUser } from "../../auth/session";
 import { groupTreeQuery } from "../../components/GroupPicker";
-import { Alert, Button, ErrorAlert, Loading, PageHeader, SelectField, TextField } from "../../components/ui";
+import { Button, ErrorAlert, SelectField, TextField } from "../../components/ui";
+import { EmptyState, SkeletonRows, toast } from "../../components/Feedback";
+import { Menu } from "../../components/Menu";
+import { PersonAvatar } from "../../components/Social";
+import "./admin.css";
 import { formatDate, formatDateTime, roleLabels, statusLabels, verificationLabels } from "../../format";
+import { confirmAction } from "../../components/Feedback";
 
 type User = Schemas["AdminUserResponse"];
 type Role = Schemas["UserRole"];
@@ -57,10 +62,15 @@ export function AdminUsersPage() {
   const totalPages = users.data ? Math.max(1, Math.ceil(users.data.totalCount / PAGE_SIZE)) : 1;
 
   return (
-    <main className="page">
-      <PageHeader title="Comptes" />
+    <main className="admin-page">
+      <header className="admin-head">
+        <div>
+          <h1>Comptes</h1>
+          <p className="muted">{users.data ? `${users.data.totalCount} compte${users.data.totalCount > 1 ? "s" : ""}` : "Étudiants, délégués, enseignants et administrateurs."}</p>
+        </div>
+      </header>
 
-      <div className="toolbar">
+      <div className="user-filters">
         <TextField className="search" label="Recherche" type="search" placeholder="Nom, e-mail…" value={search}
           onChange={(e) => setSearch(e.target.value)} />
         <SelectField label="Rôle" value={role} onChange={(e) => setRole(e.target.value as Role | "")}>
@@ -83,16 +93,15 @@ export function AdminUsersPage() {
       </div>
 
       {users.isPending ? (
-        <Loading />
+        <SkeletonRows count={6} />
       ) : users.isError ? (
         <ErrorAlert error={users.error} />
       ) : (
         <>
-          <p className="muted small">{users.data.totalCount} compte(s)</p>
           {users.data.items.length === 0 ? (
-            <p className="empty card">Aucun compte ne correspond.</p>
+            <EmptyState icon="users" title="Aucun compte ne correspond">Change la recherche ou les filtres.</EmptyState>
           ) : (
-            <ul className="list" aria-busy={users.isFetching}>
+            <ul className="row-list" aria-busy={users.isFetching}>
               {users.data.items.map((u) => <UserRow key={u.id} user={u} />)}
             </ul>
           )}
@@ -112,9 +121,9 @@ export function AdminUsersPage() {
 function UserRow({ user }: { user: User }) {
   const me = useCurrentUser();
   const queryClient = useQueryClient();
-  const [notice, setNotice] = useState<string | null>(null);
   const isStudent = user.role === "Etudiant" || user.role === "Delegue";
   const path = { params: { path: { userId: user.id } } };
+  const name = `${user.firstName} ${user.lastName}`;
 
   const action = useMutation({
     mutationFn: async (kind: "verify" | "suspend" | "reactivate" | "invite" | "promote" | "demote") => {
@@ -130,66 +139,56 @@ function UserRow({ user }: { user: User }) {
       }
     },
     onSuccess: (message) => {
-      setNotice(message);
+      toast(`${name} : ${message}`);
       void queryClient.invalidateQueries({ queryKey: ["admin", "users"] });
     },
-    onError: () => setNotice(null),
   });
 
-  const run = (kind: Parameters<typeof action.mutate>[0], confirmation?: string) => {
-    if (confirmation && !confirm(confirmation)) return;
+  const run = async (kind: Parameters<typeof action.mutate>[0], confirmation?: string) => {
+    if (confirmation && !(await confirmAction({ title: confirmation, danger: /suspend|supprim|retir/i.test(confirmation) }))) return;
     action.mutate(kind);
   };
   const busy = (kind: string) => action.isPending && action.variables === kind;
 
+  // Une seule action principale, selon la situation ; le reste dans le menu ⋯.
+  const primary = isStudent && !user.isVerified && user.status === "Active"
+    ? <Button size="small" loading={busy("verify")} onClick={() => void run("verify")}>Valider</Button>
+    : user.status === "Suspended"
+      ? <Button size="small" variant="secondary" loading={busy("reactivate")} onClick={() => void run("reactivate")}>Réactiver</Button>
+      : user.status === "PendingInvitation"
+        ? <Button size="small" variant="secondary" loading={busy("invite")} onClick={() => void run("invite")}>Renvoyer l'invitation</Button>
+        : null;
+
   return (
-    <li className="list-item">
-      <div className="grow">
-        <strong>{user.firstName} {user.lastName}</strong>
-        <div className="muted small">{user.email}{user.universityEmail && ` · ${user.universityEmail}`}</div>
-        <div className="muted small">
-          {user.group ? `${user.group.fullName} · ` : ""}Inscrit le {formatDate(user.createdAt)}
-          {user.lastLoginAt && ` · Dernière connexion ${formatDateTime(user.lastLoginAt)}`}
-        </div>
-        <div className="badges" style={{ marginTop: ".4rem" }}>
+    <li className="row-item">
+      <PersonAvatar name={name} size={40} />
+      <div className="row-main">
+        <p className="row-title"><strong>{name}</strong>
           <span className="badge badge-primary">{roleLabels[user.role]}</span>
-          <span className={`badge ${user.status === "Active" ? "" : user.status === "Suspended" ? "badge-danger" : "badge-warning"}`}>
-            {statusLabels[user.status]}
-          </span>
-          {isStudent && (user.isVerified ? (
-            <span className="badge badge-success">
-              Vérifié{user.verificationMethod ? ` (${verificationLabels[user.verificationMethod]})` : ""}
-            </span>
-          ) : (
-            <span className="badge badge-warning">Non vérifié</span>
-          ))}
+          {user.status !== "Active" && <span className={`badge ${user.status === "Suspended" ? "badge-danger" : "badge-warning"}`}>{statusLabels[user.status]}</span>}
+          {isStudent && (user.isVerified
+            ? <span className="badge badge-success" title={user.verificationMethod ? verificationLabels[user.verificationMethod] : undefined}>Vérifié</span>
+            : <span className="badge badge-warning">Non vérifié</span>)}
           {user.mustReselectGroup && <span className="badge badge-warning">Classe à rechoisir</span>}
-        </div>
-        {notice && <div style={{ marginTop: ".5rem" }}><Alert kind="success">{notice}</Alert></div>}
-        {action.error && <div style={{ marginTop: ".5rem" }}><ErrorAlert error={action.error} /></div>}
+        </p>
+        <p className="row-sub">{user.email}{user.universityEmail && ` · ${user.universityEmail}`}</p>
+        <p className="row-sub">
+          {user.group ? `${user.group.fullName} · ` : ""}Inscrit le {formatDate(user.createdAt)}
+          {user.lastLoginAt && ` · Vu ${formatDateTime(user.lastLoginAt)}`}
+        </p>
+        <ErrorAlert error={action.error} />
       </div>
-      <div className="actions">
-        {isStudent && !user.isVerified && user.status === "Active" && (
-          <Button size="small" loading={busy("verify")} onClick={() => run("verify")}>Valider</Button>
-        )}
-        {user.role === "Etudiant" && (
-          <Button size="small" variant="secondary" loading={busy("promote")} onClick={() => run("promote")}>Nommer délégué</Button>
-        )}
-        {user.role === "Delegue" && (
-          <Button size="small" variant="secondary" loading={busy("demote")} onClick={() => run("demote")}>Retirer délégué</Button>
-        )}
-        {user.status === "PendingInvitation" && (
-          <Button size="small" variant="secondary" loading={busy("invite")} onClick={() => run("invite")}>Renvoyer l'invitation</Button>
-        )}
-        {user.status === "Active" && user.id !== me.id && (
-          <Button size="small" variant="danger" loading={busy("suspend")}
-            onClick={() => run("suspend", `Suspendre le compte de ${user.firstName} ${user.lastName} ? Ses sessions seront fermées.`)}>
-            Suspendre
-          </Button>
-        )}
-        {user.status === "Suspended" && (
-          <Button size="small" variant="secondary" loading={busy("reactivate")} onClick={() => run("reactivate")}>Réactiver</Button>
-        )}
+      <div className="row-actions">
+        {primary}
+        <Menu label={`Actions pour ${name}`} items={[
+          user.role === "Etudiant" && { label: "Nommer délégué", icon: "users", onSelect: () => void run("promote") },
+          user.role === "Delegue" && { label: "Retirer délégué", icon: "users", onSelect: () => void run("demote") },
+          user.status === "PendingInvitation" && primary === null && { label: "Renvoyer l'invitation", icon: "mail", onSelect: () => void run("invite") },
+          user.status === "Active" && user.id !== me.id && {
+            label: "Suspendre le compte", icon: "x", danger: true,
+            onSelect: () => void run("suspend", `Suspendre le compte de ${name} ? Ses sessions seront fermées.`),
+          },
+        ]} />
       </div>
     </li>
   );

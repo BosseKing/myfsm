@@ -5,7 +5,9 @@ import { api, call } from "../api/client";
 import { useCurrentUser } from "../auth/session";
 import { groupTreeQuery } from "../components/GroupPicker";
 import { Icon } from "../components/Icon";
-import { ErrorAlert, Loading } from "../components/ui";
+import { ErrorAlert } from "../components/ui";
+import { SkeletonGrid, SkeletonRows } from "../components/Feedback";
+import { BackLink, IconAvatar } from "../components/Social";
 import { ResourceRow, ScopePicker, TypeFilter, VerifyGate } from "./components";
 import { isForbidden, levelLabel, useCatalog, type ResourceType } from "./resources";
 
@@ -55,7 +57,7 @@ export function ResourcesHomePage() {
 
   useEffect(() => { scope.set({ q: q || null }); /* eslint-disable-next-line react-hooks/exhaustive-deps */ }, [q]);
 
-  if (catalog.isPending) return <main className="page"><Loading /></main>;
+  if (catalog.isPending) return <main className="page page-wide-md"><SkeletonGrid count={6} /></main>;
   if (catalog.isError) {
     return <main className="page">{isForbidden(catalog.error) ? <VerifyGate /> : <ErrorAlert error={catalog.error} />}</main>;
   }
@@ -104,21 +106,13 @@ export function ResourcesHomePage() {
             {data.subjects.length === 0 ? (
               <p className="res-empty">Aucune matière dans l'emploi du temps de ce niveau pour l'instant.</p>
             ) : (
-              <div className="subject-grid">
-                {data.subjects.map((s) => (
-                  <Link key={s.key} className="subject-card" to={`/ressources/matiere/${s.key}?filiere=${data.program}&niveau=${data.level}`}>
-                    <strong>{s.name}</strong>
-                    <span>{s.resourceCount === 0 ? "Aucune ressource" : `${s.resourceCount} ressource${s.resourceCount > 1 ? "s" : ""}`}
-                      {!s.inTimetable && " · semestre précédent"}</span>
-                  </Link>
-                ))}
-              </div>
+              <SubjectList subjects={data.subjects} program={data.program} level={data.level} />
             )}
           </section>
 
           <section className="res-section">
             <h2>Ajoutées récemment</h2>
-            {results.isPending ? <Loading /> : results.data?.items.length === 0 ? (
+            {results.isPending ? <SkeletonRows count={3} /> : results.data?.items.length === 0 ? (
               <p className="res-empty">Personne n'a encore rien déposé ici. Sois le premier !</p>
             ) : (
               <div className="res-list">{results.data?.items.slice(0, 6).map((i) => <ResourceRow key={i.id} item={i} showSubject />)}</div>
@@ -157,9 +151,10 @@ export function SubjectPage() {
 
   return (
     <main className="page page-wide-md">
+      <BackLink to={`/ressources?filiere=${program ?? ""}&niveau=${level ?? ""}`}>Ressources</BackLink>
       <header className="res-head">
         <div>
-          <p className="home-date"><Link to={`/ressources?filiere=${program ?? ""}&niveau=${level ?? ""}`}>Ressources</Link> · {program} · {level ? levelLabel(level) : ""}</p>
+          <p className="home-date">{program} · {level ? levelLabel(level) : ""}</p>
           <h1>{name}</h1>
         </div>
         {catalog.data?.canDeposit && (
@@ -175,8 +170,13 @@ export function SubjectPage() {
         </div>
       </div>
 
-      {list.isPending ? <Loading /> : list.isError ? <ErrorAlert error={list.error} /> : list.data.items.length === 0 ? (
-        <p className="res-empty">Aucune ressource{type ? " de ce type" : ""} pour cette matière pour l'instant.</p>
+      {list.isPending ? <SkeletonRows count={4} /> : list.isError ? <ErrorAlert error={list.error} /> : list.data.items.length === 0 ? (
+        <div className="empty-state">
+          <IconAvatar icon="book" size={52} />
+          <strong>Aucune ressource{type ? " de ce type" : ""} pour l'instant</strong>
+          <p className="muted small">Un cours, un résumé ou un TD corrigé ? Partage-le avec ta promo.</p>
+          {catalog.data?.canDeposit && <Link className="btn" to={`/ressources/deposer?filiere=${program}&niveau=${level}&matiere=${subject}`}><Icon name="plus" size={18} /> Déposer la première</Link>}
+        </div>
       ) : (
         <>
           <div className="res-list">{list.data.items.map((i) => <ResourceRow key={i.id} item={i} />)}</div>
@@ -190,5 +190,43 @@ export function SubjectPage() {
         </>
       )}
     </main>
+  );
+}
+
+/**
+ * Matières : celles qui ont des ressources en cartes (nombre bien visible), les autres repliées dans
+ * « Autres matières », pour ne pas noyer l'essentiel sous des « Aucune ressource ».
+ */
+function SubjectList({ subjects, program, level }: { subjects: { key: string; name: string; resourceCount: number; inTimetable: boolean }[]; program: string; level: number }) {
+  const href = (key: string) => `/ressources/matiere/${key}?filiere=${program}&niveau=${level}`;
+  const full = subjects.filter((s) => s.resourceCount > 0).sort((a, b) => b.resourceCount - a.resourceCount);
+  const empty = subjects.filter((s) => s.resourceCount === 0);
+  return (
+    <div className="subjects">
+      {full.length > 0 ? (
+        <div className="subject-grid">
+          {full.map((s) => (
+            <Link key={s.key} className="subject-card" to={href(s.key)}>
+              <IconAvatar icon="book" size={40} />
+              <span className="subject-main">
+                <strong>{s.name}</strong>
+                <span className="muted small">{s.resourceCount} ressource{s.resourceCount > 1 ? "s" : ""}{!s.inTimetable && " · semestre précédent"}</span>
+              </span>
+              <Icon name="chevronRight" size={18} />
+            </Link>
+          ))}
+        </div>
+      ) : (
+        <p className="res-empty">Aucune ressource pour l'instant dans ce niveau : choisis une matière et dépose la première.</p>
+      )}
+      {empty.length > 0 && (
+        <details className="subject-more" open={full.length === 0}>
+          <summary>Autres matières ({empty.length}) · pas encore de ressource</summary>
+          <div className="subject-chips">
+            {empty.map((s) => <Link key={s.key} className="chip subject-chip" to={href(s.key)}>{s.name}</Link>)}
+          </div>
+        </details>
+      )}
+    </div>
   );
 }

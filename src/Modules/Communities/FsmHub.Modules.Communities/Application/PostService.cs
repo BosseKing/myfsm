@@ -201,7 +201,31 @@ internal sealed partial class PostService(
         await ApplyAsync(caller, c, post, request, isNew: true, ct);
         db.Posts.Add(post);
         await db.SaveChangesAsync(ct);
+        await SyncWithVideoAsync(post, ct);
         return (await DtosAsync(caller, c, me, [post], DateTimeOffset.MaxValue, ct))[0];
+    }
+
+    /// <summary>
+    /// La vidéo a pu finir (ou échouer) pendant la création de la publication : le traitement ne connaissait pas encore
+    /// la publication. On relit l'état enregistré de la vidéo pour ne pas laisser la publication « en traitement ».
+    /// (Le traitement fait la vérification inverse : à eux deux, tous les ordres d'exécution sont couverts.)
+    /// </summary>
+    private async Task SyncWithVideoAsync(Post post, CancellationToken ct)
+    {
+        if (post.Status != PostStatus.EnTraitement)
+        {
+            return;
+        }
+
+        var state = await db.Media.AsNoTracking().Where(m => m.PostId == post.Id && m.Kind == MediaKind.Video)
+            .Select(m => (VideoState?)m.VideoState).FirstOrDefaultAsync(ct);
+        var next = state switch { VideoState.Prete => PostStatus.Visible, VideoState.Echec => PostStatus.Echec, _ => (PostStatus?)null };
+        if (next is { } status)
+        {
+            await db.Posts.Where(p => p.Id == post.Id && p.Status == PostStatus.EnTraitement)
+                .ExecuteUpdateAsync(s => s.SetProperty(p => p.Status, status), ct);
+            post.Status = status;
+        }
     }
 
     public async Task<PostDto> UpdateAsync(CommunityCaller caller, Guid postId, PostRequest request, CancellationToken ct)
@@ -302,9 +326,19 @@ internal sealed partial class PostService(
             throw new CommunityException(429, "comment_rate_limited", $"Tu as écrit {CommunityLimits.HourlyComments} commentaires en une heure : réessaie un peu plus tard.");
         }
 
+        Guid? parentId = null;
+        if (request.ParentId is { } requested)
+        {
+            var parent = await db.Comments.AsNoTracking()
+                .Where(x => x.Id == requested && x.PostId == postId && x.Status == PostCommentStatus.Visible)
+                .Select(x => new { x.Id, x.ParentId }).FirstOrDefaultAsync(ct)
+                ?? throw new CommunityException(404, "parent_comment_not_found", "Le commentaire auquel tu réponds n'existe plus.");
+            parentId = parent.ParentId ?? parent.Id; // un seul niveau de réponses
+        }
+
         var comment = new PostComment
         {
-            Id = Guid.CreateVersion7(now), PostId = postId, CommunityId = c.Id, AuthorId = caller.UserId,
+            Id = Guid.CreateVersion7(now), PostId = postId, ParentId = parentId, CommunityId = c.Id, AuthorId = caller.UserId,
             AuthorFirstName = caller.FirstName, AuthorLastName = caller.LastName, AuthorRole = caller.Role,
             Body = body, Status = PostCommentStatus.Visible, CreatedAt = now, UpdatedAt = now,
         };
@@ -738,7 +772,7 @@ internal sealed partial class PostService(
     {
         var mine = x.AuthorId == caller.UserId;
         return new PostCommentDto(x.Id, PersonNames.Display(x.AuthorFirstName, x.AuthorLastName, x.AuthorRole), x.AuthorRole, x.Body, x.CreatedAt, x.Status,
-            mine, mine || post.AuthorId == caller.UserId || manager, !mine && x.Status == PostCommentStatus.Visible && !reportedByMe, reportedByMe);
+            mine, mine || post.AuthorId == caller.UserId || manager, !mine && x.Status == PostCommentStatus.Visible && !reportedByMe, reportedByMe, x.ParentId);
     }
 
     private Task<string> UrlAsync(string key, string contentType) =>

@@ -4,12 +4,16 @@ import { Link, useNavigate, useParams } from "react-router";
 import { api, call } from "../api/client";
 import { groupTreeQuery } from "../components/GroupPicker";
 import { Icon } from "../components/Icon";
-import { Alert, Button, ErrorAlert, Loading } from "../components/ui";
+import { Alert, Button, ErrorAlert } from "../components/ui";
+import { SkeletonCard } from "../components/Feedback";
+import { ChoiceCard, FormPage, FormSection, SubmitBar, Switch } from "../components/Form";
+import { BackLink } from "../components/Social";
+import { useMe } from "../auth/useMe";
 import {
   addDaysTunis, attachmentLabel, CATEGORIES, endOfDayTunis, KIND_LABELS, toDayTunis, uploadAttachment, usePublishOptions,
-  type AnnouncementCategory, type TargetDto, type TargetKind, type TargetRequest,
+  type AnnouncementCategory, type AnnouncementSummary, type TargetDto, type TargetKind, type TargetRequest,
 } from "./announcements";
-import { Markdown } from "./components";
+import { AnnouncementCard, Markdown } from "./components";
 
 type Attachment = { id: string; name: string; kind: string; sizeBytes: number; pageCount?: number | null };
 type Target = TargetRequest & { label: string };
@@ -38,7 +42,8 @@ export function ComposePage() {
 
   const [title, setTitle] = useState("");
   const [body, setBody] = useState("");
-  const [preview, setPreview] = useState(false);
+  const [previewBody, setPreviewBody] = useState(false);
+  const user = useMe();
   const [category, setCategory] = useState<AnnouncementCategory>("Information");
   const [targets, setTargets] = useState<Target[]>([]);
   const [files, setFiles] = useState<Attachment[]>([]);
@@ -87,95 +92,99 @@ export function ComposePage() {
     },
   });
 
-  if (options.isPending || (editing && !loaded && !existing.isError)) return <main className="page"><Loading /></main>;
+  if (options.isPending || (editing && !loaded && !existing.isError)) return <main className="page page-form"><SkeletonCard /></main>;
   if (options.isError) return <main className="page"><ErrorAlert error={options.error} /></main>;
   if (existing.isError) return <main className="page"><ErrorAlert error={existing.error} /></main>;
   const o = options.data;
   if (!o.canPublish) {
     return (
       <main className="page page-narrow-md">
+        <BackLink to="/">Fil</BackLink>
         <Alert kind="info">Les annonces sont publiées par l'administration, les enseignants et les délégués. Tu peux commenter celles qui te concernent.</Alert>
-        <Link to="/">Retour au fil</Link>
       </main>
     );
   }
 
   const pinBlocked = important && o.maxActivePins != null && o.activePins >= o.maxActivePins && !(editing && existing.data?.announcement.isPinned);
-  const valid = title.trim().length >= 3 && body.trim().length > 0 && targets.length > 0 && !pinBlocked;
+  const reason = title.trim().length < 3 ? "Ajoute un titre (3 caractères au moins)."
+    : !body.trim() ? "Écris le texte de l'annonce."
+      : targets.length === 0 ? "Choisis au moins une cible."
+        : pinBlocked ? "Une seule annonce épinglée à la fois pour un délégué."
+          : null;
+  const valid = reason === null;
+  const now = new Date().toISOString();
+  const preview: AnnouncementSummary = {
+    id: "apercu", title: title.trim() || "Titre de l'annonce", excerpt: excerptOf(body) || "Le texte de l'annonce apparaîtra ici.",
+    category, authorName: `${user.firstName} ${user.lastName}`, authorRole: (user.role === "Etudiant" ? "Delegue" : user.role) as AnnouncementSummary["authorRole"],
+    targets: targets.length ? targets.map((t) => t.label) : ["Aucune cible"], isImportant: important, isPinned: important,
+    pinnedUntil: important ? endOfDayTunis(pinnedUntil) : null, expiresAt: expires ? endOfDayTunis(expiresAt) : null, isExpired: false,
+    createdAt: now, editedAt: editing ? now : null, attachmentCount: files.length, commentCount: 0, status: "Visible", isMine: true, isNew: false,
+    lastCommentAt: null,
+  } as AnnouncementSummary;
 
   return (
-    <main className="page page-narrow-md">
-      <p className="home-date"><Link to="/">Fil</Link></p>
-      <h1>{editing ? "Modifier l'annonce" : "Publier une annonce"}</h1>
-      {editing && <p className="muted small">La version actuelle sera gardée dans l'historique, visible par les lecteurs.</p>}
+    <FormPage back={editing ? { to: `/annonces/${id}`, label: "Annonce" } : { to: "/", label: "Fil" }}
+      title={editing ? "Modifier l'annonce" : "Publier une annonce"}
+      intro={editing ? "La version actuelle sera gardée dans l'historique, visible par les lecteurs." : undefined}
+      preview={<AnnouncementCard a={preview} />}>
+      <form className="form-main" onSubmit={(e) => { e.preventDefault(); if (valid) save.mutate(); }}>
+        <FormSection step={1} title="Contenu">
+          <label className="field">
+            <span>Titre</span>
+            <input required minLength={3} maxLength={150} value={title} onChange={(e) => setTitle(e.target.value)} placeholder="Ex. : TP de chimie déplacé à jeudi" />
+          </label>
+          <BodyEditor value={body} onChange={setBody} preview={previewBody} setPreview={setPreviewBody} />
+        </FormSection>
 
-      <form className="form compose" onSubmit={(e) => { e.preventDefault(); if (valid) save.mutate(); }}>
-        <label className="field">
-          <span>Titre</span>
-          <input required minLength={3} maxLength={150} value={title} onChange={(e) => setTitle(e.target.value)} placeholder="Ex. : TP de chimie déplacé à jeudi" />
-        </label>
-
-        <BodyEditor value={body} onChange={setBody} preview={preview} setPreview={setPreview} />
-
-        <fieldset className="field">
-          <legend>Catégorie</legend>
+        <FormSection step={2} title="Catégorie">
           <div className="chips">
             {CATEGORIES.map(([key, label]) => (
               <button key={key} type="button" className="chip" aria-pressed={category === key} onClick={() => setCategory(key)}>{label}</button>
             ))}
           </div>
-        </fieldset>
+        </FormSection>
 
-        <fieldset className="field">
-          <legend>Qui doit la voir ?</legend>
+        <FormSection step={3} title="Qui doit la voir ?" hint={o.anyTarget ? "Ajoute une ou plusieurs cibles : filière, niveau, section, TD ou classe." : "En tant que délégué, tu publies pour ta classe, ton TD, ta section ou ton niveau."}>
           {o.anyTarget
             ? <TargetPicker targets={targets} setTargets={setTargets} canTargetFac={o.canTargetFac} />
             : <DelegateTargets suggested={o.suggested} targets={targets} setTargets={setTargets} />}
-        </fieldset>
+        </FormSection>
 
-        <Attachments files={files} setFiles={setFiles} />
+        <FormSection step={4} title="Pièces jointes" hint={`Facultatif · ${MAX_FILES} fichiers au plus · PDF, JPG, PNG, DOCX, PPTX · 20 Mo chacun`}>
+          <Attachments files={files} setFiles={setFiles} />
+        </FormSection>
 
-        <fieldset className="field compose-options">
-          <legend>Options</legend>
-          <label className="check">
-            <input type="checkbox" checked={important} onChange={(e) => setImportant(e.target.checked)} />
-            <span><strong>Important</strong> : épinglée en haut du fil jusqu'à une date choisie (30 jours au plus).</span>
-          </label>
-          {important && (
-            <label className="field compose-date">
-              <span className="small">Épinglée jusqu'au</span>
-              <input type="date" required value={pinnedUntil} min={addDaysTunis(0)} max={addDaysTunis(30)} onChange={(e) => setPinnedUntil(e.target.value)} />
-            </label>
-          )}
-          {pinBlocked && (
-            <Alert kind="warning">Tu as déjà une annonce épinglée. Un délégué ne peut en épingler qu'une à la fois : retire l'option « Important » de l'autre annonce.</Alert>
-          )}
-          <label className="check">
-            <input type="checkbox" checked={expires} onChange={(e) => setExpires(e.target.checked)} />
-            <span>Retirer du fil après une date (l'annonce reste consultable).</span>
-          </label>
-          {expires && (
-            <label className="field compose-date">
-              <span className="small">Disparaît du fil après le</span>
-              <input type="date" required value={expiresAt} min={addDaysTunis(0)} onChange={(e) => setExpiresAt(e.target.value)} />
-            </label>
-          )}
-          <label className="check">
-            <input type="checkbox" checked={commentsEnabled} onChange={(e) => setCommentsEnabled(e.target.checked)} />
-            <span>Autoriser les commentaires</span>
-          </label>
-        </fieldset>
+        <FormSection step={5} title="Options">
+          <div>
+            <Switch checked={important} onChange={setImportant} label="Important" description="Épinglée en haut du fil jusqu'à une date choisie (30 jours au plus).">
+              <label className="field">
+                <span className="small">Épinglée jusqu'au</span>
+                <input type="date" required value={pinnedUntil} min={addDaysTunis(0)} max={addDaysTunis(30)} onChange={(e) => setPinnedUntil(e.target.value)} />
+              </label>
+              {pinBlocked && <Alert kind="warning">Tu as déjà une annonce épinglée. Un délégué ne peut en épingler qu'une à la fois : retire l'option « Important » de l'autre annonce.</Alert>}
+            </Switch>
+            <Switch checked={expires} onChange={setExpires} label="Retirer du fil après une date" description="L'annonce reste consultable par son lien.">
+              <label className="field">
+                <span className="small">Disparaît du fil après le</span>
+                <input type="date" required value={expiresAt} min={addDaysTunis(0)} onChange={(e) => setExpiresAt(e.target.value)} />
+              </label>
+            </Switch>
+            <Switch checked={commentsEnabled} onChange={setCommentsEnabled} label="Autoriser les commentaires" description="Tu pourras les désactiver plus tard." />
+          </div>
+        </FormSection>
 
         <ErrorAlert error={save.error} />
-        <div className="actions">
-          <Button type="submit" disabled={!valid} loading={save.isPending}>{editing ? "Enregistrer" : "Publier"}</Button>
+        <SubmitBar reason={reason}>
           <Link className="btn btn-secondary" to={editing ? `/annonces/${id}` : "/"}>Annuler</Link>
-        </div>
-        {targets.length === 0 && <p className="muted small">Choisis au moins une cible pour publier.</p>}
+          <Button type="submit" disabled={!valid} loading={save.isPending}>{editing ? "Enregistrer" : "Publier"}</Button>
+        </SubmitBar>
       </form>
-    </main>
+    </FormPage>
   );
 }
+
+/** Extrait affiché dans l'aperçu : texte sans la mise en forme Markdown. */
+const excerptOf = (md: string) => md.replace(/\*\*/g, "").replace(/\[([^\]]*)\]\([^)]*\)/g, "$1").replace(/^- /gm, "").replace(/\s+/g, " ").trim().slice(0, 220);
 
 /** Texte avec barre « Gras · Liste · Lien » et aperçu du rendu. */
 function BodyEditor({ value, onChange, preview, setPreview }: {
@@ -228,14 +237,11 @@ function DelegateTargets({ suggested, targets, setTargets }: { suggested: Target
   const toggle = (t: TargetDto, on: boolean) =>
     setTargets(on ? [...targets, fromDto(t)] : targets.filter((x) => !sameTarget(x, fromDto(t))));
   return (
-    <div className="target-checks">
+    <div className="choice-grid">
       {suggested.map((t) => (
-        <label key={t.label} className="check">
-          <input type="checkbox" checked={targets.some((x) => sameTarget(x, fromDto(t)))} onChange={(e) => toggle(t, e.target.checked)} />
-          <span><strong>{KIND_LABELS[t.kind].replace(/^Une? /, "").replace(/^./, (c) => c.toUpperCase())}</strong> · {t.label}</span>
-        </label>
+        <ChoiceCard key={t.label} checked={targets.some((x) => sameTarget(x, fromDto(t)))} onChange={(on) => toggle(t, on)}
+          title={KIND_LABELS[t.kind].replace(/^Une? /, "").replace(/^./, (c) => c.toUpperCase())} description={t.label} />
       ))}
-      <p className="hint">En tant que délégué, tu publies pour ta classe, ton TD, ta section ou ton niveau.</p>
     </div>
   );
 }
@@ -366,8 +372,7 @@ function Attachments({ files, setFiles }: { files: Attachment[]; setFiles: (f: A
     }
   };
   return (
-    <fieldset className="field">
-      <legend>Pièces jointes <span className="muted small">(facultatif, {MAX_FILES} au plus)</span></legend>
+    <div className="field">
       {files.length > 0 && (
         <ul className="target-list file-list">
           {files.map((f) => (
@@ -389,10 +394,9 @@ function Attachments({ files, setFiles }: { files: Attachment[]; setFiles: (f: A
           <Button type="button" variant="secondary" size="small" disabled={progress !== null} onClick={() => input.current?.click()}>
             <Icon name="file" size={16} /> Ajouter un fichier
           </Button>
-          <span className="hint"> PDF, JPG, PNG, DOCX, PPTX · 20 Mo au plus</span>
         </div>
       )}
       <ErrorAlert error={error} />
-    </fieldset>
+    </div>
   );
 }

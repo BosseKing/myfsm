@@ -74,8 +74,9 @@ Sans le seed, la base ne contient que l'admin initial et les classes déjà sync
 ✅ Style jeune et coloré mais organisé : fond gris-lavande clair (noir en mode sombre du téléphone), cartes
 arrondies, violet pour les actions et l'onglet actif, et des couleurs **à rôle fixe** : Cours = violet, TD =
 corail, TP = vert menthe, autre = bleu (même code partout, légende sous la grille de la semaine). Titres en
-Bricolage Grotesque, texte en Inter. Sur téléphone : barre d'onglets en bas avec icônes (Accueil, Emploi du
-temps, Ressources, Ma classe pour les délégués, Admin, Profil) ; les pages admin ont leurs sous-onglets.
+Bricolage Grotesque, texte en Inter. Organisation façon réseau social (détail en section 15) : sur téléphone, barre
+d'onglets en bas (Accueil, Emploi du temps, Ressources, Clubs, Profil) ; sur ordinateur, onglets en haut et menu
+**Moi ▾**. L'administration garde son interface à part (menu latéral).
 
 ## 0. Page d'accueil
 
@@ -118,7 +119,7 @@ temps, Ressources, Ma classe pour les délégués, Admin, Profil) ; les pages ad
 2. Connexion avec l'adresse universitaire → ✅ refusée (on se connecte avec l'e-mail personnel).
 3. Connexion valide puis **recharger la page (F5)** → ✅ toujours connecté (session recréée par le cookie).
 4. Laisser l'onglet ouvert plus de 15 min puis naviguer → ✅ aucune déconnexion (token renouvelé tout seul).
-5. **Déconnexion** → ✅ page de connexion ; F5 → ✅ toujours déconnecté.
+5. **Se déconnecter** (menu avatar en haut à droite, ou Profil → Sécurité) → ✅ page de connexion ; F5 → ✅ toujours déconnecté.
 6. Se connecter dans deux navigateurs, puis Profil → **Déconnecter tous mes appareils** → ✅ l'autre navigateur
    est renvoyé vers la connexion à sa prochaine action (au plus tard 15 min).
 
@@ -208,15 +209,29 @@ Une fois récupéré, l'emploi du temps reste en base même si EduPage tombe.
 3. Chaque séance montre l'horaire (aligné à gauche), une carte teintée selon le type (**Cours / TD / TP**), la matière, la salle, le
    nom de l'enseignant tel qu'affiché sur EduPage, et si besoin **Commun à N classes**, **Semaine A/B seulement**,
    **Groupe 1 / 2**.
-4. **Emploi du temps** (onglet) sur téléphone → ✅ pastilles des 6 jours avec le nombre de cours, ouvert sur
-   aujourd'hui ; **glisser** à gauche / à droite change de jour et la pastille suit ; toucher une pastille y va.
-   Badge **Semaine A / B**.
+4. **Emploi du temps** (onglet) → ✅ choix de la vue **Jour / Colonnes / Lignes / Liste**, mémorisé sur
+   l'appareil (par défaut : Jour sur téléphone, Colonnes sur ordinateur). Badge **Semaine A / B**.
+   - **Jour** : bande des 6 jours (points = nombre de cours), ouverte sur aujourd'hui ; **glisser** à gauche /
+     à droite change de jour. Titre « Jeudi 19 novembre · 4 cours · 08:30 – 17:00 », cartes au fond teinté selon le
+     type (Cours violet, TD corail, TP vert, autre bleu), **jamais de bordure colorée**, **Pause · 15 min** entre
+     deux cours remplacé par les **créneaux sans cours avec leurs heures** (« 12:00 – 13:30 · Pas de cours »),
+     ligne violette de **l'heure actuelle**, cours en cours entouré de violet avec « fin dans 25 min »
+     et une barre de progression ; cours passés en texte gris (lisibles). Jour sans cours → « Pas de cours » et
+     le **prochain cours**.
+   - **Colonnes** : jours en colonnes, créneaux en lignes, **quadrillage** (lignes et colonnes entre les séances),
+     nom de l'enseignant dans chaque carte (en entier au survol) ; colonne du jour teintée. Sur
+     ordinateur, la grille **tient dans l'écran** (même en 1366 × 768) : pas de défilement de la page.
+   - **Lignes** : jours en lignes, créneaux en colonnes.
+   - **Liste** : toute la semaine, un bloc par jour (« Aujourd'hui » repéré).
+   - Sur téléphone, les vues Colonnes et Lignes défilent horizontalement (heures / jours restent visibles).
+   - L'**en-tête** (semaine, flèches, choix de la vue) reste en haut pendant le défilement, jusqu'en bas de la page ;
+     en vue Jour sur téléphone, la bande des jours reste aussi visible.
 5. Flèches **‹ ›** : semaine précédente / suivante → ✅ les séances « Semaine A » / « Semaine B » alternent ;
    **Aujourd'hui** revient à la semaine en cours.
 6. Aller jusqu'en janvier (ou ouvrir http://localhost:3000/emploi-du-temps?semaine=2027-02-01) → ✅ « Pas
    d'emploi du temps EduPage pour cette période (examens ou vacances) » + bouton **Aller à la dernière semaine**.
-7. Sur ordinateur → ✅ grille horaire : créneaux en lignes, jours en colonnes, cours de 2 créneaux sur deux
-   lignes, aujourd'hui entouré de violet, légende des couleurs en dessous.
+7. Sur ordinateur, vue **Colonnes** → ✅ cours de 2 créneaux sur deux lignes, aujourd'hui repéré, légende des
+   couleurs en dessous. Vue **Jour** : la liste des jours passe à gauche.
 8. Se connecter en **enseignant** ou **admin** → page Accueil : ✅ « L'emploi du temps enseignant arrivera
    bientôt » (jamais « choisis ta classe »).
 9. Admin → Synchro → **Inverser les semaines A et B** → ✅ la semaine en cours change de lettre, et côté
@@ -299,7 +314,7 @@ Changement d'emploi du temps, Absence, Événement sont des libellés gris ; seu
 8. **Modifier** l'annonce (titre ou texte) → ✅ mention « modifiée » ; cliquer dessus → les **versions précédentes**.
    **Désactiver les commentaires** → ✅ côté étudiant « L'auteur a désactivé les commentaires ». **Supprimer** → ✅
    l'annonce disparaît pour tout le monde. Sous son annonce, l'auteur peut **supprimer** le commentaire d'un autre.
-9. Publier (délégué) : `delegue@example.com` → **Publier une annonce** → ✅ cibles proposées : uniquement **sa
+9. Publier (délégué) : `delegue@example.com` → Accueil → zone **Publier une annonce pour ta classe…** → ✅ cibles proposées : uniquement **sa
    classe**, **son TD**, **sa section** et **son niveau** (cases à cocher). Cocher **Important** sur une deuxième
    annonce alors qu'une première est déjà épinglée → ✅ message « Tu as déjà une annonce épinglée » (une seule à la
    fois pour un délégué).
@@ -345,7 +360,8 @@ types de groupe sont des libellés gris ; l'accent ne sert qu'aux actions princi
 7. `club.responsable@example.com` → Club Robotique → **Gérer** → ✅ quota vidéo (« 0 Mo sur 5,0 Go »), onglets
    **Demandes** (déclaration d'Ahmed : Confirmer / Refuser), **Membres et rôles** (Rédacteur, Administrateur,
    **Passation**, Retirer), **Modération**, **Paramètres** (modifier, historique, supprimer).
-   **Quitter** le club sans passation → ✅ « Transmets d'abord ton rôle de responsable ».
+   Sur la page du club, menu **⋯** → **Quitter le club** sans passation → ✅ « Transmets d'abord ton rôle de
+   responsable ».
 8. Publier (`club.redacteur@example.com` ou `club.admin@example.com`) : texte (gras, listes), jusqu'à 10 images,
    lien YouTube ou Facebook (un autre site → ✅ refusé), **Événement** (date, heure, lieu), **Vidéo** : un fichier de
    moins de 2 minutes → ✅ « Vidéo en cours de traitement » pour l'auteur, puis la publication apparaît quand la
@@ -380,6 +396,83 @@ types de groupe sont des libellés gris ; l'accent ne sert qu'aux actions princi
     des groupes dont il est membre (avec le nom du club ou du groupe en en-tête) ; elles apparaissent aussi dans
     **Tout**, et comptent dans la pastille de l'onglet.
 
+## 15. Organisation façon réseau social (toutes les pages membres)
+
+Mobile d'abord (390 px de large) puis ordinateur (fenêtre large). Aucune nouvelle fonctionnalité : même contenu,
+mieux rangé.
+
+1. **En-tête** : logo, recherche (✅ grisée : pas encore disponible), avatar à initiales. Ordinateur : onglets
+   Accueil, Emploi du temps, Ressources, Clubs (icône au-dessus du libellé, trait violet sous l'onglet actif) et
+   **Moi ▾** ; mobile : les onglets sont en bas, **Profil** compris. Aucun bouton « Déconnexion » visible en permanence.
+2. **Menu avatar** (clic sur les initiales ou **Moi ▾**) → ✅ nom et classe, **Voir mon profil**, **Mes dépôts**,
+   **Ma classe** et **Mes annonces** (délégué), **Changer de mot de passe**, **Se déconnecter**. Il se ferme au clic
+   à côté ou avec Échap.
+3. **Accueil, ordinateur** : 3 colonnes. À gauche la carte profil (initiales, nom, classe, raccourcis), au centre
+   les filtres puis le fil, à droite **Aujourd'hui** (date, semaine A / B, cours du moment), **Ma classe** (délégué)
+   et **Clubs à découvrir**. Fenêtre moyenne : la colonne de gauche disparaît. **Mobile** : une colonne, Aujourd'hui
+   en haut, filtres sur une ligne qui défile (jamais sur deux lignes), cartes d'un bord à l'autre de l'écran.
+4. **Une seule forme de carte** dans le fil : annonce, publication de club ou de groupe, nouvelles ressources ont
+   toutes ✅ avatar + nom en haut, puis « catégorie · cible · date » en gris, le contenu, les compteurs
+   (« 3 intéressés · 1 commentaire ») et une barre d'actions de même largeur (**Lire**, **Commenter**, **Ça
+   m'intéresse**, **Voir les ressources**). **Commenter** ouvre la page directement sur les commentaires.
+5. **Menu ⋯** : sur une publication de club ou de groupe (page du club, page de la publication) → ✅ **Signaler**
+   et, pour l'auteur ou l'équipe, **Supprimer** (en rouge). Plus de « Signaler » flottant sous les cartes.
+6. **Page d'un club ou d'un groupe** : ✅ lien **← Clubs** en haut (plus les onglets Clubs / Groupes), bannière
+   grise, logo qui la chevauche, nom, « catégorie · abonnés · membres », badge de ton rôle ; une action principale
+   (**Suivre**, **Demander à rejoindre** ou **Accepter l'invitation**), **Je suis membre**, **Gérer** (équipe) et
+   **⋯** (Quitter, Annuler ma demande). Onglets soulignés **Publications / Membres / À propos** ; sur ordinateur,
+   « À propos » est en colonne à gauche (l'onglet disparaît).
+7. **Clubs** : **Mes clubs** en rangée compacte de logos (qui défile sur mobile), puis l'annuaire ; le badge
+   Membre / Abonné est toujours au même endroit (en bas à droite de la carte).
+8. **Profil** : ✅ en-tête avec bannière, initiales, nom, « rôle · classe » et **Compte vérifié** ; puis des cartes
+   en lignes de réglages : Compte (e-mail jamais coupé au milieu d'un mot), Classe (**Changer de classe ›**),
+   Clubs, Confidentialité, Sécurité (**Changer de mot de passe ›**, **Déconnecter tous mes appareils ›**, **Se
+   déconnecter** en rouge).
+9. **Onglets de section** partout (gestion d'un club, modération, ressources…) : une seule forme, soulignée ;
+   seules les **pastilles** servent de filtres.
+10. Rien ne dépasse de l'écran sur téléphone (pas de défilement horizontal de la page).
+11. **Apparence** : menu avatar (ou Profil → Apparence) → **Clair / Sombre / Système** → ✅ le site change tout de
+    suite, le choix est gardé après rechargement (sans flash blanc) ; « Système » suit le téléphone. L'espace
+    admin a le même choix dans son menu latéral.
+12. **Chargement** : à l'ouverture du site, écran de chargement (logo et barre) ; ensuite, pendant les chargements,
+    des **squelettes** gris à la forme du contenu (cartes du fil, clubs, emploi du temps), jamais « Chargement… ».
+13. **Confirmations** : Quitter un club, Supprimer une publication… → ✅ boîte du site (en bas de l'écran sur
+    téléphone) avec **Annuler** et le verbe de l'action (« Quitter », « Supprimer ») ; Échap ou clic à côté =
+    Annuler. Plus aucune fenêtre grise du navigateur.
+14. Mode **sombre** : gris neutres (pas de teinte bleue), cartes séparées par un fin contour.
+15. **Pages de détail** (annonce, publication, ressource) : lien retour en haut, une **carte principale** (auteur,
+    « catégorie · cible · date », titre, texte, pièces jointes dans la carte) avec le menu **⋯** (Modifier, Signaler,
+    Supprimer, versions précédentes) ; sur ordinateur, une **colonne à droite** (À propos de l'annonce ; club ou
+    groupe de la publication ; Télécharger et informations de la ressource).
+16. **Commentaires** (+ réponses) : carte « Commentaires · 2 », saisie en haut (initiales, champ qui s'agrandit, flèche d'envoi,
+    Ctrl + Entrée), commentaires en bulles avec la date, **Répondre** et un menu ⋯ (Signaler, Supprimer). Les
+    réponses s'affichent en retrait sous le commentaire d'origine (un seul niveau : répondre à une réponse la range
+    sous le même commentaire) ; Échap ou **Annuler** ferme la zone de réponse. Pas de « Répondre » sur un commentaire
+    masqué. Après un signalement ou une suppression : notification brève en bas de l'écran.
+    **Signaler** (annonce, publication, commentaire, ressource) ouvre une **fenêtre** : motifs en cartes à choisir,
+    précision facultative, **Envoyer le signalement** ; Échap, la croix ou un clic à côté ferment.
+    Les champs de saisie n'ont plus de halo coloré au clic (seule la bordure passe en violet).
+17. **Ressource** : l'aperçu s'affiche directement (PDF ou image), sans bouton ; sur téléphone, **Ouvrir l'aperçu**
+    pour un PDF, et **Télécharger** reste fixé en bas de l'écran.
+18. **Formulaires** (Publier une annonce, Déposer une ressource, Créer un club / un groupe, Gérer → Paramètres) :
+    sections **numérotées** en cartes (1 Contenu, 2 Catégorie, 3 Qui doit la voir…), options en **interrupteurs**,
+    cibles du délégué et type de groupe en **cartes à cocher**. Sur ordinateur, **aperçu en direct** à droite : la
+    carte telle qu'elle apparaîtra dans le fil (annonce) ou l'annuaire (club, groupe), mise à jour à chaque frappe.
+    La **barre d'envoi** reste en bas de l'écran avec la raison quand le bouton est grisé (« Choisis au moins une
+    cible », « Commence par envoyer le fichier »), puis « Tout est prêt. ».
+19. **Ressources** : les matières qui ont du contenu en cartes (nombre de ressources), les autres repliées dans
+    « Autres matières (10) · pas encore de ressource » ; page d'une matière vide → « Déposer la première ».
+20. **Modération** (délégué, admin) : chaque contenu signalé et ses signalements (nombre, motifs, commentaires) dans
+    **une seule carte** ; liste vide → « Rien à modérer ».
+21. **Gérer un club / un groupe** : sur ordinateur, menu des sections à gauche (Demandes, Membres et rôles,
+    Inviter, Modération, Paramètres) ; sur téléphone, onglets. Le stockage vidéo est dans **Paramètres**.
+22. **Admin → Comptes** : une liste unique, une ligne par compte (initiales, nom, badges, e-mail, classe) ; une seule
+    action visible selon le cas (**Valider**, **Réactiver**, **Renvoyer l'invitation**), le reste dans **⋯**
+    (Nommer / Retirer délégué, **Suspendre** en rouge, avec confirmation) ; notification après chaque action.
+23. **Connexion / inscription** sur ordinateur : panneau violet de présentation à gauche, formulaire à droite ; sur
+    téléphone, logo au-dessus du formulaire.
+24. Partout : squelettes pendant les chargements, états vides avec une icône et une explication.
+
 ## Couvert uniquement par les tests automatiques
 
 `dotnet test` (Docker requis) : clubs et groupes (nom unique sans accents ni casse, passation obligatoire avant de
@@ -400,5 +493,5 @@ rattachement des étudiants quand une classe change d'identifiant EduPage, migra
 ## Checklist avant fusion
 
 - [ ] `docker compose up -d --build` sans erreur, http://localhost:3000 s'ouvre
-- [ ] Sections 0 à 9, 11 à 14 : comportements ✅ constatés
+- [ ] Sections 0 à 9, 11 à 15 : comportements ✅ constatés
 - [ ] `dotnet test` vert ; `npm test` et `npm run build` (dans `web/`) sans erreur

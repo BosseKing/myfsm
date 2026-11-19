@@ -4,8 +4,9 @@ import type { ReactNode } from "react";
 import { Link } from "react-router";
 import { api, call } from "../../api/client";
 import { Icon, type IconName } from "../../components/Icon";
-import { ErrorAlert, Loading } from "../../components/ui";
+import { ErrorAlert } from "../../components/ui";
 import { formatDateTime } from "../../format";
+import { SkeletonRows } from "../../components/Feedback";
 
 /** Tableau de bord de l'administration : à traiter, comptes, modération, activité, EduPage. */
 export function AdminDashboardPage() {
@@ -124,7 +125,7 @@ function Panel({ title, to, pending, error, children }: { title: string; to: str
         <h2>{title}</h2>
         <Link to={to} className="admin-panel-link">Ouvrir <Icon name="arrowRight" size={14} /></Link>
       </div>
-      {pending ? <Loading /> : error ? <ErrorAlert error={error} /> : children}
+      {pending ? <SkeletonRows count={3} /> : error ? <ErrorAlert error={error} /> : children}
     </section>
   );
 }

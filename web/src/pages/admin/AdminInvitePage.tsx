@@ -2,8 +2,9 @@ import { useState, type FormEvent } from "react";
 import { Link } from "react-router";
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { api, call, type Schemas } from "../../api/client";
-import { Alert, Button, ErrorAlert, Loading, PageHeader, SelectField, TextField } from "../../components/ui";
+import { Alert, Button, ErrorAlert, PageHeader, SelectField, TextField } from "../../components/ui";
 import { formatDate, roleLabels, UNIVERSITY_DOMAIN } from "../../format";
+import { SkeletonRows } from "../../components/Feedback";
 
 const empty = { firstName: "", lastName: "", email: "", role: "Enseignant" as "Enseignant" | "Admin" };
 
@@ -75,7 +76,7 @@ export function AdminInvitePage() {
           <ErrorAlert error={resend.error} />
           {resend.isSuccess && <Alert kind="success">Nouveau lien envoyé (l'ancien ne fonctionne plus).</Alert>}
           {pending.isPending ? (
-            <Loading />
+            <SkeletonRows count={3} />
           ) : pending.isError ? (
             <ErrorAlert error={pending.error} />
           ) : pending.data.items.length === 0 ? (

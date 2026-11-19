@@ -97,6 +97,9 @@ internal interface IClassTimetableStore
     Task<bool> SetParityInvertedAsync(bool inverted, CancellationToken cancellationToken);
 
     Task<IReadOnlyList<ClassSessionView>> GetClassSessionsAsync(Guid versionId, string classEdupageId, CancellationToken cancellationToken);
+
+    /// <summary>Jours sans cours (saisis par l'admin) qui touchent la période donnée.</summary>
+    Task<IReadOnlyList<Closure>> GetClosuresAsync(DateOnly from, DateOnly to, CancellationToken cancellationToken);
 }
 
 /// <summary>Cache (Redis) des séances d'une classe pour une version ; en panne, l'appli lit directement la base.</summary>

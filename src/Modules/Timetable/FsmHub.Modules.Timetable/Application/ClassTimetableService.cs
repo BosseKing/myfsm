@@ -134,15 +134,17 @@ internal sealed partial class ClassTimetableService(
             return new MyTimetableResponse(MyTimetableStatus.NoSessions, groupDto, info, weekDto, periods, []);
         }
 
+        var closures = await store.GetClosuresAsync(dates[0], dates[^1], cancellationToken);
         var days = dates.Select((date, i) =>
         {
-            var inPeriod = InPeriod(date);
+            var closure = closures.FirstOrDefault(c => c.Covers(date))?.Label;
+            var inPeriod = InPeriod(date) && closure is null;
             var ofDay = inPeriod
                 ? sessions.Where(s => s.Day == i + 1 && s.Weeks.Includes(weekDto.Parity))
                     .OrderBy(s => s.Start).ThenBy(s => s.Subject, StringComparer.Ordinal)
                     .Select(ToDto).ToList()
                 : [];
-            return new TimetableDayDto(date, i + 1, inPeriod, ofDay);
+            return new TimetableDayDto(date, i + 1, inPeriod, ofDay, closure);
         }).ToList();
 
         return new MyTimetableResponse(MyTimetableStatus.Available, groupDto, info, weekDto, periods, days);

@@ -59,7 +59,8 @@ public sealed record TimetablePeriodDto(int Number, string Start, string End);
 /// <summary>
 /// DayOfWeek : 1 = lundi … 6 = samedi.
 /// </summary>
-public sealed record TimetableDayDto(DateOnly Date, int DayOfWeek, bool InPeriod, IReadOnlyList<TimetableSessionDto> Sessions);
+/// Closure : libellé du jour sans cours (« Vacances d'hiver »…) ; le jour n'a alors aucune séance.
+public sealed record TimetableDayDto(DateOnly Date, int DayOfWeek, bool InPeriod, IReadOnlyList<TimetableSessionDto> Sessions, string? Closure = null);
 
 /// <summary>
 /// Kind : CR, TD, TP ou null.<br/>

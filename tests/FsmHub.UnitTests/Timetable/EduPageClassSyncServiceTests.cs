@@ -126,18 +126,15 @@ internal sealed class StaticOptionsMonitor<T>(T value) : IOptionsMonitor<T>
     public IDisposable? OnChange(Action<T, string?> listener) => null;
 }
 
-internal sealed class NoRoomStore : IRoomOccupancyStore
+internal sealed class NoRoomStore : IRoomCatalog
 {
-    public List<FsmHub.Modules.Timetable.Domain.RoomOccupancySnapshot> Saved { get; } = [];
+    public List<(string? EdupageId, string KeyName, string DisplayName)> Saved { get; } = [];
 
-    public Task SaveAsync(FsmHub.Modules.Timetable.Domain.RoomOccupancySnapshot snapshot, CancellationToken cancellationToken)
+    public Task<int> SyncCatalogAsync(IEnumerable<(string? EdupageId, string KeyName, string DisplayName)> rooms, bool complete, CancellationToken ct)
     {
-        Saved.Add(snapshot);
-        return Task.CompletedTask;
+        Saved.AddRange(rooms);
+        return Task.FromResult(Saved.Count);
     }
-
-    public Task<FsmHub.Modules.Timetable.Domain.RoomOccupancySnapshot?> GetLatestAsync(CancellationToken cancellationToken) =>
-        Task.FromResult(Saved.LastOrDefault());
 }
 
 internal sealed class NoTimetableImporter : IClassTimetableImporter

@@ -135,9 +135,8 @@
 
 /* Modération */
 .mod-intro { margin-bottom: var(--space-3); }
-.mod-card { display: flex; flex-direction: column; gap: var(--space-2); }
-.mod-card .mod-reasons { padding-left: 0; }
-.mod-card .mod-comments { padding-left: var(--space-5); }
+.mod-card { gap: var(--space-2); padding: var(--space-4); }
+.mod-card .mod-report { margin: var(--space-1) calc(-1 * var(--space-4)); }
 .mod-actions { display: flex; flex-wrap: wrap; gap: var(--space-2); align-items: center; }
 .mod-actions input { flex: 1 1 220px; min-height: var(--control-height-sm); }
 

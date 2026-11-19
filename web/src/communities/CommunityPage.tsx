@@ -3,7 +3,7 @@ import { useState, type ReactNode } from "react";
 import { Link, useNavigate, useParams, useSearchParams } from "react-router";
 import { api, call } from "../api/client";
 import { Icon } from "../components/Icon";
-import { Alert, Button, ErrorAlert, Loading } from "../components/ui";
+import { Alert, Button, ErrorAlert } from "../components/ui";
 import { formatDate, formatDateTime } from "../format";
 import {
   categoryLabel, communityPath, followerCount, formatBytes, memberCount, roleLabel, useCommunity,
@@ -252,36 +252,51 @@ function About({ d }: { d: CommunityDetail }) {
 // ======================= Gestion =======================
 
 type ManageTab = "demandes" | "membres" | "inviter" | "moderation" | "parametres";
+const MANAGE_ICONS: Record<ManageTab, import("../components/Icon").IconName> = {
+  demandes: "mail", membres: "users", inviter: "plus", moderation: "flag", parametres: "shield",
+};
 
 /** Gérer : demandes, membres et rôles, invitations (groupes), modération, paramètres, quota vidéo, historique. */
 export function ManagePage({ kind }: { kind: CommunityKind }) {
   const { slug = "" } = useParams();
   const detail = useCommunity(kind, slug);
   const [tab, setTab] = useState<ManageTab>("demandes");
-  if (detail.isPending) return <main className="page"><Loading /></main>;
+  if (detail.isPending) return <main className="page page-wide-md"><SkeletonRows count={4} /></main>;
   if (detail.isError || !detail.data.canManage) return <main className="page"><Alert kind="error">Réservé aux administrateurs.</Alert></main>;
   const d = detail.data;
   const isClub = kind === "Club";
   const tabs: [ManageTab, string][] = [["demandes", "Demandes"], ["membres", "Membres et rôles"], ...(!isClub ? [["inviter", "Inviter"] as [ManageTab, string]] : []),
     ["moderation", "Modération"], ["parametres", "Paramètres"]];
   return (
-    <main className="page page-wide-md">
+    <main className="page page-wide-md page-manage">
       <BackLink to={communityPath(d.community)}>{d.community.name}</BackLink>
-      <h1>Gérer {isClub ? "le club" : "le groupe"}</h1>
-      {isClub && d.videoQuotaBytes != null && (
-        <div className="c-quota">
-          <span>Stockage vidéo : <strong>{formatBytes(d.videoUsedBytes ?? 0)}</strong> sur {formatBytes(d.videoQuotaBytes)}</span>
-          <span className="upload-progress"><span style={{ width: `${Math.min(100, ((d.videoUsedBytes ?? 0) / d.videoQuotaBytes) * 100)}%` }} /></span>
+      <header className="manage-head">
+        <CommunityAvatar name={d.community.name} url={d.community.imageUrl} size={48} />
+        <div><h1>Gérer {isClub ? "le club" : "le groupe"}</h1><p className="muted small">{d.community.name}</p></div>
+      </header>
+      <div className="manage-layout">
+        <nav className="tabs manage-nav" role="group" aria-label="Gestion">
+          {tabs.map(([k, l]) => <button key={k} type="button" aria-pressed={tab === k} onClick={() => setTab(k)}><Icon name={MANAGE_ICONS[k]} size={18} /> {l}</button>)}
+        </nav>
+        <div className="manage-content">
+          {tab === "demandes" && <Requests d={d} />}
+          {tab === "membres" && <ManageMembers d={d} />}
+          {tab === "inviter" && <Invite d={d} />}
+          {tab === "moderation" && <CommunityModeration d={d} />}
+          {tab === "parametres" && (
+            <>
+              {isClub && d.videoQuotaBytes != null && (
+                <section className="info-card">
+                  <h2>Stockage vidéo</h2>
+                  <p className="small"><strong>{formatBytes(d.videoUsedBytes ?? 0)}</strong> utilisés sur {formatBytes(d.videoQuotaBytes)}</p>
+                  <span className="upload-progress"><span style={{ width: `${Math.min(100, ((d.videoUsedBytes ?? 0) / d.videoQuotaBytes) * 100)}%` }} /></span>
+                </section>
+              )}
+              <Settings d={d} />
+            </>
+          )}
         </div>
-      )}
-      <div className="tabs c-manage-tabs" role="group" aria-label="Gestion">
-        {tabs.map(([k, l]) => <button key={k} type="button" aria-pressed={tab === k} onClick={() => setTab(k)}>{l}</button>)}
       </div>
-      {tab === "demandes" && <Requests d={d} />}
-      {tab === "membres" && <ManageMembers d={d} />}
-      {tab === "inviter" && <Invite d={d} />}
-      {tab === "moderation" && <CommunityModeration d={d} />}
-      {tab === "parametres" && <Settings d={d} />}
     </main>
   );
 }
@@ -305,7 +320,7 @@ function Requests({ d }: { d: CommunityDetail }) {
         : call(api.POST("/api/communities/{id}/people/{userId}/refuse", { params: { path: { id, userId } } })),
     onSuccess: () => void queryClient.invalidateQueries({ queryKey: ["communities"] }),
   });
-  if (requests.isPending) return <Loading />;
+  if (requests.isPending) return <SkeletonRows count={3} />;
   return (
     <section className="c-people">
       <PeopleList title={isClub ? "Déclarations « Je suis membre »" : "Demandes à rejoindre"} people={requests.data ?? []} kind={d.community.kind}
@@ -341,7 +356,7 @@ function ManageMembers({ d }: { d: CommunityDetail }) {
     mutationFn: (userId: string) => call(api.POST("/api/communities/{id}/transfer", { params: { path: { id } }, body: { userId } })),
     onSuccess: done,
   });
-  if (people.isPending) return <Loading />;
+  if (people.isPending) return <SkeletonRows count={3} />;
   if (people.isError) return <ErrorAlert error={people.error} />;
   const roles: CommunityRole[] = kind === "Club" ? ["Aucun", "Redacteur", "Admin"] : ["Aucun", "Admin"];
   return (
@@ -419,7 +434,7 @@ export function CommunityModeration({ d }: { d: CommunityDetail }) {
           : call(api.POST("/api/community-moderation/{type}/{targetId}/restore", { params: { path: { type, targetId } }, body: { reason: null, note: null } })),
     onSuccess: () => void queryClient.invalidateQueries({ queryKey: ["communities", "moderation"] }),
   });
-  if (queue.isPending) return <Loading />;
+  if (queue.isPending) return <SkeletonRows count={3} />;
   if (queue.isError) return <ErrorAlert error={queue.error} />;
   return (
     <section className="res-list">

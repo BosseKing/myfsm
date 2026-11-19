@@ -1,8 +1,8 @@
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { api, call, type Schemas } from "../../api/client";
-import { Alert, Button, ErrorAlert, Loading } from "../../components/ui";
+import { Alert, Button, ErrorAlert } from "../../components/ui";
 import { formatDate, formatDateTime } from "../../format";
-import { confirmAction } from "../../components/Feedback";
+import { confirmAction, SkeletonRows } from "../../components/Feedback";
 
 type Version = Schemas["TimetableVersionDto"];
 
@@ -27,7 +27,7 @@ export function AdminTimetableCard() {
     onSuccess: onDone,
   });
 
-  if (status.isPending) return <section className="card"><h2>Emploi du temps</h2><Loading /></section>;
+  if (status.isPending) return <section className="card"><h2>Emploi du temps</h2><SkeletonRows count={3} /></section>;
   if (status.isError) return <section className="card"><h2>Emploi du temps</h2><ErrorAlert error={status.error} /></section>;
   const { current, rejected, autoFetch } = status.data;
 

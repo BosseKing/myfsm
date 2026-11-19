@@ -1,6 +1,6 @@
 import "./feedback.css";
 import { useEffect, useRef, useSyncExternalStore, type ReactNode } from "react";
-import { Icon } from "./Icon";
+import { Icon, type IconName } from "./Icon";
 
 // ======================= Écran de chargement =======================
 
@@ -152,5 +152,19 @@ export function ConfirmHost() {
         </div>
       )}
     </dialog>
+  );
+}
+
+// ======================= État vide =======================
+
+/** État vide : icône, titre, explication et action éventuelle (jamais une page blanche). */
+export function EmptyState({ icon = "sparkle", title, children, action }: { icon?: IconName; title: string; children?: ReactNode; action?: ReactNode }) {
+  return (
+    <div className="empty-state">
+      <span className="i-avatar" style={{ width: 52, height: 52 }}><Icon name={icon} size={26} /></span>
+      <strong>{title}</strong>
+      {children && <p className="muted small">{children}</p>}
+      {action}
+    </div>
   );
 }

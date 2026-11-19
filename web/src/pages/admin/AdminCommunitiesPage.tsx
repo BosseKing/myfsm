@@ -5,9 +5,9 @@ import { Link } from "react-router";
 import { api, call, type Schemas } from "../../api/client";
 import { categoryLabel, communityPath, memberCount } from "../../communities/communities";
 import { CommunityAvatar } from "../../communities/components";
-import { Alert, Button, ErrorAlert, Loading } from "../../components/ui";
+import { Alert, Button, ErrorAlert } from "../../components/ui";
 import { formatDate } from "../../format";
-import { confirmAction } from "../../components/Feedback";
+import { confirmAction, SkeletonRows } from "../../components/Feedback";
 
 type Status = Schemas["CommunityStatus"];
 type Kind = Schemas["CommunityKind"];
@@ -44,7 +44,7 @@ export function AdminCommunitiesPage() {
           <option value="Groupe">Groupes</option>
         </select>
       </div>
-      {list.isPending ? <Loading /> : list.isError ? <ErrorAlert error={list.error} /> : list.data.length === 0 ? (
+      {list.isPending ? <SkeletonRows count={3} /> : list.isError ? <ErrorAlert error={list.error} /> : list.data.length === 0 ? (
         <p className="res-empty">{status === "EnAttente" ? "Aucune demande de club en attente." : "Aucun résultat."}</p>
       ) : (
         <div className="res-list">{list.data.map((d) => <CommunityAdminRow key={d.community.id} d={d} />)}</div>
@@ -104,7 +104,7 @@ function CommunityAdminRow({ d }: { d: Schemas["CommunityDetail"] }) {
       </div>
       {open && (
         <div className="mod-actions">
-          {people.isPending ? <Loading /> : (
+          {people.isPending ? <SkeletonRows count={3} /> : (
             <select aria-label="Nouveau responsable" value={owner} onChange={(e) => setOwner(e.target.value)}>
               <option value="">Choisir un membre confirmé…</option>
               {(people.data ?? []).filter((p) => p.membership === "Confirme" && p.role !== "Responsable").map((p) => <option key={p.userId} value={p.userId}>{p.name}{p.classLabel ? ` (${p.classLabel})` : ""}</option>)}
@@ -130,7 +130,7 @@ export function CommunityPlatformQueue() {
         : call(api.POST("/api/community-moderation/{type}/{targetId}/restore", { params: { path: { type, targetId } }, body: { reason: null, note: null } })),
     onSuccess: () => void queryClient.invalidateQueries({ queryKey: ["moderation", "communities"] }),
   });
-  if (queue.isPending) return <Loading />;
+  if (queue.isPending) return <SkeletonRows count={3} />;
   if (queue.isError) return <ErrorAlert error={queue.error} />;
   return (
     <div className="res-list">

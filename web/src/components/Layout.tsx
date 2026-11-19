@@ -183,18 +183,34 @@ function NavItem({ to, icon, end, active, count = 0, className, children }: {
   );
 }
 
-/** Mise en page des pages publiques (connexion, inscription…). */
+/**
+ * Pages publiques (connexion, inscription…). Ordinateur : panneau de présentation à gauche, formulaire à droite.
+ * Mobile : logo et accroche au-dessus du formulaire.
+ */
 export function AuthLayout({ children, subtitle }: { children: ReactNode; subtitle?: string }) {
   return (
     <main className="auth-shell">
-      <div className="auth-brand">
-        <Link to="/accueil" aria-label="Accueil myFsm">
-          <img src="/icon.svg" alt="" />
-          <strong>myFsm</strong>
+      <aside className="auth-panel" aria-label="myFsm">
+        <Link to="/accueil" className="auth-logo" aria-label="Accueil myFsm">
+          <img src="/icon.svg" alt="" /> <strong>myFsm</strong>
         </Link>
-        <span>{subtitle ?? "Faculté des Sciences de Monastir"}</span>
+        <div className="auth-pitch">
+          <h2>Le réseau des étudiants de la FSM.</h2>
+          <ul>
+            <li><Icon name="calendar" size={20} /> Ton emploi du temps, à jour chaque nuit</li>
+            <li><Icon name="book" size={20} /> Cours, TD et examens partagés par ta promo</li>
+            <li><Icon name="sparkles" size={20} /> Les annonces, les clubs et les groupes</li>
+          </ul>
+        </div>
+        <p className="auth-foot">{subtitle ?? "Faculté des Sciences de Monastir"}</p>
+      </aside>
+      <div className="auth-side">
+        <div className="auth-brand">
+          <Link to="/accueil" aria-label="Accueil myFsm"><img src="/icon.svg" alt="" /><strong>myFsm</strong></Link>
+          <span>{subtitle ?? "Faculté des Sciences de Monastir"}</span>
+        </div>
+        <div className="auth-card">{children}</div>
       </div>
-      <div className="auth-card">{children}</div>
     </main>
   );
 }

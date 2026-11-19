@@ -460,6 +460,18 @@ mieux rangé.
     carte telle qu'elle apparaîtra dans le fil (annonce) ou l'annuaire (club, groupe), mise à jour à chaque frappe.
     La **barre d'envoi** reste en bas de l'écran avec la raison quand le bouton est grisé (« Choisis au moins une
     cible », « Commence par envoyer le fichier »), puis « Tout est prêt. ».
+19. **Ressources** : les matières qui ont du contenu en cartes (nombre de ressources), les autres repliées dans
+    « Autres matières (10) · pas encore de ressource » ; page d'une matière vide → « Déposer la première ».
+20. **Modération** (délégué, admin) : chaque contenu signalé et ses signalements (nombre, motifs, commentaires) dans
+    **une seule carte** ; liste vide → « Rien à modérer ».
+21. **Gérer un club / un groupe** : sur ordinateur, menu des sections à gauche (Demandes, Membres et rôles,
+    Inviter, Modération, Paramètres) ; sur téléphone, onglets. Le stockage vidéo est dans **Paramètres**.
+22. **Admin → Comptes** : une liste unique, une ligne par compte (initiales, nom, badges, e-mail, classe) ; une seule
+    action visible selon le cas (**Valider**, **Réactiver**, **Renvoyer l'invitation**), le reste dans **⋯**
+    (Nommer / Retirer délégué, **Suspendre** en rouge, avec confirmation) ; notification après chaque action.
+23. **Connexion / inscription** sur ordinateur : panneau violet de présentation à gauche, formulaire à droite ; sur
+    téléphone, logo au-dessus du formulaire.
+24. Partout : squelettes pendant les chargements, états vides avec une icône et une explication.
 
 ## Couvert uniquement par les tests automatiques
 

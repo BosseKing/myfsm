@@ -3,12 +3,13 @@ import { Link } from "react-router";
 import { api, call } from "../api/client";
 import { useMe } from "../auth/useMe";
 import { Icon } from "../components/Icon";
-import { ErrorAlert, Loading } from "../components/ui";
+import { ErrorAlert } from "../components/ui";
 import { formatLongDay } from "../timetable/timetable";
 import { nowInTunis } from "../timetable/timetable";
 import { typeLine } from "../resources/resources";
 import { categoryLabel, formatRelative } from "./announcements";
 import { AnnouncementCard } from "./components";
+import { SkeletonRows } from "../components/Feedback";
 
 /**
  * Accueil enseignant : tableau de bord. Actions principales, mes annonces (commentaires reçus),
@@ -52,7 +53,7 @@ export function TeacherHomePage() {
             <h2>Mes annonces</h2>
             <Link to="/annonces/mes-annonces">Tout voir</Link>
           </div>
-          {mine.isPending ? <Loading /> : mine.isError ? <ErrorAlert error={mine.error} /> : myAnnouncements.length === 0 ? (
+          {mine.isPending ? <SkeletonRows count={3} /> : mine.isError ? <ErrorAlert error={mine.error} /> : myAnnouncements.length === 0 ? (
             <p className="dash-empty">Pas encore d'annonce. Prévenez vos étudiants d'un examen, d'une absence ou d'un changement de salle.</p>
           ) : (
             <ul className="dash-list">
@@ -79,7 +80,7 @@ export function TeacherHomePage() {
             <h2>Mes ressources</h2>
             <Link to="/ressources/mes-depots">Tout voir</Link>
           </div>
-          {resources.isPending ? <Loading /> : resources.isError ? <ErrorAlert error={resources.error} /> : resources.data.length === 0 ? (
+          {resources.isPending ? <SkeletonRows count={3} /> : resources.isError ? <ErrorAlert error={resources.error} /> : resources.data.length === 0 ? (
             <p className="dash-empty">Déposez vos supports de cours, TD et corrigés : ils apparaissent pour la filière et le niveau choisis.</p>
           ) : (
             <ul className="dash-list">
@@ -101,7 +102,7 @@ export function TeacherHomePage() {
 
       <section className="dash-section">
         <h2 className="feed-section-title">Annonces de la fac</h2>
-        {fac.isPending ? <Loading /> : fac.isError ? <ErrorAlert error={fac.error} /> : others.length === 0 ? (
+        {fac.isPending ? <SkeletonRows count={3} /> : fac.isError ? <ErrorAlert error={fac.error} /> : others.length === 0 ? (
           <p className="dash-empty">Aucune annonce de l'administration pour l'instant.</p>
         ) : (
           <div className="feed-list">{others.map((a) => <AnnouncementCard key={a.id} a={a} />)}</div>

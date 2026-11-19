@@ -168,6 +168,10 @@ public sealed class Comment
 {
     public Guid Id { get; set; }
     public Guid AnnouncementId { get; set; }
+
+    /// <summary>Réponse à un commentaire (un seul niveau : toujours le commentaire d'origine).</summary>
+    public Guid? ParentId { get; set; }
+
     public Guid AuthorId { get; set; }
     public string AuthorFirstName { get; set; } = string.Empty;
     public string AuthorLastName { get; set; } = string.Empty;

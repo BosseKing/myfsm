@@ -105,9 +105,12 @@ public sealed record CommentDto(
     bool IsMine,
     bool CanDelete,
     bool CanReport,
-    bool ReportedByMe);
+    bool ReportedByMe,
+    Guid? ParentId = null);
 
-public sealed record CommentRequest(string Body);
+/// <param name="Body">Texte du commentaire.</param>
+/// <param name="ParentId">Répondre à ce commentaire (une réponse à une réponse est rattachée au commentaire d'origine).</param>
+public sealed record CommentRequest(string Body, Guid? ParentId = null);
 
 // ======================= Signalements et modération =======================
 

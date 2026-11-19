@@ -352,6 +352,10 @@ namespace FsmHub.Modules.Announcements.Infrastructure.Migrations
                         .HasColumnType("timestamp with time zone")
                         .HasColumnName("created_at");
 
+                    b.Property<Guid?>("ParentId")
+                        .HasColumnType("uuid")
+                        .HasColumnName("parent_id");
+
                     b.Property<int>("ReportCount")
                         .HasColumnType("integer")
                         .HasColumnName("report_count");

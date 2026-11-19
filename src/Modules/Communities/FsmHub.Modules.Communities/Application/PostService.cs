@@ -326,9 +326,19 @@ internal sealed partial class PostService(
             throw new CommunityException(429, "comment_rate_limited", $"Tu as écrit {CommunityLimits.HourlyComments} commentaires en une heure : réessaie un peu plus tard.");
         }
 
+        Guid? parentId = null;
+        if (request.ParentId is { } requested)
+        {
+            var parent = await db.Comments.AsNoTracking()
+                .Where(x => x.Id == requested && x.PostId == postId && x.Status == PostCommentStatus.Visible)
+                .Select(x => new { x.Id, x.ParentId }).FirstOrDefaultAsync(ct)
+                ?? throw new CommunityException(404, "parent_comment_not_found", "Le commentaire auquel tu réponds n'existe plus.");
+            parentId = parent.ParentId ?? parent.Id; // un seul niveau de réponses
+        }
+
         var comment = new PostComment
         {
-            Id = Guid.CreateVersion7(now), PostId = postId, CommunityId = c.Id, AuthorId = caller.UserId,
+            Id = Guid.CreateVersion7(now), PostId = postId, ParentId = parentId, CommunityId = c.Id, AuthorId = caller.UserId,
             AuthorFirstName = caller.FirstName, AuthorLastName = caller.LastName, AuthorRole = caller.Role,
             Body = body, Status = PostCommentStatus.Visible, CreatedAt = now, UpdatedAt = now,
         };
@@ -762,7 +772,7 @@ internal sealed partial class PostService(
     {
         var mine = x.AuthorId == caller.UserId;
         return new PostCommentDto(x.Id, PersonNames.Display(x.AuthorFirstName, x.AuthorLastName, x.AuthorRole), x.AuthorRole, x.Body, x.CreatedAt, x.Status,
-            mine, mine || post.AuthorId == caller.UserId || manager, !mine && x.Status == PostCommentStatus.Visible && !reportedByMe, reportedByMe);
+            mine, mine || post.AuthorId == caller.UserId || manager, !mine && x.Status == PostCommentStatus.Visible && !reportedByMe, reportedByMe, x.ParentId);
     }
 
     private Task<string> UrlAsync(string key, string contentType) =>

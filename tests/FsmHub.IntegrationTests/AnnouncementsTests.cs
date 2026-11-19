@@ -359,6 +359,37 @@ public sealed partial class AnnouncementsTests(EduPageApiFactory factory) : IAsy
     }
 
     [Fact]
+    public async Task Replies_attach_to_the_original_comment_on_one_level_only()
+    {
+        var teacher = await TeacherAsync();
+        var student = await StudentAsync("LEEA1BTD6TP11");
+        var a = await PublishOkAsync(teacher, Request("Sortie au musée", Td("LEEA", 1, 6)));
+        var other = await PublishOkAsync(teacher, Request("Autre annonce", Td("LEEA", 1, 6)));
+        var url = $"/api/announcements/{a.Announcement.Id}/comments";
+
+        async Task<CommentDto> PostComment(string body, Guid? parent, string token) =>
+            (await (await _api.SendAsync(HttpMethod.Post, url, new CommentRequest(body, parent), token)).Content.ReadFromJsonAsync<CommentDto>(Json.Options))!;
+
+        var question = await PostComment("On part à quelle heure ?", null, student.AccessToken);
+        Assert.Null(question.ParentId);
+        var answer = await PostComment("À 9 h devant la fac.", question.Id, teacher);
+        Assert.Equal(question.Id, answer.ParentId);
+        // Réponse à une réponse : rattachée au commentaire d'origine (un seul niveau).
+        var thanks = await PostComment("Merci !", answer.Id, student.AccessToken);
+        Assert.Equal(question.Id, thanks.ParentId);
+
+        var listed = await GetAsync<List<CommentDto>>(url, student.AccessToken);
+        Assert.Equal([null, question.Id, question.Id], listed.Select(c => c.ParentId).ToArray());
+
+        // Parent inconnu ou d'une autre annonce : refusé.
+        var unknown = await _api.SendAsync(HttpMethod.Post, url, new CommentRequest("Perdu", Guid.NewGuid()), student.AccessToken);
+        Assert.Equal(HttpStatusCode.NotFound, unknown.StatusCode);
+        Assert.Equal("parent_comment_not_found", await CodeAsync(unknown));
+        var elsewhere = await _api.SendAsync(HttpMethod.Post, $"/api/announcements/{other.Announcement.Id}/comments", new CommentRequest("Mauvais fil", question.Id), student.AccessToken);
+        Assert.Equal(HttpStatusCode.NotFound, elsewhere.StatusCode);
+    }
+
+    [Fact]
     public async Task Reported_comments_are_hidden_at_three_then_moderated_by_the_level_delegate()
     {
         var teacher = await TeacherAsync();

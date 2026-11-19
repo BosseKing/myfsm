@@ -122,9 +122,11 @@ public sealed record PostPage(IReadOnlyList<PostDto> Items, DateTimeOffset? Next
 
 public sealed record PostCommentDto(
     Guid Id, string AuthorName, string AuthorRole, string Body, DateTimeOffset CreatedAt, PostCommentStatus Status,
-    bool IsMine, bool CanDelete, bool CanReport, bool ReportedByMe);
+    bool IsMine, bool CanDelete, bool CanReport, bool ReportedByMe, Guid? ParentId = null);
 
-public sealed record PostCommentRequest(string Body);
+/// <param name="Body">Texte du commentaire.</param>
+/// <param name="ParentId">Répondre à ce commentaire (une réponse à une réponse est rattachée au commentaire d'origine).</param>
+public sealed record PostCommentRequest(string Body, Guid? ParentId = null);
 
 // ======================= Modération =======================
 

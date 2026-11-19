@@ -106,6 +106,28 @@ public sealed class CommunitiesTests(FsmHubApiFactory factory) : IAsyncLifetime
 
     private static PostRequest Text(string body) => new(body, null, null, null);
 
+    [Fact]
+    public async Task Post_comment_replies_attach_to_the_original_comment_on_one_level_only()
+    {
+        var owner = await UserAsync();
+        var member = await UserAsync("LEEA1TD1TP2");
+        var group = await GroupAsync(owner);
+        await AddMemberAsync(group.Community.Id, owner, member);
+        var post = await PostAsync(group.Community.Id, owner.AccessToken, Text("Qui vient samedi ?"));
+        var other = await PostAsync(group.Community.Id, owner.AccessToken, Text("Autre sujet"));
+        var url = $"/api/posts/{post.Post.Id}/comments";
+
+        var first = await OkAsync<PostCommentDto>(await Send(HttpMethod.Post, url, member.AccessToken, new PostCommentRequest("Moi !")));
+        var reply = await OkAsync<PostCommentDto>(await Send(HttpMethod.Post, url, owner.AccessToken, new PostCommentRequest("Super", first.Id)));
+        var nested = await OkAsync<PostCommentDto>(await Send(HttpMethod.Post, url, member.AccessToken, new PostCommentRequest("À samedi", reply.Id)));
+        Assert.Null(first.ParentId);
+        Assert.Equal(first.Id, reply.ParentId);
+        Assert.Equal(first.Id, nested.ParentId);
+
+        Assert.Equal(HttpStatusCode.NotFound, (await Send(HttpMethod.Post, $"/api/posts/{other.Post.Id}/comments", member.AccessToken, new PostCommentRequest("Ailleurs", first.Id))).StatusCode);
+        Assert.Equal(HttpStatusCode.NotFound, (await Send(HttpMethod.Post, url, member.AccessToken, new PostCommentRequest("Perdu", Guid.NewGuid()))).StatusCode);
+    }
+
     private async Task WaitAsync(Func<Task<bool>> condition)
     {
         for (var i = 0; i < 300; i++)

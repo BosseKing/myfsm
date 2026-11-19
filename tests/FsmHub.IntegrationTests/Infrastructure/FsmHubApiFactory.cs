@@ -168,6 +168,8 @@ public abstract class ApiFactoryBase : WebApplicationFactory<Program>, IAsyncLif
             services.AddSingleton<IEduPageClient>(EduPage);
             services.RemoveAll<FsmHub.SharedKernel.Abstractions.IFileStorage>();
             services.AddSingleton<FsmHub.SharedKernel.Abstractions.IFileStorage>(Storage);
+            services.RemoveAll<FsmHub.Modules.Communities.Application.IVideoTranscoder>();
+            services.AddSingleton<FsmHub.Modules.Communities.Application.IVideoTranscoder>(new FakeVideoTranscoder());
         });
     }
 

@@ -11,6 +11,7 @@ public sealed class ModuleBoundaryTests
     private static readonly Assembly Timetable = typeof(FsmHub.Modules.Timetable.TimetableModule).Assembly;
     private static readonly Assembly Resources = typeof(FsmHub.Modules.Resources.ResourcesModule).Assembly;
     private static readonly Assembly Announcements = typeof(FsmHub.Modules.Announcements.AnnouncementsModule).Assembly;
+    private static readonly Assembly Communities = typeof(FsmHub.Modules.Communities.CommunitiesModule).Assembly;
 
     public static TheoryData<string, string> Modules => new()
     {
@@ -19,6 +20,7 @@ public sealed class ModuleBoundaryTests
         { "Timetable", "FsmHub.Modules.Timetable" },
         { "Resources", "FsmHub.Modules.Resources" },
         { "Announcements", "FsmHub.Modules.Announcements" },
+        { "Communities", "FsmHub.Modules.Communities" },
     };
 
     private static Assembly AssemblyOf(string module) => module switch
@@ -27,6 +29,7 @@ public sealed class ModuleBoundaryTests
         "Groups" => Groups,
         "Resources" => Resources,
         "Announcements" => Announcements,
+        "Communities" => Communities,
         _ => Timetable,
     };
 
@@ -157,6 +160,34 @@ public sealed class AnnouncementsBoundaryTests
                 "FsmHub.Modules.Resources.Application",
                 "FsmHub.Modules.Resources.Infrastructure",
                 "FsmHub.Modules.Resources.Api",
+                "FsmHub.Modules.Communities.Domain",
+                "FsmHub.Modules.Communities.Application",
+                "FsmHub.Modules.Communities.Infrastructure",
+                "FsmHub.Modules.Communities.Api",
+                "FsmHub.Modules.Timetable")
+            .GetResult();
+
+        Assert.True(result.IsSuccessful, "Types en infraction : " + string.Join(", ", result.FailingTypeNames ?? []));
+    }
+}
+
+public sealed class CommunitiesBoundaryTests
+{
+    [Fact]
+    public void Communities_only_uses_the_public_contracts_of_other_modules()
+    {
+        var result = Types.InAssembly(typeof(FsmHub.Modules.Communities.CommunitiesModule).Assembly)
+            .ShouldNot().HaveDependencyOnAny(
+                "FsmHub.Modules.Groups.Domain",
+                "FsmHub.Modules.Groups.Application",
+                "FsmHub.Modules.Groups.Infrastructure",
+                "FsmHub.Modules.Groups.Api",
+                "FsmHub.Modules.Identity.Domain",
+                "FsmHub.Modules.Identity.Application",
+                "FsmHub.Modules.Identity.Infrastructure",
+                "FsmHub.Modules.Identity.Api",
+                "FsmHub.Modules.Announcements",
+                "FsmHub.Modules.Resources",
                 "FsmHub.Modules.Timetable")
             .GetResult();
 

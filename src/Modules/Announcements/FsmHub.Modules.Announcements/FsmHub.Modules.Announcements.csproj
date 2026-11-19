@@ -14,6 +14,7 @@
     <ProjectReference Include="..\..\Groups\FsmHub.Modules.Groups.Contracts\FsmHub.Modules.Groups.Contracts.csproj" />
     <ProjectReference Include="..\..\Identity\FsmHub.Modules.Identity.Contracts\FsmHub.Modules.Identity.Contracts.csproj" />
     <ProjectReference Include="..\..\Resources\FsmHub.Modules.Resources.Contracts\FsmHub.Modules.Resources.Contracts.csproj" />
+    <ProjectReference Include="..\..\Communities\FsmHub.Modules.Communities.Contracts\FsmHub.Modules.Communities.Contracts.csproj" />
   </ItemGroup>
   <ItemGroup>
     <Using Include="FsmHub.SharedKernel.Files" />

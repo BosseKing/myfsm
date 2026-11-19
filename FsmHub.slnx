@@ -27,6 +27,10 @@
   <Folder Name="/src/Modules/Announcements/">
     <Project Path="src/Modules/Announcements/FsmHub.Modules.Announcements/FsmHub.Modules.Announcements.csproj" />
   </Folder>
+  <Folder Name="/src/Modules/Communities/">
+    <Project Path="src/Modules/Communities/FsmHub.Modules.Communities.Contracts/FsmHub.Modules.Communities.Contracts.csproj" />
+    <Project Path="src/Modules/Communities/FsmHub.Modules.Communities/FsmHub.Modules.Communities.csproj" />
+  </Folder>
   <Folder Name="/tests/">
     <Project Path="tests/FsmHub.ArchitectureTests/FsmHub.ArchitectureTests.csproj" />
     <Project Path="tests/FsmHub.IntegrationTests/FsmHub.IntegrationTests.csproj" />

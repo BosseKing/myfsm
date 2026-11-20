@@ -31,13 +31,19 @@ export default defineConfig({
       },
       workbox: {
         // L'API n'est jamais mise en cache : seules les ressources de l'application le sont.
-        navigateFallback: "/index.html",
+        // Les pages viennent TOUJOURS du serveur d'abord (dernière version) ; le cache ne sert que hors connexion.
+        navigateFallback: null,
+        runtimeCaching: [{
+          urlPattern: ({ request, url }) => request.mode === "navigate" && !/^\/(api|health|openapi|swagger)/.test(url.pathname),
+          handler: "NetworkFirst",
+          options: { cacheName: "pages", networkTimeoutSeconds: 4, expiration: { maxEntries: 20 } },
+        }],
         // Nouvelle version : elle prend la main tout de suite (pas d'attente de fermeture des onglets).
         skipWaiting: true,
         clientsClaim: true,
         cleanupOutdatedCaches: true,
-        navigateFallbackDenylist: [/^\/api\//, /^\/health/, /^\/openapi\//, /^\/swagger/],
-        globPatterns: ["**/*.{js,css,html,svg,png,woff2}"],
+        // index.html n'est plus préchargé : il vient du serveur (NetworkFirst ci-dessus).
+        globPatterns: ["**/*.{js,css,svg,png,woff2}"],
       },
     }),
   ],

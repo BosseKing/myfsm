@@ -8,6 +8,7 @@ import "@fontsource-variable/inter/wght.css";
 import "@fontsource-variable/bricolage-grotesque/index.css";
 import "./styles.css";
 import "./theme";
+import "./pwa";
 
 const queryClient = new QueryClient({
   defaultOptions: {

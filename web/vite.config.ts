@@ -10,6 +10,8 @@ export default defineConfig({
     react(),
     VitePWA({
       registerType: "autoUpdate",
+      // Enregistrement fait dans src/pwa.ts (vérification régulière des mises à jour, rechargement automatique).
+      injectRegister: false,
       includeAssets: ["icon.svg", "apple-touch-icon.png"],
       manifest: {
         name: "myFsm",
@@ -30,6 +32,10 @@ export default defineConfig({
       workbox: {
         // L'API n'est jamais mise en cache : seules les ressources de l'application le sont.
         navigateFallback: "/index.html",
+        // Nouvelle version : elle prend la main tout de suite (pas d'attente de fermeture des onglets).
+        skipWaiting: true,
+        clientsClaim: true,
+        cleanupOutdatedCaches: true,
         navigateFallbackDenylist: [/^\/api\//, /^\/health/, /^\/openapi\//, /^\/swagger/],
         globPatterns: ["**/*.{js,css,html,svg,png,woff2}"],
       },

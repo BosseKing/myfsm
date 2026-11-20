@@ -12,6 +12,7 @@ import { Alert, Button, ErrorAlert } from "../components/ui";
 import { roleLabels, UNIVERSITY_DOMAIN } from "../format";
 import { NowSummary, useTodayHeading } from "../timetable/NowSummary";
 import { formatLongDay } from "../timetable/timetable";
+import { roomPath, statusMessage, useRoomsEnabled } from "../timetable/rooms";
 import { canPublish, CATEGORIES, type AnnouncementCategory, type FeedFilter } from "./announcements";
 import { AnnouncementCard, ResourceGroupRow, VerifyGate } from "./components";
 import { SkeletonCard, SkeletonFeed } from "../components/Feedback";
@@ -40,6 +41,7 @@ export function FeedPage() {
 
         <aside className="home-right" aria-label="Aujourd'hui">
           {student && <TodayCard />}
+          <FreeRoomsCard />
           {user.role === "Delegue" && user.isVerified && <DelegateCard />}
           {verified && <DiscoverClubs />}
         </aside>
@@ -74,7 +76,7 @@ function HomeProfileCard() {
   return (
     <section className="home-profile">
       <div className="home-profile-banner" aria-hidden />
-      <Link to="/profil" className="home-profile-id">
+      <Link to="/parametres" className="home-profile-id">
         <PersonAvatar name={name} size={64} />
         <strong>{name}</strong>
         <span className="muted small">{user.group?.fullName ?? roleLabels[user.role]}</span>
@@ -99,6 +101,38 @@ function TodayCard() {
         {heading.parity && <span className="week-chip">Semaine {heading.parity}</span>}
       </h2>
       <NowSummary />
+    </section>
+  );
+}
+
+/** « Salles libres maintenant » : 3 salles (les plus longtemps libres), seulement si le flag est actif. */
+function FreeRoomsCard() {
+  const enabled = useRoomsEnabled();
+  const now = useQuery({ queryKey: ["rooms", "now"], queryFn: () => call(api.GET("/api/rooms/now")), enabled, refetchInterval: 60_000 });
+  if (!enabled) return null;
+  const d = now.data;
+  const message = d && statusMessage(d.status, d.period?.start, d.closureLabel);
+  return (
+    <section className="side-card side-rooms" aria-label="Salles libres maintenant">
+      <h2 className="side-title"><span>Salles libres maintenant</span>{d?.period && <span className="muted small">{d.period.start} – {d.period.end}</span>}</h2>
+      {now.isPending ? <p className="muted small">Chargement…</p>
+        : !d ? <p className="muted small">Indisponible pour le moment.</p>
+        : message ? <p className="muted small">{message.title}.</p>
+        : d.rooms.length === 0 ? <p className="muted small">Aucune salle libre sur ce créneau.</p>
+        : (
+          <ul className="side-rooms-list">
+            {d.rooms.slice(0, 3).map((r) => (
+              <li key={r.room.key}>
+                <Link to={roomPath(r.room.key, true)}>
+                  <span className="i-avatar" style={{ width: 32, height: 32 }}><Icon name="door" size={16} /></span>
+                  <strong>{r.room.name}</strong>
+                  <span className="side-rooms-until">{r.freeUntil ? `jusqu’à ${r.freeUntil}` : "toute la journée"}</span>
+                </Link>
+              </li>
+            ))}
+          </ul>
+        )}
+      <Link to="/salles" className="side-more">Voir tout <Icon name="arrowRight" size={16} /></Link>
     </section>
   );
 }

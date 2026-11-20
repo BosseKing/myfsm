@@ -624,7 +624,7 @@ export interface paths {
             path?: never;
             cookie?: never;
         };
-        /** Bâtiments, types, créneaux et dates de validité. */
+        /** Bâtiments, types, créneaux, dates de validité et catalogue des salles. */
         get: operations["GetRoomFilters"];
         put?: never;
         post?: never;
@@ -3388,6 +3388,7 @@ export interface components {
             /** Format: int32 */
             capacity: null | number;
         };
+        /** @description Rooms : catalogue des salles visibles, triées par nom (recherche « Trouver une salle »). */
         RoomFiltersResponse: {
             buildings: string[];
             types: components["schemas"]["RoomType"][];
@@ -3400,6 +3401,7 @@ export interface components {
             today: string;
             /** Format: date-time */
             syncedAt: null | string;
+            rooms: components["schemas"]["RoomDto"][];
         };
         /** @description État de la salle maintenant (pour « En fait occupée »). */
         RoomNowDto: {

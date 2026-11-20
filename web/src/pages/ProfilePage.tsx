@@ -27,23 +27,18 @@ export function ProfilePage() {
   const name = `${user.firstName} ${user.lastName}`;
 
   return (
-    <main className="page page-profile">
-      <h1 className="sr-only">Mon profil</h1>
-      <section className="profile-head">
-        <div className="profile-banner" aria-hidden />
-        <div className="profile-id">
-          <PersonAvatar name={name} size={104} />
-          <h2>{name}</h2>
-          <p className="muted">{[roleLabels[user.role], user.group?.fullName].filter(Boolean).join(" · ")}</p>
-          {student && (
-            <p className="badges">
-              {user.isVerified
-                ? <span className="badge badge-success">Compte vérifié</span>
-                : <span className="badge badge-warning">Compte non vérifié</span>}
-            </p>
-          )}
+    <main className="page page-profile page-settings">
+      <header className="settings-head">
+        <PersonAvatar name={name} size={56} />
+        <div>
+          <h1>Paramètres</h1>
+          <p className="muted small">{[name, roleLabels[user.role], user.group?.fullName].filter(Boolean).join(" · ")}
+            {student && (user.isVerified
+              ? <> · <span className="badge badge-success">Compte vérifié</span></>
+              : <> · <span className="badge badge-warning">Compte non vérifié</span></>)}
+          </p>
         </div>
-      </section>
+      </header>
 
       <div className="stack">
         {notice && <Alert kind="success">{notice}</Alert>}

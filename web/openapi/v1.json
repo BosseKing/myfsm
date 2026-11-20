@@ -1387,7 +1387,7 @@
         "tags": [
           "Rooms"
         ],
-        "summary": "Bâtiments, types, créneaux et dates de validité.",
+        "summary": "Bâtiments, types, créneaux, dates de validité et catalogue des salles.",
         "operationId": "GetRoomFilters",
         "responses": {
           "404": {
@@ -13790,7 +13790,8 @@
           "validFrom",
           "validTo",
           "today",
-          "syncedAt"
+          "syncedAt",
+          "rooms"
         ],
         "type": "object",
         "properties": {
@@ -13836,8 +13837,15 @@
               "string"
             ],
             "format": "date-time"
+          },
+          "rooms": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/RoomDto"
+            }
           }
-        }
+        },
+        "description": "Rooms : catalogue des salles visibles, triées par nom (recherche « Trouver une salle »)."
       },
       "RoomNowDto": {
         "required": [

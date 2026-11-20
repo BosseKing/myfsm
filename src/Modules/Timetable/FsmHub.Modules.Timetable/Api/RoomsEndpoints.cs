@@ -30,7 +30,7 @@ internal static class RoomsEndpoints
                 TypedResults.Ok(await s.SearchAsync(UserId(u), date, from, to ?? from, building, type, minCapacity, ct)))
             .WithName("SearchRooms").WithSummary("Salles libres un jour donné pendant tous les créneaux de from à to (inclus).");
         rooms.MapGet("/filters", async (RoomService s, CancellationToken ct) => TypedResults.Ok(await s.FiltersAsync(ct)))
-            .WithName("GetRoomFilters").WithSummary("Bâtiments, types, créneaux et dates de validité.");
+            .WithName("GetRoomFilters").WithSummary("Bâtiments, types, créneaux, dates de validité et catalogue des salles.");
         rooms.MapGet("/{key}", async (ClaimsPrincipal u, RoomService s, string key, DateOnly? week, CancellationToken ct) =>
                 TypedResults.Ok(await s.DetailAsync(UserId(u), Verified(u), key, week, ct)))
             .WithName("GetRoom").WithSummary("Salle : occupation de la semaine (week = une date de la semaine) et état actuel.");

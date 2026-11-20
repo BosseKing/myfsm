@@ -55,9 +55,10 @@ public sealed record RoomsSearchResponse(
     RoomDayStatus Status, DateOnly Date, IReadOnlyList<RoomPeriodDto> Periods, string? ClosureLabel, DateTimeOffset? SyncedAt,
     IReadOnlyList<FreeRoomDto> Rooms);
 
+/// <summary>Rooms : catalogue des salles visibles, triées par nom (recherche « Trouver une salle »).</summary>
 public sealed record RoomFiltersResponse(
     IReadOnlyList<string> Buildings, IReadOnlyList<RoomType> Types, IReadOnlyList<RoomPeriodDto> Periods,
-    DateOnly? ValidFrom, DateOnly? ValidTo, DateOnly Today, DateTimeOffset? SyncedAt);
+    DateOnly? ValidFrom, DateOnly? ValidTo, DateOnly Today, DateTimeOffset? SyncedAt, IReadOnlyList<RoomDto> Rooms);
 
 /// <summary>Séance dans une salle (Classes : noms des classes qui la suivent).</summary>
 public sealed record RoomSessionDto(

@@ -86,6 +86,11 @@ public sealed class RoomOccupancyEnabledTests(RoomOccupancyApiFactory factory)
         var detail = await GetAsync<RoomDetailResponse>($"/api/rooms/201-m?week={Thursday}", admin.AccessToken);
         var thursday = detail.Days.Single(d => d.Date == new DateOnly(2026, 11, 19));
         Assert.Contains(thursday.Sessions, s => s.StartPeriod <= 2 && s.EndPeriod >= 2 && s.Classes.Count > 0);
+
+        // « Trouver une salle » : le catalogue complet est fourni avec les filtres.
+        var filters = await GetAsync<RoomFiltersResponse>("/api/rooms/filters", admin.AccessToken);
+        Assert.Contains(filters.Rooms, r => r.Key == "201-m");
+        Assert.Equal(filters.Rooms.Count, filters.Rooms.Select(r => r.Key).Distinct().Count());
     }
 
     [Fact]

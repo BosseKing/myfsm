@@ -102,6 +102,9 @@ public static class FileSniffer
     }
 }
 
+/// <summary>Image WebP produite pour l'affichage (photo de profil, bannière, image de publication).</summary>
+public sealed record WebpImage(byte[] Content, int Width, int Height);
+
 /// <summary>Fichier prêt à stocker : images compressées (sans EXIF), photos assemblées en PDF.</summary>
 public sealed record ProcessedFile(byte[] Content, FileKind Kind, int? PageCount);
 
@@ -112,6 +115,12 @@ public interface IDocumentProcessor
 
     /// <summary>Une page par photo (dans l'ordre), après compression et suppression des EXIF.</summary>
     ProcessedFile PhotosToPdf(IReadOnlyList<byte[]> photos);
+
+    /// <summary>
+    /// WebP sans métadonnées, orientation appliquée. height null : côté le plus long ≤ width (proportions gardées,
+    /// jamais agrandie) ; sinon recadrage centré au format width × height, à exactement cette taille.
+    /// </summary>
+    WebpImage ToWebp(byte[] content, int width, int? height = null);
 }
 
 /// <summary>Anti-aspiration : au plus 100 URL d'aperçu / téléchargement par heure et par compte.</summary>

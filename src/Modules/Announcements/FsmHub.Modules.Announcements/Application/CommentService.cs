@@ -1,5 +1,6 @@
 using FsmHub.Modules.Announcements.Domain;
 using FsmHub.Modules.Identity.Contracts;
+using FsmHub.Modules.Network.Contracts;
 using Microsoft.EntityFrameworkCore;
 using Microsoft.Extensions.Logging;
 
@@ -14,6 +15,9 @@ internal sealed partial class CommentService(
     IAnnouncementsDb db,
     AnnouncementService announcements,
     IUserDirectory users,
+    IBlockList blocks,
+    IProfileDirectory profiles,
+    IPostingSuspension suspensions,
     TimeProvider clock,
     ILogger<CommentService> logger)
 {
@@ -24,11 +28,15 @@ internal sealed partial class CommentService(
             .Where(c => c.AnnouncementId == announcementId
                 && (c.Status == CommentStatus.Visible || (c.Status == CommentStatus.Masque && c.AuthorId == caller.UserId)))
             .OrderBy(c => c.CreatedAt).Take(500).ToListAsync(ct);
+        // Blocage : les commentaires des comptes bloqués (dans un sens ou l'autre) sont masqués ; l'annonce reste visible.
+        var hidden = await blocks.HiddenForAsync(caller.UserId, ct);
+        comments = comments.Where(c => !hidden.Contains(c.AuthorId)).ToList();
+        var cards = await profiles.CardsAsync(caller.UserId, comments.Select(c => c.AuthorId), ct);
         var ids = comments.Select(c => c.Id).ToList();
         var reported = await db.Reports.AsNoTracking()
             .Where(r => r.TargetType == ReportedContent.Commentaire && ids.Contains(r.TargetId) && r.ReporterId == caller.UserId && r.Active)
             .Select(r => r.TargetId).ToListAsync(ct);
-        return comments.Select(c => ToDto(c, a, caller, reported.Contains(c.Id))).ToList();
+        return comments.Select(c => ToDto(c, a, caller, reported.Contains(c.Id), cards.GetValueOrDefault(c.AuthorId))).ToList();
     }
 
     public async Task<CommentDto> CreateAsync(Caller caller, Guid announcementId, CommentRequest request, CancellationToken ct)
@@ -42,6 +50,12 @@ internal sealed partial class CommentService(
         if (!a.CommentsEnabled)
         {
             throw new AnnouncementException(409, "comments_disabled", "L'auteur a désactivé les commentaires sur cette annonce.");
+        }
+
+        if (await suspensions.ActiveAsync(caller.UserId, ct) is { } ban)
+        {
+            throw new AnnouncementException(403, "posting_suspended",
+                $"Publication suspendue jusqu'au {ban.Until.ToOffset(TimeSpan.FromHours(1)):dd/MM/yyyy à HH:mm}" + (ban.Reason is { } r ? $" : {r}" : "."));
         }
 
         var body = AnnouncementText.Normalize(request.Body);
@@ -91,7 +105,8 @@ internal sealed partial class CommentService(
         a.CommentCount++;
         a.LastCommentAt = now;
         await db.SaveChangesAsync(ct);
-        return ToDto(comment, a, caller, reportedByMe: false);
+        var card = (await profiles.CardsAsync(caller.UserId, [caller.UserId], ct)).GetValueOrDefault(caller.UserId);
+        return ToDto(comment, a, caller, reportedByMe: false, card);
     }
 
     /// <summary>Par son auteur, ou par l'auteur de l'annonce (tracé).</summary>
@@ -243,11 +258,12 @@ internal sealed partial class CommentService(
 
     private static bool WasCounted(Comment c) => c.Status == CommentStatus.Visible;
 
-    private static CommentDto ToDto(Comment c, Announcement a, Caller caller, bool reportedByMe)
+    private static CommentDto ToDto(Comment c, Announcement a, Caller caller, bool reportedByMe, ProfileCard? card = null)
     {
         var mine = c.AuthorId == caller.UserId;
         return new CommentDto(c.Id, AuthorNames.Display(c.AuthorFirstName, c.AuthorLastName, c.AuthorRole), c.AuthorRole, c.Body, c.CreatedAt,
-            c.Status, mine, mine || a.AuthorId == caller.UserId, !mine && c.Status == CommentStatus.Visible && !reportedByMe, reportedByMe, c.ParentId);
+            c.Status, mine, mine || a.AuthorId == caller.UserId, !mine && c.Status == CommentStatus.Visible && !reportedByMe, reportedByMe, c.ParentId,
+            card?.Handle, card?.AvatarUrl);
     }
 
     private static AnnouncementException NotFound() => new(404, "comment_not_found", "Commentaire introuvable.");

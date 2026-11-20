@@ -106,7 +106,9 @@ public sealed record CommentDto(
     bool CanDelete,
     bool CanReport,
     bool ReportedByMe,
-    Guid? ParentId = null);
+    Guid? ParentId = null,
+    string? AuthorHandle = null,
+    string? AuthorAvatarUrl = null);
 
 /// <param name="Body">Texte du commentaire.</param>
 /// <param name="ParentId">Répondre à ce commentaire (une réponse à une réponse est rattachée au commentaire d'origine).</param>
@@ -151,6 +153,9 @@ public enum FeedItemType
 
     /// <summary>Publication d'un club suivi ou d'un groupe dont je suis membre.</summary>
     Publication,
+
+    /// <summary>Publication personnelle (mes connexions, ou « Toute la FSM »).</summary>
+    Reseau,
 }
 
 /// <summary>Filtre du fil : tout, annonces seulement, ressources seulement.</summary>
@@ -162,6 +167,9 @@ public enum FeedFilter
 
     /// <summary>« Clubs &amp; groupes ».</summary>
     Communautes,
+
+    /// <summary>Publications personnelles de mes connexions et « Toute la FSM ».</summary>
+    Reseau,
 }
 
 /// <summary>« 5 nouvelles ressources en Algèbre 1 » : ressources d'une matière publiées le même jour.</summary>
@@ -170,7 +178,8 @@ public sealed record ResourceGroupDto(
 
 public sealed record FeedItem(
     FeedItemType Type, DateTimeOffset At, bool IsNew, AnnouncementSummary? Announcement, ResourceGroupDto? Resources,
-    FsmHub.Modules.Communities.Contracts.FeedPost? Post = null);
+    FsmHub.Modules.Communities.Contracts.FeedPost? Post = null,
+    FsmHub.Modules.Network.Contracts.NetworkPost? NetworkPost = null);
 
 /// <summary>
 /// Pinned : 3 épinglées au plus (première page seulement). NextCursor : à repasser pour la page suivante (null : fin).

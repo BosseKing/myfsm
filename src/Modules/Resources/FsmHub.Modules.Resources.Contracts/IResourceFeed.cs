@@ -24,6 +24,11 @@ public sealed record ResourceFeedGroup(
     DateTimeOffset LatestAt,
     IReadOnlyList<string> LatestTitles);
 
+/// <summary>Ressource partagée sous son nom (jamais les dépôts anonymes), pour le profil public.</summary>
+public sealed record SharedResource(Guid Id, string Title, string Type, string SubjectName, string Program, int Level, DateTimeOffset CreatedAt);
+
+public sealed record SharedResourcePage(IReadOnlyList<SharedResource> Items, int Total);
+
 /// <summary>Ressources visibles d'une filière et d'un niveau, regroupées pour le fil d'actualité.</summary>
 public interface IResourceFeed
 {
@@ -33,4 +38,7 @@ public interface IResourceFeed
 
     /// <summary>Ressources publiées après <paramref name="since"/> par d'autres que le lecteur.</summary>
     Task<int> CountNewAsync(string program, int level, Guid viewerId, DateTimeOffset since, CancellationToken cancellationToken = default);
+
+    /// <summary>Ressources visibles déposées par ce compte sous son nom (les dépôts anonymes ne sont jamais comptés).</summary>
+    Task<SharedResourcePage> SharedByAsync(Guid uploaderId, int take, CancellationToken cancellationToken = default);
 }

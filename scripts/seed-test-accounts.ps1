@@ -418,6 +418,43 @@ $s = Invoke-Api POST "$ApiUrl/api/admin/users/$($ids.suspendu)/suspend" $null $a
 if (@(204, 409) -notcontains $s.Status) { Assert-Status $s 204 'Suspension du compte de test' }
 Write-Host '  etudiant.suspendu@example.com : suspendu (connexion refusée, absent des listes de membres)'
 
+# ---------- 9. Salles libres et jours sans cours ----------
+# Jours sans cours : hors flag (ils s'appliquent aussi à l'emploi du temps des classes).
+$closures = Invoke-Api GET "$ApiUrl/api/admin/timetable/closures" $null $adminToken
+Assert-Status $closures 200 'Jours sans cours'
+if (@($closures.Body | Where-Object { $_.label -eq "Vacances d'hiver" }).Count -eq 0) {
+    Assert-Status (Invoke-Api POST "$ApiUrl/api/admin/timetable/closures" @{ label = "Vacances d'hiver"; startDate = '2026-12-21'; endDate = '2027-01-03' } $adminToken) 200 "Vacances d'hiver"
+}
+Write-Host "Jours sans cours : Vacances d'hiver (21/12/2026 → 03/01/2027)"
+
+# Salles : seulement si le flag est activé (ROOM_OCCUPANCY_ENABLED=true dans .env en local).
+$filters = Invoke-Api GET "$ApiUrl/api/rooms/filters" $null $adminToken
+if ($filters.Status -eq 404) {
+    Write-Host 'Salles libres : désactivées (ROOM_OCCUPANCY_ENABLED=false), étape ignorée'
+}
+else {
+    Assert-Status $filters 200 'Salles (catalogue)'
+    $rooms = (Invoke-Api GET "$ApiUrl/api/admin/rooms" $null $adminToken).Body
+    function Set-Room([string]$Key, [hashtable]$Fields) {
+        $room = $rooms | Where-Object { $_.key -eq $Key } | Select-Object -First 1
+        if (-not $room) { Write-Host "  (salle $Key absente de l'emploi du temps, ignorée)"; return }
+        $body = @{ building = $room.building; type = $room.type; floor = $room.floor; capacity = $room.capacity; hidden = $room.hidden }
+        foreach ($k in $Fields.Keys) { $body[$k] = $Fields[$k] }
+        Assert-Status (Invoke-Api PUT "$ApiUrl/api/admin/rooms/$Key" $body $adminToken) 204 "Salle $Key"
+    }
+    Set-Room 'a-1' @{ capacity = 220 }
+    Set-Room 'a-b' @{ capacity = 180 }
+    Set-Room 'a-c' @{ capacity = 180 }
+    Set-Room '102' @{ capacity = 40 }
+    Set-Room '103' @{ capacity = 40 }
+    Set-Room 'inf-301' @{ capacity = 24 }
+    Set-Room 'dep-chim' @{ hidden = $true }
+    foreach ($key in 'a-1', '102') {
+        $null = Invoke-Api PUT "$ApiUrl/api/rooms/$key/favorite" $null $tok['etudiant.verifie']
+    }
+    Write-Host "Salles libres : $(@($rooms).Count) salles, capacités (A-1, A-B, A-C, 102, 103, INF.301), DEP CHIM masquée, 2 favoris pour etudiant.verifie"
+}
+
 Write-Host ''
 Write-Host 'Comptes de test prêts :'
 [pscustomobject[]]@(

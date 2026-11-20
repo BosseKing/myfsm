@@ -4,6 +4,7 @@ import { Link } from "react-router";
 import { Icon } from "../components/Icon";
 import { Spinner } from "../components/ui";
 import { formatDayMonth, kindLabels, type MyTimetable, type Session } from "./timetable";
+import { roomPath, useRoomLinks } from "./rooms";
 
 /** Type de cours → couleur (règle fixe dans tout le site) : Cours = violet, TD = corail, TP = menthe, autre = bleu. */
 export const kindKey = (kind: string | null | undefined) =>
@@ -28,7 +29,11 @@ export function SessionCard({ session, state, note, progress, compact }: {
     session.weeks !== "All" ? `Semaine ${session.weeks}` : null,
     !compact && session.sharedWithClasses > 1 ? `Commun à ${session.sharedWithClasses} classes` : null,
   ].filter(Boolean) as string[];
+  const links = useRoomLinks();
   const rooms = session.rooms.length > 0 ? session.rooms.join(", ") : "Salle non indiquée";
+  const roomNodes = session.rooms.length > 0 && links
+    ? session.rooms.map((r, i) => <span key={r}>{i > 0 && ", "}<Link className="tt-room-link" to={roomPath(r)} onClick={(e) => e.stopPropagation()}>{r}</Link></span>)
+    : rooms;
   return (
     <article className={`tt-card kind-bg-${kindKey(session.kind)}${compact ? ` is-compact${session.endPeriod > session.startPeriod ? " is-tall" : ""}` : ""}${state ? ` is-${state}` : ""}`}
       aria-current={state === "current" ? "time" : undefined} title={compact ? [session.subject, `${session.start} – ${session.end}`, rooms, session.teachers.join(", ")].filter(Boolean).join(" · ") : undefined}>
@@ -45,7 +50,7 @@ export function SessionCard({ session, state, note, progress, compact }: {
         <KindPill kind={session.kind} />
       </div>
         <p className="tt-card-meta">
-          <span><Icon name="pin" size={14} /> {rooms}</span>
+          <span><Icon name="pin" size={14} /> {roomNodes}</span>
           {session.teachers.length > 0 && <span><Icon name="user" size={14} /> {session.teachers.join(", ")}</span>}
         </p>
       </>)}

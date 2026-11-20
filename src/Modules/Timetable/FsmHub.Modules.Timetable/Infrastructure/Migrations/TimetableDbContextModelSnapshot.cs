@@ -24,38 +24,190 @@ namespace FsmHub.Modules.Timetable.Infrastructure.Migrations
 
             NpgsqlModelBuilderExtensions.UseIdentityByDefaultColumns(modelBuilder);
 
-            modelBuilder.Entity("FsmHub.Modules.Timetable.Infrastructure.RoomOccupancySnapshotRecord", b =>
+            modelBuilder.Entity("FsmHub.Modules.Timetable.Infrastructure.ClosureRecord", b =>
                 {
                     b.Property<Guid>("Id")
                         .HasColumnType("uuid")
                         .HasColumnName("id");
 
-                    b.Property<int?>("EdupageYear")
-                        .HasColumnType("integer")
-                        .HasColumnName("edupage_year");
-
-                    b.Property<DateTimeOffset>("FetchedAt")
+                    b.Property<DateTimeOffset>("CreatedAt")
                         .HasColumnType("timestamp with time zone")
-                        .HasColumnName("fetched_at");
+                        .HasColumnName("created_at");
 
-                    b.Property<string>("Payload")
+                    b.Property<string>("CreatedBy")
                         .IsRequired()
-                        .HasColumnType("jsonb")
-                        .HasColumnName("payload");
+                        .HasMaxLength(120)
+                        .HasColumnType("character varying(120)")
+                        .HasColumnName("created_by");
 
-                    b.Property<string>("TimetableNumber")
+                    b.Property<DateOnly>("EndDate")
+                        .HasColumnType("date")
+                        .HasColumnName("end_date");
+
+                    b.Property<string>("Label")
                         .IsRequired()
-                        .HasMaxLength(32)
-                        .HasColumnType("character varying(32)")
-                        .HasColumnName("timetable_number");
+                        .HasMaxLength(120)
+                        .HasColumnType("character varying(120)")
+                        .HasColumnName("label");
+
+                    b.Property<DateOnly>("StartDate")
+                        .HasColumnType("date")
+                        .HasColumnName("start_date");
 
                     b.HasKey("Id")
-                        .HasName("pk_room_occupancy_snapshots");
+                        .HasName("pk_closures");
 
-                    b.HasIndex("FetchedAt")
-                        .HasDatabaseName("ix_room_occupancy_snapshots_fetched_at");
+                    b.HasIndex("StartDate", "EndDate")
+                        .HasDatabaseName("ix_closures_start_date_end_date");
 
-                    b.ToTable("room_occupancy_snapshots", "timetable");
+                    b.ToTable("closures", "timetable");
+                });
+
+            modelBuilder.Entity("FsmHub.Modules.Timetable.Infrastructure.RoomFavoriteRecord", b =>
+                {
+                    b.Property<Guid>("UserId")
+                        .HasColumnType("uuid")
+                        .HasColumnName("user_id");
+
+                    b.Property<string>("RoomKey")
+                        .HasMaxLength(80)
+                        .HasColumnType("character varying(80)")
+                        .HasColumnName("room_key");
+
+                    b.Property<DateTimeOffset>("CreatedAt")
+                        .HasColumnType("timestamp with time zone")
+                        .HasColumnName("created_at");
+
+                    b.HasKey("UserId", "RoomKey")
+                        .HasName("pk_room_favorites");
+
+                    b.ToTable("room_favorites", "timetable");
+                });
+
+            modelBuilder.Entity("FsmHub.Modules.Timetable.Infrastructure.RoomRecord", b =>
+                {
+                    b.Property<string>("Key")
+                        .HasMaxLength(80)
+                        .HasColumnType("character varying(80)")
+                        .HasColumnName("key");
+
+                    b.Property<DateTimeOffset?>("AdminUpdatedAt")
+                        .HasColumnType("timestamp with time zone")
+                        .HasColumnName("admin_updated_at");
+
+                    b.Property<string>("AdminUpdatedBy")
+                        .HasMaxLength(120)
+                        .HasColumnType("character varying(120)")
+                        .HasColumnName("admin_updated_by");
+
+                    b.Property<string>("AutoBuilding")
+                        .HasMaxLength(80)
+                        .HasColumnType("character varying(80)")
+                        .HasColumnName("auto_building");
+
+                    b.Property<int?>("AutoFloor")
+                        .HasColumnType("integer")
+                        .HasColumnName("auto_floor");
+
+                    b.Property<string>("AutoType")
+                        .IsRequired()
+                        .HasMaxLength(16)
+                        .HasColumnType("character varying(16)")
+                        .HasColumnName("auto_type");
+
+                    b.Property<string>("Building")
+                        .HasMaxLength(80)
+                        .HasColumnType("character varying(80)")
+                        .HasColumnName("building");
+
+                    b.Property<int?>("Capacity")
+                        .HasColumnType("integer")
+                        .HasColumnName("capacity");
+
+                    b.Property<string>("EdupageId")
+                        .HasMaxLength(32)
+                        .HasColumnType("character varying(32)")
+                        .HasColumnName("edupage_id");
+
+                    b.Property<DateTimeOffset>("FirstSeenAt")
+                        .HasColumnType("timestamp with time zone")
+                        .HasColumnName("first_seen_at");
+
+                    b.Property<int?>("Floor")
+                        .HasColumnType("integer")
+                        .HasColumnName("floor");
+
+                    b.Property<bool>("Hidden")
+                        .HasColumnType("boolean")
+                        .HasColumnName("hidden");
+
+                    b.Property<DateTimeOffset>("LastSeenAt")
+                        .HasColumnType("timestamp with time zone")
+                        .HasColumnName("last_seen_at");
+
+                    b.Property<string>("Name")
+                        .IsRequired()
+                        .HasMaxLength(120)
+                        .HasColumnType("character varying(120)")
+                        .HasColumnName("name");
+
+                    b.Property<string>("Type")
+                        .HasMaxLength(16)
+                        .HasColumnType("character varying(16)")
+                        .HasColumnName("type");
+
+                    b.HasKey("Key")
+                        .HasName("pk_rooms");
+
+                    b.ToTable("rooms", "timetable");
+                });
+
+            modelBuilder.Entity("FsmHub.Modules.Timetable.Infrastructure.RoomReportRecord", b =>
+                {
+                    b.Property<Guid>("Id")
+                        .HasColumnType("uuid")
+                        .HasColumnName("id");
+
+                    b.Property<DateTimeOffset>("CreatedAt")
+                        .HasColumnType("timestamp with time zone")
+                        .HasColumnName("created_at");
+
+                    b.Property<DateOnly>("Date")
+                        .HasColumnType("date")
+                        .HasColumnName("date");
+
+                    b.Property<DateTimeOffset>("ExpiresAt")
+                        .HasColumnType("timestamp with time zone")
+                        .HasColumnName("expires_at");
+
+                    b.Property<int>("Period")
+                        .HasColumnType("integer")
+                        .HasColumnName("period");
+
+                    b.Property<string>("RoomKey")
+                        .IsRequired()
+                        .HasMaxLength(80)
+                        .HasColumnType("character varying(80)")
+                        .HasColumnName("room_key");
+
+                    b.Property<Guid>("UserId")
+                        .HasColumnType("uuid")
+                        .HasColumnName("user_id");
+
+                    b.HasKey("Id")
+                        .HasName("pk_room_reports");
+
+                    b.HasIndex("Date", "Period")
+                        .HasDatabaseName("ix_room_reports_date_period");
+
+                    b.HasIndex("UserId", "Date")
+                        .HasDatabaseName("ix_room_reports_user_id_date");
+
+                    b.HasIndex("RoomKey", "UserId", "Date", "Period")
+                        .IsUnique()
+                        .HasDatabaseName("ix_room_reports_room_key_user_id_date_period");
+
+                    b.ToTable("room_reports", "timetable");
                 });
 
             modelBuilder.Entity("FsmHub.Modules.Timetable.Infrastructure.TimetablePeriodRecord", b =>

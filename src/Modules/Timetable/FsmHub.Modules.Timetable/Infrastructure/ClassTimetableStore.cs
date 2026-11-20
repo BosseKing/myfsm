@@ -143,6 +143,10 @@ internal sealed class ClassTimetableStore(TimetableDbContext db, IMemoryCache me
         return updated > 0;
     }
 
+    public async Task<IReadOnlyList<Closure>> GetClosuresAsync(DateOnly from, DateOnly to, CancellationToken cancellationToken) =>
+        (await db.Closures.AsNoTracking().Where(c => c.StartDate <= to && c.EndDate >= from).ToListAsync(cancellationToken))
+            .Select(c => new Closure(c.Id, c.Label, c.StartDate, c.EndDate)).ToList();
+
     public async Task<IReadOnlyList<ClassSessionView>> GetClassSessionsAsync(Guid versionId, string classEdupageId, CancellationToken cancellationToken) =>
         await db.SessionClasses.AsNoTracking()
             .Where(c => c.VersionId == versionId && c.ClassEdupageId == classEdupageId)

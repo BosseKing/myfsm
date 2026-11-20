@@ -39,7 +39,9 @@ public static class TimetableModule
             sp.GetRequiredService<IConfiguration>().GetConnectionString("Postgres")
             ?? throw new InvalidOperationException("ConnectionStrings:Postgres manquant.")));
         services.AddMemoryCache();
-        services.AddScoped<IRoomOccupancyStore, RoomOccupancyStore>();
+        services.AddScoped<RoomService>();
+        services.AddScoped<IRoomCatalog>(sp => sp.GetRequiredService<RoomService>());
+        services.AddSingleton<IRoomDayCache, RedisRoomDayCache>();
         services.AddScoped<IClassTimetableStore, ClassTimetableStore>();
         services.AddScoped<FsmHub.Modules.Timetable.Contracts.ISubjectCatalog, SubjectCatalog>();
         services.AddSingleton<IClassTimetableCache, RedisClassTimetableCache>();

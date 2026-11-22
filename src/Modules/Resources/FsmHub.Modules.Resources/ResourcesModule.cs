@@ -21,6 +21,7 @@ public static class ResourcesModule
         services.AddScoped<IResourceSearch, ResourceSearch>();
         services.AddScoped<ResourceService>();
         services.AddScoped<IResourceFeed, ResourceFeed>();
+        services.AddScoped<FsmHub.Modules.Notifications.Contracts.INotificationSourceProvider, ResourceNotificationSources>();
         services.AddScoped<FsmHub.SharedKernel.Search.ISearchProvider, ResourceSearchProvider>();
         services.AddHostedService<PendingFileCleanupService>();
         return services;

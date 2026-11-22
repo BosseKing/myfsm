@@ -35,6 +35,15 @@ public interface IUserDirectory
     /// <summary>Nombre de personnes trouvées, plafonné à <paramref name="cap"/>.</summary>
     Task<int> CountPeopleAsync(PeopleSearchQuery query, int cap, CancellationToken cancellationToken = default);
 
+    /// <summary>
+    /// Comptes vérifiés et actifs, par identifiant croissant (notifications par lots) : étudiants des classes
+    /// <paramref name="groupIds"/> (null : tous les étudiants), plus les enseignants si <paramref name="includeTeachers"/>.
+    /// </summary>
+    Task<IReadOnlyList<Guid>> PageMemberIdsAsync(IReadOnlyCollection<Guid>? groupIds, bool includeTeachers, Guid? after, int take, CancellationToken cancellationToken = default);
+
+    /// <summary>Administration, plus les délégués vérifiés de la filière et du niveau donnés (s'ils sont renseignés).</summary>
+    Task<IReadOnlyList<Guid>> ModeratorIdsAsync(string? program, int? level, CancellationToken cancellationToken = default);
+
     /// <summary>Comptes vérifiés, actifs et visibles dans les recherches de ces classes (suggestions de connexions).</summary>
     Task<IReadOnlyList<UserSummary>> ListInGroupsAsync(IReadOnlyCollection<Guid> groupIds, int take, CancellationToken cancellationToken = default);
 }

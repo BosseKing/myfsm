@@ -16,6 +16,7 @@ internal sealed class SessionService(
     ISecretHasher secrets,
     IAccessTokenIssuer accessTokens,
     IRevokedSessionStore revokedSessions,
+    IRealtimeSessions realtime,
     IUserContext caller,
     IOptions<AuthOptions> options,
     TimeProvider clock)
@@ -155,6 +156,8 @@ internal sealed class SessionService(
 
         await db.SaveChangesAsync(cancellationToken);
         await revokedSessions.MarkRevokedAsync(sessions.Select(s => s.Id));
+        // Temps réel : les connexions de ces sessions sont fermées immédiatement.
+        realtime.Disconnect(sessions.Select(s => s.Id));
         return sessions.Count;
     }
 
@@ -164,6 +167,7 @@ internal sealed class SessionService(
         {
             await db.SaveChangesAsync(cancellationToken);
             await revokedSessions.MarkRevokedAsync([session.Id]);
+            realtime.Disconnect([session.Id]);
         }
     }
 }

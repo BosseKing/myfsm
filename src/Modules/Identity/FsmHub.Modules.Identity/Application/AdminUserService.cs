@@ -20,6 +20,7 @@ internal sealed class AdminUserService(
     IIdentityDbContext db,
     IGroupLookup groups,
     SessionService sessions,
+    FsmHub.Modules.Notifications.Contracts.INotifier notifier,
     TimeProvider clock)
 {
     public async Task<AdminUserPageResponse> ListAsync(AdminUserQuery query, CancellationToken cancellationToken)
@@ -93,6 +94,7 @@ internal sealed class AdminUserService(
 
         // Le nouveau rôle apparaît dans le JWT au prochain refresh (≤ 15 min).
         await db.SaveChangesAsync(cancellationToken);
+        await AccountNotifications.RoleChangedAsync(notifier, userId, role, cancellationToken);
         return Result.Success();
     }
 
@@ -144,6 +146,7 @@ internal sealed class AdminUserService(
         }
 
         await db.SaveChangesAsync(cancellationToken);
+        await AccountNotifications.VerifiedAsync(notifier, userId, adminId, cancellationToken);
         var group = user.GroupId is { } g ? await groups.FindAsync(g, cancellationToken) : null;
         return user.ToAdminUser(group);
     }
@@ -177,7 +180,9 @@ internal sealed class AdminUserService(
     /// <summary>Nouvelle année universitaire : tous les étudiants doivent rechoisir leur classe.</summary>
     public async Task<AcademicYearResetResponse> StartNewAcademicYearAsync(CancellationToken cancellationToken)
     {
-        var affected = await db.FlagAllStudentsForReselectionAsync(clock.GetUtcNow(), cancellationToken);
+        var now = clock.GetUtcNow();
+        var affected = await db.FlagAllStudentsForReselectionAsync(now, cancellationToken);
+        await AccountNotifications.MustReselectAsync(notifier, db, now, cancellationToken);
         return new AcademicYearResetResponse(affected);
     }
 }

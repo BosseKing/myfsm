@@ -8,7 +8,7 @@ namespace FsmHub.Modules.Network.Application;
 /// Connexions mutuelles, demandes (petit mot, accepter, refuser, ignorer, retirer), blocages et suggestions.
 /// Limites : 50 demandes par jour, 300 en attente, 30 jours après un refus ; demandes croisées : une seule connexion.
 /// </summary>
-internal sealed class RelationService(INetworkDb db, People people, IClubDirectory clubs, TimeProvider clock)
+internal sealed class RelationService(INetworkDb db, People people, IClubDirectory clubs, NetworkNotifications notifications, TimeProvider clock)
 {
     // ======================= Connexions =======================
 
@@ -119,6 +119,7 @@ internal sealed class RelationService(INetworkDb db, People people, IClubDirecto
         try
         {
             await db.SaveChangesAsync(ct);
+            await notifications.RequestReceivedAsync(caller.UserId, target.Id, ct);
             return new SendResult(entity.Id, false);
         }
         catch (DbUpdateException)
@@ -241,6 +242,7 @@ internal sealed class RelationService(INetworkDb db, People people, IClubDirecto
         }
 
         await db.SaveChangesAsync(ct);
+        await notifications.RequestAcceptedAsync(r.RecipientId, r.SenderId, ct);
     }
 
     private async Task<bool> HasMutualAsync(Guid a, Guid b, CancellationToken ct)
@@ -292,6 +294,9 @@ internal sealed class RelationService(INetworkDb db, People people, IClubDirecto
         {
             // Double clic : le blocage existe déjà.
         }
+
+        // Les notifications échangées entre les deux comptes disparaissent.
+        await notifications.ForgetAsync(caller.UserId, target.Id, ct);
     }
 
     public async Task UnblockAsync(NetworkCaller caller, Guid userId, CancellationToken ct) =>

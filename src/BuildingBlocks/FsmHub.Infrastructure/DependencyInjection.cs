@@ -8,6 +8,7 @@ using FsmHub.SharedKernel.Abstractions;
 using FsmHub.SharedKernel.Files;
 using Microsoft.Extensions.Configuration;
 using Microsoft.Extensions.DependencyInjection;
+using Microsoft.Extensions.DependencyInjection.Extensions;
 using StackExchange.Redis;
 
 namespace FsmHub.Infrastructure;
@@ -51,6 +52,7 @@ public static class DependencyInjection
         services.AddSingleton<IDocumentProcessor, SkiaDocumentProcessor>();
         services.AddSingleton<IFileUrlLimiter, RedisFileUrlLimiter>();
         services.AddSingleton<IHourlyQuota, RedisHourlyQuota>();
+        services.TryAddSingleton<IRealtimeSessions, NoRealtimeSessions>();
 
         // Clés d'API (empreintes SHA-256).
         services.AddOptions<ApiKeyOptions>().BindConfiguration(ApiKeyOptions.Section);

@@ -1,0 +1,3 @@
+<Project Sdk="Microsoft.NET.Sdk">
+  <!-- API publique du module Notifications : publier un événement, vérifier l'accès aux contenus sources. -->
+</Project>

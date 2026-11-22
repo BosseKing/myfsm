@@ -20,6 +20,7 @@ internal sealed partial class CommunityService(
     IHourlyQuota quota,
     IBlockList blocks,
     IProfileDirectory profiles,
+    CommunityNotifications notifications,
     TimeProvider clock,
     ILogger<CommunityService> logger)
 {
@@ -436,6 +437,7 @@ internal sealed partial class CommunityService(
         me.RequestedAt = now;
         me.UpdatedAt = now;
         await db.SaveChangesAsync(ct);
+        await notifications.JoinRequestAsync(c, caller.UserId, ct);
         return await DetailAsync(caller, c, me, ct);
     }
 
@@ -512,6 +514,12 @@ internal sealed partial class CommunityService(
         }
 
         await db.SaveChangesAsync(ct);
+        await notifications.InvitationAsync(c, results.Where(r => r.Outcome == "Invited").Select(r => r.UserId).ToList(), caller.UserId, ct);
+        foreach (var accepted in results.Where(r => r.Outcome == "Confirmed"))
+        {
+            await notifications.MembershipAsync(c, accepted.UserId, confirmed: true, caller.UserId, ct);
+        }
+
         if (results.Any(r => r.Outcome == "DailyLimit") && results.All(r => r.Outcome is "DailyLimit" or "Unavailable"))
         {
             throw new CommunityException(429, "invitation_limit", $"Limite de {CommunityLimits.DailyInvitations} invitations par jour atteinte.");
@@ -571,17 +579,23 @@ internal sealed partial class CommunityService(
 
         Confirm(c, row, clock.GetUtcNow());
         await db.SaveChangesAsync(ct);
+        await notifications.MembershipAsync(c, userId, confirmed: true, caller.UserId, ct);
     }
 
     public async Task RefuseAsync(CommunityCaller caller, Guid id, Guid userId, CancellationToken ct)
     {
-        await ManagedAsync(caller, id, ct);
+        var (c, _) = await ManagedAsync(caller, id, ct);
         var row = await PersonAsync(id, userId, ct);
         if (row?.Membership is Membership.Declare or Membership.Demande or Membership.Invite)
         {
+            var declared = row.Membership == Membership.Declare;
             row.Membership = Membership.Aucun;
             row.UpdatedAt = clock.GetUtcNow();
             await db.SaveChangesAsync(ct);
+            if (c.IsClub && declared)
+            {
+                await notifications.MembershipAsync(c, userId, confirmed: false, caller.UserId, ct);
+            }
         }
     }
 
@@ -652,6 +666,7 @@ internal sealed partial class CommunityService(
         row.UpdatedAt = clock.GetUtcNow();
         Log(id, userId, caller, CommunityAction.ChangementRole, role.ToString());
         await db.SaveChangesAsync(ct);
+        await notifications.RoleAsync(c, userId, role, caller.UserId, ct);
     }
 
     /// <summary>Passation : le responsable (ou créateur) transmet son rôle à un membre confirmé et devient administrateur.</summary>
@@ -664,6 +679,7 @@ internal sealed partial class CommunityService(
         }
 
         await HandOverAsync(c, me, userId, caller, ct);
+        await notifications.RoleAsync(c, userId, CommunityRole.Responsable, caller.UserId, ct);
     }
 
     /// <summary>
@@ -752,6 +768,7 @@ internal sealed partial class CommunityService(
         c.UpdatedAt = clock.GetUtcNow();
         Log(id, null, caller, CommunityAction.Validation, null);
         await db.SaveChangesAsync(ct);
+        await notifications.ClubDecisionAsync(c, approved: true, null, caller.UserId, ct);
         return await DetailAsync(caller, c, null, ct);
     }
 
@@ -766,6 +783,7 @@ internal sealed partial class CommunityService(
         c.UpdatedAt = clock.GetUtcNow();
         Log(id, null, caller, CommunityAction.Refus, note);
         await db.SaveChangesAsync(ct);
+        await notifications.ClubDecisionAsync(c, approved: false, note, caller.UserId, ct);
         return await DetailAsync(caller, c, null, ct);
     }
 

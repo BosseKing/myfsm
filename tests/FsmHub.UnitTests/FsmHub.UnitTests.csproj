@@ -16,6 +16,7 @@
     <ProjectReference Include="..\..\src\Modules\Announcements\FsmHub.Modules.Announcements\FsmHub.Modules.Announcements.csproj" />
     <ProjectReference Include="..\..\src\Modules\Communities\FsmHub.Modules.Communities\FsmHub.Modules.Communities.csproj" />
     <ProjectReference Include="..\..\src\Modules\Network\FsmHub.Modules.Network\FsmHub.Modules.Network.csproj" />
+    <ProjectReference Include="..\..\src\Modules\Notifications\FsmHub.Modules.Notifications\FsmHub.Modules.Notifications.csproj" />
   </ItemGroup>
   <ItemGroup>
     <Using Include="FsmHub.SharedKernel.Files" />

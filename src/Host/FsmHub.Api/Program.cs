@@ -9,6 +9,7 @@ using FsmHub.Modules.Announcements;
 using FsmHub.Modules.Communities;
 using FsmHub.Modules.Network;
 using FsmHub.Modules.Search;
+using FsmHub.Modules.Notifications;
 using FsmHub.Modules.Groups;
 using FsmHub.Modules.Identity;
 using FsmHub.Modules.Resources;
@@ -30,6 +31,7 @@ builder.Services.AddAnnouncementsModule(config);
 builder.Services.AddCommunitiesModule(config);
 builder.Services.AddNetworkModule(config);
 builder.Services.AddSearchModule(config);
+builder.Services.AddNotificationsModule(config);
 
 builder.Services.AddAuthentication()
     .AddScheme<AuthenticationSchemeOptions, ApiKeyAuthenticationHandler>(ApiKeyAuthenticationHandler.SchemeName, null);
@@ -121,6 +123,7 @@ if (config.GetValue("Database:MigrateOnStartup", false))
     await scope.ServiceProvider.MigrateCommunitiesDatabaseAsync();
     await scope.ServiceProvider.MigrateNetworkDatabaseAsync();
     await scope.ServiceProvider.MigrateSearchDatabaseAsync();
+    await scope.ServiceProvider.MigrateNotificationsDatabaseAsync();
 }
 
 await using (var scope = app.Services.CreateAsyncScope())
@@ -161,6 +164,7 @@ app.MapAnnouncementsModule();
 app.MapCommunitiesModule();
 app.MapNetworkModule();
 app.MapSearchModule();
+app.MapNotificationsModule();
 app.MapHealthChecks("/health").AllowAnonymous();
 
 app.Run();

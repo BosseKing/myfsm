@@ -204,6 +204,9 @@ obligatoires sont validées au démarrage (l'API refuse de démarrer si elles ma
 | `EduPage__Sync__Enabled` | non | synchronisation nocturne, défaut `true` (`false` en Development et dans le compose local) |
 | `EduPage__Sync__DailyAt` / `__TimeZone` | non | défaut `03:30` / `Africa/Tunis` |
 | `EduPage__Sync__Attempts` / `__RetryDelaySeconds` | non | défaut 3 essais espacés de 600 s |
+| `Push__VapidPublicKey` / `Push__VapidPrivateKey` | pour le push | clés VAPID (`VAPID_*` dans `.env`), générées **une seule fois** par `scripts/generate-vapid-keys.ps1` ; vides : push désactivé |
+| `Push__VapidSubject` | pour le push | contact donné aux services push, ex : `mailto:contact@fsmhub.tn` |
+| `Notifications__BatchSize` | non | destinataires traités par lot (une transaction par lot), défaut 500 |
 
 ## Endpoints
 

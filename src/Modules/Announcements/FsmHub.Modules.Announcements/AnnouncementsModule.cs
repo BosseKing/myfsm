@@ -20,6 +20,8 @@ public static class AnnouncementsModule
         services.AddScoped<AnnouncementService>();
         services.AddScoped<CommentService>();
         services.AddScoped<FeedService>();
+        services.AddScoped<AnnouncementNotifications>();
+        services.AddScoped<FsmHub.Modules.Notifications.Contracts.INotificationSourceProvider, AnnouncementNotificationSources>();
         services.AddScoped<FsmHub.SharedKernel.Search.ISearchProvider, AnnouncementSearchProvider>();
         services.AddHostedService<PendingAttachmentCleanupService>();
         return services;

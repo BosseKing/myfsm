@@ -127,6 +127,9 @@ services:
       ApiKeys__Keys__GroupSync: ${GROUP_SYNC_API_KEY_SHA256:-}
       EduPage__Sync__Enabled: ${EDUPAGE_SYNC_ENABLED:-false}
       Timetable__RoomOccupancy__Enabled: ${ROOM_OCCUPANCY_ENABLED:-false}
+      Push__VapidPublicKey: ${VAPID_PUBLIC_KEY:-}
+      Push__VapidPrivateKey: ${VAPID_PRIVATE_KEY:-}
+      Push__VapidSubject: ${VAPID_SUBJECT:-mailto:contact@example.com}
       EduPage__Sync__DailyAt: ${EDUPAGE_SYNC_DAILY_AT:-03:30}
       Bootstrap__AdminEmail: ${BOOTSTRAP_ADMIN_EMAIL:-}
       Bootstrap__AdminPassword: ${BOOTSTRAP_ADMIN_PASSWORD:-}

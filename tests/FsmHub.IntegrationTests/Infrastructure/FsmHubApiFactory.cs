@@ -53,6 +53,9 @@ public abstract class ApiFactoryBase : WebApplicationFactory<Program>, IAsyncLif
     public FakeFileStorage Storage { get; } = new();
     public TestLogSink Logs { get; } = new();
 
+    /// <summary>Service push simulé : messages reçus par abonnement.</summary>
+    internal FakePushSender Push { get; } = new();
+
     /// <summary>Mot de passe admin courant (changé au premier login).</summary>
     public string AdminPassword { get; private set; } = BootstrapAdminPassword;
 
@@ -170,6 +173,8 @@ public abstract class ApiFactoryBase : WebApplicationFactory<Program>, IAsyncLif
             services.AddSingleton<FsmHub.SharedKernel.Abstractions.IFileStorage>(Storage);
             services.RemoveAll<FsmHub.Modules.Communities.Application.IVideoTranscoder>();
             services.AddSingleton<FsmHub.Modules.Communities.Application.IVideoTranscoder>(new FakeVideoTranscoder());
+            services.RemoveAll<FsmHub.Modules.Notifications.Application.IPushSender>();
+            services.AddSingleton<FsmHub.Modules.Notifications.Application.IPushSender>(Push);
         });
     }
 

@@ -22,6 +22,7 @@ public static class CommunitiesModule
         services.AddScoped<CommunityService>();
         services.AddScoped<PostService>();
         services.AddScoped<ICommunityFeed, CommunityFeed>();
+        services.AddScoped<IClubDirectory, ClubDirectory>();
         services.TryAddSingleton<IVideoTranscoder, FfmpegTranscoder>();
         services.AddSingleton<VideoQueueSignal>();
         services.AddHostedService<VideoProcessingService>();

@@ -1,5 +1,6 @@
 using FsmHub.Modules.Announcements.Domain;
 using FsmHub.Modules.Communities.Contracts;
+using FsmHub.Modules.Network.Contracts;
 using FsmHub.Modules.Resources.Contracts;
 using Microsoft.EntityFrameworkCore;
 
@@ -10,7 +11,8 @@ namespace FsmHub.Modules.Announcements.Application;
 /// niveau regroupées par matière et par jour, mélangées par date. Les 3 épinglées affichées en haut n'y sont
 /// pas répétées. Pastille « Nouveau » : arrivé depuis ma visite précédente (jamais mes propres publications).
 /// </summary>
-internal sealed class FeedService(IAnnouncementsDb db, AnnouncementService announcements, IResourceFeed resources, ICommunityFeed communities, TimeProvider clock)
+internal sealed class FeedService(
+    IAnnouncementsDb db, AnnouncementService announcements, IResourceFeed resources, ICommunityFeed communities, INetworkFeed network, TimeProvider clock)
 {
     /// <summary>Sans visite enregistrée, « Nouveau » couvre les 7 derniers jours.</summary>
     private static readonly TimeSpan FirstVisitWindow = TimeSpan.FromDays(7);
@@ -25,6 +27,7 @@ internal sealed class FeedService(IAnnouncementsDb db, AnnouncementService annou
         var wantAnnouncements = filter is FeedFilter.Tout or FeedFilter.Annonces;
         var wantResources = filter is FeedFilter.Tout or FeedFilter.Ressources && category is null && caller.Class is { Program: not null, Level: not null };
         var wantPosts = filter is FeedFilter.Tout or FeedFilter.Communautes && category is null;
+        var wantNetwork = filter is FeedFilter.Tout or FeedFilter.Reseau && category is null;
 
         var pinned = new List<Announcement>();
         var items = new List<FeedItem>();
@@ -69,6 +72,12 @@ internal sealed class FeedService(IAnnouncementsDb db, AnnouncementService annou
             items.AddRange(posts.Select(p => new FeedItem(FeedItemType.Publication, p.CreatedAt, p.IsNew, null, null, p)));
         }
 
+        if (wantNetwork)
+        {
+            var posts = await network.GetPostsAsync(caller.UserId, seen, cursor, size, ct);
+            items.AddRange(posts.Select(p => new FeedItem(FeedItemType.Reseau, p.CreatedAt, p.IsNew, null, null, null, p)));
+        }
+
         var page = items.OrderByDescending(i => i.At).Take(size).ToList();
         var next = page.Count == size ? page[^1].At : (DateTimeOffset?)null;
         var shownPinned = cursor is null ? pinned.Select(a => announcements.Summary(a, caller, now, seen)).ToList() : [];
@@ -88,6 +97,7 @@ internal sealed class FeedService(IAnnouncementsDb db, AnnouncementService annou
         }
 
         count += await communities.CountNewAsync(caller.UserId, seen, ct);
+        count += await network.CountNewAsync(caller.UserId, seen, ct);
 
         return new UnreadCountResponse(count);
     }

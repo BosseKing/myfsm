@@ -1,6 +1,7 @@
 using System.Text.RegularExpressions;
 using FsmHub.Modules.Communities.Contracts;
 using FsmHub.Modules.Communities.Domain;
+using FsmHub.Modules.Network.Contracts;
 using FsmHub.SharedKernel.Abstractions;
 using Microsoft.EntityFrameworkCore;
 using Microsoft.Extensions.Logging;
@@ -17,6 +18,9 @@ internal sealed partial class PostService(
     IDocumentProcessor processor,
     IFileStorage storage,
     IHourlyQuota quota,
+    IBlockList blocks,
+    IProfileDirectory profiles,
+    IPostingSuspension suspensions,
     VideoQueueSignal videoQueue,
     TimeProvider clock,
     ILogger<PostService> logger)
@@ -161,8 +165,15 @@ internal sealed partial class PostService(
                 || (manager && p.Status == PostStatus.Masquee)));
         if (cursor is { } before) query = query.Where(p => p.CreatedAt < before.ToUniversalTime());
         var posts = await query.OrderByDescending(p => p.CreatedAt).Take(PageSize).ToListAsync(ct);
+        var next = posts.Count == PageSize ? posts[^1].CreatedAt : (DateTimeOffset?)null;
+        if (!c.IsClub)
+        {
+            var hidden = await blocks.HiddenForAsync(caller.UserId, ct);
+            posts = posts.Where(p => !hidden.Contains(p.AuthorId)).ToList();
+        }
+
         var items = await DtosAsync(caller, c, me, posts, DateTimeOffset.MaxValue, ct);
-        return new PostPage(items, posts.Count == PageSize ? posts[^1].CreatedAt : null);
+        return new PostPage(items, next);
     }
 
     public async Task<PostDto> GetAsync(CommunityCaller caller, Guid postId, CancellationToken ct)
@@ -179,6 +190,7 @@ internal sealed partial class PostService(
             throw new CommunityException(403, "cannot_publish", c.IsClub ? "Seule l'équipe du club publie." : "Seuls les membres du groupe publient.");
         }
 
+        await EnsureNotSuspendedAsync(caller, ct);
         var now = clock.GetUtcNow();
         var hourAgo = now.AddHours(-1);
         if (await db.Posts.CountAsync(p => p.AuthorId == caller.UserId && p.CreatedAt > hourAgo, ct) >= CommunityLimits.HourlyPosts)
@@ -298,11 +310,15 @@ internal sealed partial class PostService(
         var rows = await db.Comments.AsNoTracking()
             .Where(x => x.PostId == postId && (x.Status == PostCommentStatus.Visible || (x.Status == PostCommentStatus.Masque && (x.AuthorId == caller.UserId || manager))))
             .OrderBy(x => x.CreatedAt).Take(500).ToListAsync(ct);
+        // Blocage : commentaires masqués dans les deux sens (y compris sous les publications d'un club).
+        var hidden = await blocks.HiddenForAsync(caller.UserId, ct);
+        rows = rows.Where(x => !hidden.Contains(x.AuthorId)).ToList();
+        var cards = await profiles.CardsAsync(caller.UserId, rows.Select(x => x.AuthorId), ct);
         var ids = rows.Select(r => r.Id).ToList();
         var reported = (await db.Reports.AsNoTracking()
             .Where(r => r.TargetType == ReportTarget.Commentaire && ids.Contains(r.TargetId) && r.ReporterId == caller.UserId && r.Active)
             .Select(r => r.TargetId).ToListAsync(ct)).ToHashSet();
-        return rows.Select(x => CommentDto(x, caller, post, manager, reported.Contains(x.Id))).ToList();
+        return rows.Select(x => CommentDto(x, caller, post, manager, reported.Contains(x.Id), cards.GetValueOrDefault(x.AuthorId))).ToList();
     }
 
     public async Task<PostCommentDto> CommentAsync(CommunityCaller caller, Guid postId, PostCommentRequest request, CancellationToken ct)
@@ -313,6 +329,7 @@ internal sealed partial class PostService(
             throw new CommunityException(409, "comments_closed", "On ne peut pas commenter cette publication.");
         }
 
+        await EnsureNotSuspendedAsync(caller, ct);
         var body = (request.Body ?? string.Empty).Replace("\r\n", "\n").Trim();
         if (body.Length is 0 or > CommunityLimits.CommentMax)
         {
@@ -345,7 +362,8 @@ internal sealed partial class PostService(
         db.Comments.Add(comment);
         post.CommentCount++;
         await db.SaveChangesAsync(ct);
-        return CommentDto(comment, caller, post, me is not null && CommunityPolicy.CanManage(me.Role), false);
+        var myCard = (await profiles.CardsAsync(caller.UserId, [caller.UserId], ct)).GetValueOrDefault(caller.UserId);
+        return CommentDto(comment, caller, post, me is not null && CommunityPolicy.CanManage(me.Role), false, myCard);
     }
 
     /// <summary>Par son auteur, l'auteur de la publication ou un administrateur du club / groupe (tracé).</summary>
@@ -534,6 +552,9 @@ internal sealed partial class PostService(
         var posts = await query.Include(p => p.Media).OrderByDescending(p => p.CreatedAt).Take(take).ToListAsync(ct);
         var ids = posts.Select(p => p.CommunityId).Distinct().ToList();
         var byId = await db.Communities.AsNoTracking().Where(c => ids.Contains(c.Id)).ToDictionaryAsync(c => c.Id, ct);
+        // Blocage : publications de groupe des comptes bloqués masquées ; celles au nom d'un club restent visibles.
+        var hidden = await blocks.HiddenForAsync(userId, ct);
+        posts = posts.Where(p => byId[p.CommunityId].IsClub || !hidden.Contains(p.AuthorId)).ToList();
         var result = new List<FeedPost>();
         foreach (var group in posts.GroupBy(p => p.CommunityId))
         {
@@ -544,8 +565,22 @@ internal sealed partial class PostService(
         return result.OrderByDescending(p => p.CreatedAt).ToList();
     }
 
-    internal Task<int> CountNewAsync(Guid userId, DateTimeOffset since, CancellationToken ct) =>
-        FeedQuery(userId).CountAsync(p => p.CreatedAt > since && p.AuthorId != userId, ct);
+    internal async Task<int> CountNewAsync(Guid userId, DateTimeOffset since, CancellationToken ct)
+    {
+        var hidden = (await blocks.HiddenForAsync(userId, ct)).ToList();
+        return await FeedQuery(userId).CountAsync(p => p.CreatedAt > since && p.AuthorId != userId
+            && (!hidden.Contains(p.AuthorId) || db.Communities.Any(c => c.Id == p.CommunityId && c.Kind == CommunityKind.Club)), ct);
+    }
+
+    /// <summary>Publication suspendue par l'administration : lecture possible, publication et commentaires refusés.</summary>
+    private async Task EnsureNotSuspendedAsync(CommunityCaller caller, CancellationToken ct)
+    {
+        if (await suspensions.ActiveAsync(caller.UserId, ct) is { } ban)
+        {
+            throw new CommunityException(403, "posting_suspended",
+                $"Publication suspendue jusqu'au {ban.Until.ToOffset(TimeSpan.FromHours(1)):dd/MM/yyyy à HH:mm}" + (ban.Reason is { } r ? $" : {r}" : "."));
+        }
+    }
 
     /// <summary>Clubs suivis (ou dont je fais partie) et groupes dont je suis membre, actifs, publications en ligne.</summary>
     private IQueryable<Post> FeedQuery(Guid userId) =>
@@ -677,6 +712,12 @@ internal sealed partial class PostService(
         var visible = post.Status == PostStatus.Visible
             || (post.AuthorId == caller.UserId && post.Status is PostStatus.EnTraitement or PostStatus.Echec or PostStatus.Masquee)
             || (manager && post.Status == PostStatus.Masquee);
+        // Blocage : une publication de groupe d'un compte bloqué (dans un sens ou l'autre) est introuvable.
+        if (!c.IsClub && post.AuthorId != caller.UserId && !caller.IsPlatformAdmin && (await blocks.HiddenForAsync(caller.UserId, ct)).Contains(post.AuthorId))
+        {
+            throw new CommunityException(404, "post_not_found", "Publication introuvable.");
+        }
+
         if ((canSee && visible) || reported || (caller.IsPlatformAdmin && c.IsClub && c.Status != CommunityStatus.Supprime))
         {
             return (post, c, me);
@@ -768,11 +809,12 @@ internal sealed partial class PostService(
         return result;
     }
 
-    private static PostCommentDto CommentDto(PostComment x, CommunityCaller caller, Post post, bool manager, bool reportedByMe)
+    private static PostCommentDto CommentDto(PostComment x, CommunityCaller caller, Post post, bool manager, bool reportedByMe, ProfileCard? card = null)
     {
         var mine = x.AuthorId == caller.UserId;
         return new PostCommentDto(x.Id, PersonNames.Display(x.AuthorFirstName, x.AuthorLastName, x.AuthorRole), x.AuthorRole, x.Body, x.CreatedAt, x.Status,
-            mine, mine || post.AuthorId == caller.UserId || manager, !mine && x.Status == PostCommentStatus.Visible && !reportedByMe, reportedByMe, x.ParentId);
+            mine, mine || post.AuthorId == caller.UserId || manager, !mine && x.Status == PostCommentStatus.Visible && !reportedByMe, reportedByMe, x.ParentId,
+            card?.Handle, card?.AvatarUrl);
     }
 
     private Task<string> UrlAsync(string key, string contentType) =>

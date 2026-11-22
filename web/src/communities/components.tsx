@@ -98,7 +98,7 @@ export function VideoBlock({ video }: { video: NonNullable<FeedPost["video"]> })
   );
 }
 
-function Images({ images }: { images: FeedPost["images"] }) {
+export function Images({ images }: { images: FeedPost["images"] }) {
   const [open, setOpen] = useState<number | null>(null);
   if (images.length === 0) return null;
   const shown = images.slice(0, 4);
@@ -420,6 +420,7 @@ function CommentRow({ c, onChange, onReply, reply, children }: { c: Schemas["Pos
   });
   return (
     <CommentBubble author={c.authorName} time={formatRelative(c.createdAt)} body={c.body} onReply={onReply} reply={reply}
+      avatarUrl={c.authorAvatarUrl} profile={c.authorHandle ? `/membres/${c.authorHandle}` : null}
       note={c.status === "Masque" ? "Masqué après des signalements : en attente de modération." : undefined}
       footer={c.reportedByMe ? <span>· Signalé</span> : undefined}
       menu={[

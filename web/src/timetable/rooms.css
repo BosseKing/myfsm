@@ -50,3 +50,10 @@
 /* Emploi du temps : salle cliquable */
 .tt-room-link { color: inherit; font-weight: var(--weight-semibold); text-decoration: underline; text-decoration-color: color-mix(in srgb, currentColor 35%, transparent); text-underline-offset: 2px; }
 .tt-room-link:hover { text-decoration-color: currentColor; }
+
+/* Trouver une salle */
+.room-finder { display: flex; flex-direction: column; gap: var(--space-2); margin-bottom: var(--space-4); }
+.room-finder-field { position: relative; display: flex; align-items: center; color: var(--color-text-secondary); }
+.room-finder-field svg { position: absolute; left: var(--space-3); pointer-events: none; }
+.room-finder-field input { padding-left: calc(var(--space-3) + 26px); border-radius: var(--radius-pill); }
+.room-finder-list .room-row-main > svg { color: var(--color-text-secondary); flex: none; }

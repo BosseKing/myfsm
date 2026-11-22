@@ -1,0 +1,153 @@
+/* ======================= Réseau : profils, connexions, publications (tokens du design system uniquement) ======================= */
+
+/* ---------- Profil public ---------- */
+.page.page-member { max-width: var(--home-width); }
+.member-cover { margin-bottom: var(--space-4); border-radius: var(--radius-lg); background: var(--color-surface); box-shadow: var(--shadow); }
+.member-banner { position: relative; aspect-ratio: 3 / 1; max-height: 260px; width: 100%; border-radius: var(--radius-lg) var(--radius-lg) 0 0; background: var(--color-bg-subtle) center / cover no-repeat; }
+.member-banner .member-banner-edit { position: absolute; top: var(--space-3); right: var(--space-3); }
+.member-banner-edit .menu-trigger { display: inline-flex; align-items: center; gap: var(--space-1); min-height: 34px; padding: 0 var(--space-3); border: 0; border-radius: var(--radius-pill); background: var(--color-surface); color: var(--color-text); font: inherit; font-size: var(--text-sm); font-weight: var(--weight-semibold); box-shadow: var(--shadow); cursor: pointer; }
+.member-cover-body { display: grid; grid-template-columns: auto minmax(0, 1fr) auto; align-items: end; gap: var(--space-2) var(--space-5); padding: 0 var(--space-5) var(--space-5); }
+.member-avatar { position: relative; margin-top: -64px; }
+.member-avatar .p-avatar { width: 136px !important; height: 136px !important; border: 4px solid var(--color-surface); font-size: 46px !important; box-sizing: border-box; }
+.member-avatar-edit { position: absolute; right: 4px; bottom: 4px; }
+.member-avatar-edit .menu-trigger { display: grid; place-items: center; width: 36px; height: 36px; border: 2px solid var(--color-surface); border-radius: 50%; background: var(--color-text); color: var(--color-bg); cursor: pointer; }
+.member-id { display: flex; flex-direction: column; gap: var(--space-1); min-width: 0; padding-top: var(--space-3); }
+.member-id h1 { display: flex; flex-wrap: wrap; align-items: center; gap: var(--space-2); font-size: var(--text-xl); overflow-wrap: anywhere; }
+.member-class { color: var(--color-text-secondary); font-weight: var(--weight-medium); }
+.member-bio { max-width: 60ch; white-space: pre-line; }
+.member-connections { display: inline-flex; align-items: center; gap: var(--space-2); align-self: flex-start; padding: 0; border: 0; background: none; color: var(--color-accent); font: inherit; font-size: var(--text-sm); font-weight: var(--weight-semibold); cursor: pointer; }
+.member-connections:disabled { color: var(--color-text-secondary); cursor: default; }
+.member-connections:not(:disabled):hover span:last-child { text-decoration: underline; }
+.member-mutual { display: inline-flex; }
+.member-mutual .p-avatar { border: 2px solid var(--color-surface); font-size: 9px !important; }
+.member-mutual .p-avatar + .p-avatar { margin-left: -8px; }
+.member-actions { display: flex; flex-wrap: wrap; align-items: center; justify-content: flex-end; gap: var(--space-2); }
+.member-actions .btn svg { margin-right: 2px; }
+.member-connected .menu-trigger { padding: 0; border: 0; background: none; cursor: pointer; }
+.member-cannot { max-width: 260px; text-align: right; }
+.member-ban { grid-column: 1 / -1; display: flex; align-items: center; gap: var(--space-2); padding: var(--space-2) var(--space-3); border-radius: var(--radius); background: var(--color-bg-subtle); font-size: var(--text-sm); }
+
+.member-grid { display: grid; grid-template-columns: minmax(0, 1fr); gap: var(--space-4); }
+.member-side { display: none; }
+.member-tabs { margin-bottom: var(--space-4); }
+.member-about { display: flex; flex-direction: column; gap: var(--space-4); }
+.member-about section h2 { margin-bottom: var(--space-2); font-family: var(--font); font-size: var(--text-sm); font-weight: var(--weight-semibold); color: var(--color-text-secondary); letter-spacing: 0; }
+.member-tags { display: flex; flex-wrap: wrap; gap: var(--space-1); }
+.member-links, .member-clubs { display: flex; flex-direction: column; gap: var(--space-2); margin: 0; padding: 0; list-style: none; }
+.member-links li { display: flex; flex-direction: column; min-width: 0; }
+.member-links a { display: inline-flex; align-items: center; gap: var(--space-1); font-weight: var(--weight-semibold); }
+.member-links .muted { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.member-clubs a { display: flex; align-items: center; gap: var(--space-3); color: var(--color-text); }
+.member-clubs a:hover { text-decoration: none; }
+.member-clubs a:hover strong { text-decoration: underline; }
+.member-clubs a > span { display: flex; flex-direction: column; min-width: 0; }
+.member-about-mobile { padding: var(--space-4); border-radius: var(--radius-lg); background: var(--color-surface); box-shadow: var(--shadow); }
+
+@media (min-width: 980px) {
+  .member-grid { grid-template-columns: 300px minmax(0, 1fr); align-items: start; }
+  .member-side { display: block; position: sticky; top: calc(var(--header-height) + var(--space-4)); padding: var(--space-5); border-radius: var(--radius-lg); background: var(--color-surface); box-shadow: var(--shadow); }
+  .member-tab-about { display: none; }
+}
+@media (max-width: 719px) {
+  .member-cover { margin-inline: calc(-1 * var(--gutter)); margin-top: calc(-1 * var(--space-5)); border-radius: 0; box-shadow: none; }
+  .member-banner { border-radius: 0; }
+  .member-cover-body { grid-template-columns: minmax(0, 1fr); padding: 0 var(--space-4) var(--space-4); }
+  .member-avatar { margin-top: -48px; }
+  .member-avatar .p-avatar { width: 96px !important; height: 96px !important; font-size: 34px !important; }
+  .member-id { padding-top: 0; }
+  .member-actions { justify-content: flex-start; }
+  .member-actions > .btn, .member-actions > button.btn { flex: 1 1 auto; }
+  .member-cannot { text-align: left; }
+  .member-about-mobile { margin-inline: calc(-1 * var(--gutter)); border-radius: 0; box-shadow: none; }
+}
+
+/* ---------- Étiquettes et badges ---------- */
+.net-tag { display: inline-flex; align-items: center; gap: 4px; min-height: 28px; padding: 0 var(--space-3); border-radius: var(--radius-pill); background: var(--color-bg-subtle); color: var(--color-text-secondary); font-size: var(--text-sm); font-weight: var(--weight-medium); }
+.net-tag button { display: grid; place-items: center; width: 18px; height: 18px; padding: 0; border: 0; border-radius: 50%; background: none; color: inherit; cursor: pointer; }
+.net-tag button:hover { background: var(--color-border); }
+.badge.net-teacher { display: inline-flex; align-items: center; gap: 4px; font-family: var(--font); font-size: 12px; font-weight: var(--weight-semibold); }
+
+/* ---------- Listes de personnes ---------- */
+.net-people { display: flex; flex-direction: column; margin: 0; padding: 0; list-style: none; }
+.net-people li { display: flex; align-items: center; gap: var(--space-3); padding: var(--space-2) 0; }
+.net-people li + li { border-top: 1px solid var(--color-border); }
+.net-people-main { display: flex; flex-direction: column; flex: 1; min-width: 0; }
+.net-people-name { color: var(--color-text); font-weight: var(--weight-semibold); overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+a.net-people-name:hover { text-decoration: underline; }
+
+/* ---------- Page Réseau ---------- */
+.page.page-network { max-width: var(--home-width); }
+.network-grid { display: grid; grid-template-columns: minmax(0, 1fr); gap: var(--space-4); }
+.network-head { display: flex; align-items: center; justify-content: space-between; gap: var(--space-3); margin-bottom: var(--space-3); }
+.network-head h1 { font-size: var(--text-xl); }
+.network-main .tabs { margin-bottom: var(--space-4); }
+@media (min-width: 980px) {
+  .network-grid { grid-template-columns: minmax(0, 1fr) 340px; align-items: start; }
+  .network-side { position: sticky; top: calc(var(--header-height) + var(--space-4)); }
+}
+
+.net-requests { display: flex; flex-direction: column; gap: var(--space-2); margin: 0; padding: 0; list-style: none; }
+.net-request { display: grid; grid-template-columns: auto minmax(0, 1fr) auto; align-items: center; gap: var(--space-2) var(--space-3); padding: var(--space-3) var(--space-4); border-radius: var(--radius-lg); background: var(--color-surface); box-shadow: var(--shadow); }
+.net-request-main { display: flex; flex-direction: column; gap: 2px; min-width: 0; }
+.net-request-message { margin-top: var(--space-1); padding: var(--space-2) var(--space-3); border-radius: var(--radius); background: var(--color-bg-subtle); font-size: var(--text-sm); white-space: pre-line; }
+.net-request-actions { display: flex; flex-wrap: wrap; align-items: center; gap: var(--space-2); }
+.net-request > .alert { grid-column: 1 / -1; }
+@media (max-width: 719px) {
+  .net-request { grid-template-columns: auto minmax(0, 1fr); margin-inline: calc(-1 * var(--gutter)); border-radius: 0; box-shadow: none; }
+  .net-request-actions { grid-column: 1 / -1; }
+  .net-request-actions .btn { flex: 1 1 0; }
+}
+
+.net-suggestions ul { display: flex; flex-direction: column; margin: 0; padding: 0; list-style: none; }
+.net-suggestion { display: flex; align-items: center; gap: var(--space-3); padding: var(--space-2) 0; }
+.net-suggestion + .net-suggestion { border-top: 1px solid var(--color-border); }
+.net-suggestion .btn { flex: none; }
+/* Colonne étroite (accueil, page Réseau) : le bouton passe sous le nom. */
+.side-card .net-suggestion { display: grid; grid-template-columns: auto minmax(0, 1fr); gap: var(--space-1) var(--space-3); }
+.side-card .net-suggestion > .btn, .side-card .net-suggestion > .muted { grid-column: 2; justify-self: start; }
+
+/* ---------- Publications ---------- */
+.net-prompt .publish-input { border: 1px solid var(--color-border); background: none; font: inherit; font-weight: var(--weight-medium); text-align: left; cursor: pointer; }
+.net-prompt-photo { flex: none; color: var(--color-text-secondary); }
+.net-visibility { display: inline-flex; align-items: center; gap: 3px; }
+.net-time { color: inherit; }
+.net-time:hover { text-decoration: underline; }
+.net-likes-btn { display: inline-flex; align-items: center; gap: var(--space-1); padding: 0; border: 0; background: none; color: inherit; font: inherit; cursor: pointer; }
+.net-likes-btn:hover { color: var(--color-accent); text-decoration: underline; }
+.net-like-dot { display: grid; place-items: center; width: 18px; height: 18px; border-radius: 50%; background: var(--color-accent); color: var(--color-on-accent); }
+
+.net-editor { display: flex; flex-direction: column; gap: var(--space-3); }
+.net-editor-who { display: flex; align-items: center; gap: var(--space-3); }
+.net-editor-who > div { display: flex; flex-direction: column; gap: var(--space-1); min-width: 0; }
+.net-visibility-pick button { min-height: 28px; font-size: 12px; }
+.net-editor-text { min-height: 120px; border: 0; padding: 0; font-size: var(--text-base); resize: vertical; }
+.net-editor-text:focus { box-shadow: none; outline: none; }
+.net-editor-count { text-align: right; }
+.net-editor-tools { display: flex; align-items: center; gap: var(--space-1); padding: var(--space-2) var(--space-3); border: 1px solid var(--color-border); border-radius: var(--radius); }
+.net-editor-tools > .muted:first-child { margin-right: auto; }
+.net-editor-tools .icon-btn[aria-pressed="true"] { background: var(--color-accent-soft); color: var(--color-accent); }
+.net-editor-limit { margin-left: var(--space-2); }
+
+/* ---------- Édition du profil ---------- */
+.net-form { gap: var(--space-4); }
+.net-tags-edit { display: flex; flex-wrap: wrap; align-items: center; gap: var(--space-1); min-height: var(--control-height); padding: var(--space-1) var(--space-2); border: 1px solid var(--color-border); border-radius: var(--radius); background: var(--color-surface); }
+.net-tags-edit input { flex: 1 1 140px; min-height: 32px; border: 0; padding: 0 var(--space-1); background: none; }
+.net-tags-edit input:focus { box-shadow: none; outline: none; }
+.net-privacy { display: flex; flex-direction: column; gap: var(--space-3); margin-top: var(--space-4); padding-top: var(--space-4); border-top: 1px solid var(--color-border); }
+
+/* ---------- Recadrage ---------- */
+.net-crop { display: flex; flex-direction: column; gap: var(--space-3); }
+.net-crop-box { position: relative; width: 100%; overflow: hidden; border-radius: var(--radius); background: var(--color-bg-subtle); cursor: grab; touch-action: none; user-select: none; }
+.net-crop-box:active { cursor: grabbing; }
+.net-crop-box img { position: absolute; top: 50%; left: 50%; max-width: none; pointer-events: none; }
+.net-crop-box.is-round { max-width: 360px; margin: 0 auto; }
+.net-crop-box.is-round::after { content: ""; position: absolute; inset: 0; border-radius: 50%; box-shadow: 0 0 0 999px color-mix(in srgb, var(--color-bg) 55%, transparent); pointer-events: none; }
+.net-crop-zoom { display: flex; align-items: center; gap: var(--space-2); color: var(--color-text-secondary); }
+.net-crop-zoom input { flex: 1; min-height: 0; padding: 0; border: 0; accent-color: var(--color-accent); }
+
+.home-profile-banner { background-position: center; background-size: cover; }
+.home-profile-count { margin-top: var(--space-1); color: var(--color-accent); font-size: var(--text-sm); font-weight: var(--weight-semibold); }
+.c-person-link { color: inherit; }
+.c-person-link:hover { text-decoration: underline; }
+.net-mod-image { max-width: 320px; max-height: 200px; border-radius: var(--radius); object-fit: cover; }
+.net-mod-image.is-round { width: 120px; height: 120px; border-radius: 50%; }

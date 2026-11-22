@@ -134,7 +134,8 @@ internal sealed partial class RoomService(
         var buildings = rooms.Select(r => r.EffectiveBuilding).OfType<string>().Distinct().Order(StringComparer.Create(new CultureInfo("fr-FR"), false)).ToList();
         var types = rooms.Select(r => r.EffectiveType).Distinct().Order().ToList();
         return new RoomFiltersResponse(buildings, types, version is null ? [] : Periods(version).Select(ToDto).ToList(),
-            version?.ValidFrom, version?.ValidTo, today, version?.FetchedAt);
+            version?.ValidFrom, version?.ValidTo, today, version?.FetchedAt,
+            rooms.OrderBy(r => r.Name, StringComparer.Create(new CultureInfo("fr-FR"), true)).Select(ToDto).ToList());
     }
 
     public async Task<RoomDetailResponse> DetailAsync(Guid userId, bool verified, string key, DateOnly? week, CancellationToken ct)

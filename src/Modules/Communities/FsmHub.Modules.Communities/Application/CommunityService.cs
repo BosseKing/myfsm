@@ -1,6 +1,7 @@
 using FsmHub.Modules.Communities.Domain;
 using FsmHub.Modules.Groups.Contracts;
 using FsmHub.Modules.Identity.Contracts;
+using FsmHub.Modules.Network.Contracts;
 using FsmHub.SharedKernel.Abstractions;
 using Microsoft.EntityFrameworkCore;
 using Microsoft.Extensions.Logging;
@@ -17,6 +18,8 @@ internal sealed partial class CommunityService(
     IGroupLookup groups,
     IFileStorage storage,
     IHourlyQuota quota,
+    IBlockList blocks,
+    IProfileDirectory profiles,
     TimeProvider clock,
     ILogger<CommunityService> logger)
 {
@@ -204,14 +207,17 @@ internal sealed partial class CommunityService(
         var rows = await query.Take(1000).ToListAsync(ct);
         var accounts = await users.FindManyAsync(rows.Select(r => r.UserId), ct);
         var classes = await groups.FindManyAsync(accounts.Values.Where(a => a.GroupId != null).Select(a => a.GroupId!.Value), ct);
+        // Photo et lien vers le profil ; jamais pour un compte bloqué (dans un sens ou l'autre) : nom seul.
+        var cards = await profiles.CardsAsync(caller.UserId, rows.Select(r => r.UserId), ct);
         return rows
             .Where(r => accounts.TryGetValue(r.UserId, out var a) && a.IsActive)
             .Select(r =>
             {
                 var a = accounts[r.UserId];
                 var cls = a.GroupId is { } g && classes.TryGetValue(g, out var info) && info.Program is not null ? $"{info.Program} {info.Level}" : null;
+                var card = cards.GetValueOrDefault(r.UserId);
                 return new PersonDto(r.UserId, PersonNames.Display(a.FirstName, a.LastName, a.Role), a.Role, cls, r.Role, r.Membership, r.Position,
-                    r.ConfirmedAt ?? r.RequestedAt ?? r.InvitedAt, r.UserId == caller.UserId);
+                    r.ConfirmedAt ?? r.RequestedAt ?? r.InvitedAt, r.UserId == caller.UserId, card?.Handle, card?.AvatarUrl);
             })
             .OrderByDescending(p => p.Role).ThenBy(p => p.Name, StringComparer.Create(System.Globalization.CultureInfo.GetCultureInfo("fr-FR"), true))
             .ToList();
@@ -706,7 +712,9 @@ internal sealed partial class CommunityService(
             throw new CommunityException(429, "search_rate_limited", $"Au plus {CommunityLimits.HourlySearches} recherches par heure : réessaie plus tard.");
         }
 
-        var found = (await users.SearchAsync(text, CommunityLimits.SearchMaxResults + 1, ct)).Where(u => u.Id != caller.UserId).Take(CommunityLimits.SearchMaxResults).ToList();
+        var hidden = await blocks.HiddenForAsync(caller.UserId, ct);
+        var found = (await users.SearchAsync(text, CommunityLimits.SearchMaxResults + 1 + hidden.Count, ct))
+            .Where(u => u.Id != caller.UserId && !hidden.Contains(u.Id)).Take(CommunityLimits.SearchMaxResults).ToList();
         var classes = await groups.FindManyAsync(found.Where(u => u.GroupId != null).Select(u => u.GroupId!.Value), ct);
         return found.Select(u => new UserSearchResult(u.Id, PersonNames.Display(u.FirstName, u.LastName, u.Role),
             u.GroupId is { } g && classes.TryGetValue(g, out var info) && info.Program is not null ? $"{info.Program} {info.Level}"

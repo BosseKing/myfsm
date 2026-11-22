@@ -494,3 +494,44 @@ details ul { margin: var(--space-2) 0 0; padding-left: var(--space-5); color: va
   .row-item { flex-wrap: wrap; }
   .row-actions { margin-left: calc(40px + var(--space-3)); }
 }
+
+/* ---------- Navigation : onglet « Menu » (mobile) et feuille ---------- */
+.main-nav .nav-menu-btn {
+  position: relative; display: inline-flex; flex-direction: column; align-items: center; justify-content: center; gap: 2px;
+  flex: 1; min-width: 0; height: 56px; padding: 0; border: 0; border-radius: var(--radius-sm); background: none;
+  color: var(--color-text-secondary); font: inherit; font-size: 11px; font-weight: var(--weight-semibold); cursor: pointer;
+}
+.main-nav .nav-menu-btn.active { color: var(--color-accent); }
+.sheet-backdrop { position: fixed; inset: 0; z-index: 18; background: rgb(0 0 0 / 28%); }
+.mobile-sheet {
+  position: fixed; left: var(--space-2); right: var(--space-2); z-index: 19;
+  bottom: calc(var(--tabbar-height) + env(safe-area-inset-bottom) + var(--space-2));
+  display: flex; flex-direction: column; padding: var(--space-1); border-radius: var(--radius-lg);
+  background: var(--color-surface); box-shadow: 0 0 0 1px var(--color-border), var(--shadow-lg);
+}
+.mobile-sheet-item { display: flex; align-items: center; gap: var(--space-3); min-height: 48px; padding: 0 var(--space-3); border-radius: var(--radius-sm); color: var(--color-text); font-weight: var(--weight-semibold); }
+.mobile-sheet-item svg { color: var(--color-text-secondary); }
+.mobile-sheet-item:hover { background: var(--color-bg-subtle); text-decoration: none; }
+.mobile-sheet-item.active, .mobile-sheet-item.active svg { color: var(--color-accent); }
+@media (max-width: 719px) {
+  .main-nav a.is-mobile-active, .main-nav .nav-menu-btn.active { color: var(--color-accent); }
+  .main-nav a.is-mobile-active svg, .main-nav .nav-menu-btn.active svg { background: var(--color-accent-soft); border-radius: var(--radius-pill); padding: 2px 14px; width: 52px; height: 26px; }
+}
+@media (min-width: 720px) {
+  .tt-subtabs, .main-nav .nav-menu-btn, .mobile-sheet, .sheet-backdrop { display: none; }
+}
+.main-nav a > span:last-child { white-space: nowrap; }
+@media (min-width: 720px) and (max-width: 1099px) {
+  .main-nav a { min-width: 60px; padding: 0 var(--space-1); }
+  .main-nav .label-long { display: none; }
+  .main-nav .label-short { display: inline; }
+}
+
+/* Paramètres : en-tête compact */
+.settings-head { display: flex; align-items: center; gap: var(--space-3); margin-bottom: var(--space-4); }
+.settings-head h1 { font-size: var(--text-xl); }
+
+/* Avatar avec photo (même forme que les initiales) */
+.p-avatar-img { display: block; object-fit: cover; background: var(--color-bg-subtle); }
+.cm-author-link { color: inherit; }
+.cm-author-link:hover { text-decoration: underline; }

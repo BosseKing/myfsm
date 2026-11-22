@@ -178,6 +178,32 @@ public sealed class User
         return Result.Success();
     }
 
+    /// <summary>
+    /// Retrait de la vérification par l'administration (validation faite par erreur) : le compte repasse en accès limité.
+    /// Un délégué redevient étudiant (seul un compte vérifié peut être délégué). L'adresse universitaire est libérée.
+    /// Sans effet sur un compte déjà non vérifié.
+    /// </summary>
+    public Result RevokeVerification(DateTimeOffset now)
+    {
+        if (!IsStudent)
+        {
+            return IdentityErrors.NotAStudent;
+        }
+
+        if (!IsVerified)
+        {
+            return Result.Success();
+        }
+
+        VerifiedAt = null;
+        VerificationMethod = null;
+        VerifiedByUserId = null;
+        UniversityEmail = null;
+        Role = UserRole.Etudiant;
+        UpdatedAt = now;
+        return Result.Success();
+    }
+
     public GroupChangeDecision EvaluateGroupChange(DateTimeOffset now) =>
         GroupChangePolicy.Evaluate(CreatedAt, GroupChangedAt, MustReselectGroup, now);
 

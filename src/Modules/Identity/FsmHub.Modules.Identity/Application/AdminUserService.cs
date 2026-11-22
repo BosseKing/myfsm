@@ -148,6 +148,32 @@ internal sealed class AdminUserService(
         return user.ToAdminUser(group);
     }
 
+    /// <summary>Retire la vérification (validation faite par erreur) ; sessions révoquées pour appliquer le changement aussitôt.</summary>
+    public async Task<Result<AdminUserResponse>> RevokeVerificationAsync(Guid userId, CancellationToken cancellationToken)
+    {
+        var user = await db.Users.FirstOrDefaultAsync(u => u.Id == userId, cancellationToken);
+        if (user is null)
+        {
+            return IdentityErrors.UserNotFound;
+        }
+
+        var wasVerified = user.IsVerified;
+        var revoked = user.RevokeVerification(clock.GetUtcNow());
+        if (!revoked.IsSuccess)
+        {
+            return revoked.Error;
+        }
+
+        await db.SaveChangesAsync(cancellationToken);
+        if (wasVerified)
+        {
+            await sessions.RevokeAllAsync(userId, "verification_revoked", cancellationToken);
+        }
+
+        var group = user.GroupId is { } g ? await groups.FindAsync(g, cancellationToken) : null;
+        return user.ToAdminUser(group);
+    }
+
     /// <summary>Nouvelle année universitaire : tous les étudiants doivent rechoisir leur classe.</summary>
     public async Task<AcademicYearResetResponse> StartNewAcademicYearAsync(CancellationToken cancellationToken)
     {

@@ -12,6 +12,7 @@ public sealed class ModuleBoundaryTests
     private static readonly Assembly Resources = typeof(FsmHub.Modules.Resources.ResourcesModule).Assembly;
     private static readonly Assembly Announcements = typeof(FsmHub.Modules.Announcements.AnnouncementsModule).Assembly;
     private static readonly Assembly Communities = typeof(FsmHub.Modules.Communities.CommunitiesModule).Assembly;
+    private static readonly Assembly Network = typeof(FsmHub.Modules.Network.NetworkModule).Assembly;
 
     public static TheoryData<string, string> Modules => new()
     {
@@ -21,6 +22,7 @@ public sealed class ModuleBoundaryTests
         { "Resources", "FsmHub.Modules.Resources" },
         { "Announcements", "FsmHub.Modules.Announcements" },
         { "Communities", "FsmHub.Modules.Communities" },
+        { "Network", "FsmHub.Modules.Network" },
     };
 
     private static Assembly AssemblyOf(string module) => module switch
@@ -30,6 +32,7 @@ public sealed class ModuleBoundaryTests
         "Resources" => Resources,
         "Announcements" => Announcements,
         "Communities" => Communities,
+        "Network" => Network,
         _ => Timetable,
     };
 
@@ -171,6 +174,37 @@ public sealed class AnnouncementsBoundaryTests
     }
 }
 
+public sealed class NetworkBoundaryTests
+{
+    [Fact]
+    public void Network_only_uses_the_public_contracts_of_other_modules()
+    {
+        var result = Types.InAssembly(typeof(FsmHub.Modules.Network.NetworkModule).Assembly)
+            .ShouldNot().HaveDependencyOnAny(
+                "FsmHub.Modules.Groups.Domain",
+                "FsmHub.Modules.Groups.Application",
+                "FsmHub.Modules.Groups.Infrastructure",
+                "FsmHub.Modules.Groups.Api",
+                "FsmHub.Modules.Identity.Domain",
+                "FsmHub.Modules.Identity.Application",
+                "FsmHub.Modules.Identity.Infrastructure",
+                "FsmHub.Modules.Identity.Api",
+                "FsmHub.Modules.Communities.Domain",
+                "FsmHub.Modules.Communities.Application",
+                "FsmHub.Modules.Communities.Infrastructure",
+                "FsmHub.Modules.Communities.Api",
+                "FsmHub.Modules.Resources.Domain",
+                "FsmHub.Modules.Resources.Application",
+                "FsmHub.Modules.Resources.Infrastructure",
+                "FsmHub.Modules.Resources.Api",
+                "FsmHub.Modules.Announcements",
+                "FsmHub.Modules.Timetable")
+            .GetResult();
+
+        Assert.True(result.IsSuccessful, "Types en infraction : " + string.Join(", ", result.FailingTypeNames ?? []));
+    }
+}
+
 public sealed class CommunitiesBoundaryTests
 {
     [Fact]
@@ -192,5 +226,38 @@ public sealed class CommunitiesBoundaryTests
             .GetResult();
 
         Assert.True(result.IsSuccessful, "Types en infraction : " + string.Join(", ", result.FailingTypeNames ?? []));
+    }
+}
+
+/// <summary>
+/// Les schémas OpenAPI portent le nom court des types : deux types publics de même nom dans deux modules
+/// fusionneraient leurs schémas (client généré faux).
+/// </summary>
+public sealed class OpenApiSchemaNameTests
+{
+    [Fact]
+    public void Public_types_of_the_modules_have_unique_names()
+    {
+        var assemblies = new[]
+        {
+            typeof(FsmHub.Modules.Identity.IdentityModule).Assembly, typeof(FsmHub.Modules.Groups.GroupsModule).Assembly,
+            typeof(FsmHub.Modules.Timetable.TimetableModule).Assembly, typeof(FsmHub.Modules.Resources.ResourcesModule).Assembly,
+            typeof(FsmHub.Modules.Announcements.AnnouncementsModule).Assembly, typeof(FsmHub.Modules.Communities.CommunitiesModule).Assembly,
+            typeof(FsmHub.Modules.Network.NetworkModule).Assembly,
+        };
+        var duplicates = assemblies.SelectMany(a => a.GetReferencedAssemblies().Where(r => r.Name!.StartsWith("FsmHub.Modules.", StringComparison.Ordinal))
+                .Select(System.Reflection.Assembly.Load).Append(a))
+            .Distinct()
+            .SelectMany(a => a.GetExportedTypes())
+            .Where(t => !t.IsNested && (t.Namespace ?? string.Empty).StartsWith("FsmHub.Modules.", StringComparison.Ordinal))
+            // Exposés par l'API : les énumérations, et les types des couches Application / Contracts (pas les entités).
+            .Where(t => t.IsEnum || !(t.Namespace!.EndsWith(".Domain", StringComparison.Ordinal) || t.Namespace.EndsWith(".Infrastructure", StringComparison.Ordinal)))
+            .Where(t => !(t.IsAbstract && t.IsSealed))
+            .GroupBy(t => t.Name)
+            .Where(g => g.Select(t => t.FullName).Distinct().Count() > 1 && !g.Key.EndsWith("Module", StringComparison.Ordinal))
+            .Select(g => $"{g.Key} ({string.Join(", ", g.Select(t => t.Namespace))})")
+            .ToList();
+
+        Assert.True(duplicates.Count == 0, "Noms en double : " + string.Join("; ", duplicates));
     }
 }

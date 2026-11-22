@@ -56,6 +56,49 @@ public sealed class SkiaDocumentProcessor : IDocumentProcessor
         return new ProcessedFile(output.ToArray(), FileKind.Pdf, photos.Count);
     }
 
+    public WebpImage ToWebp(byte[] content, int width, int? height = null)
+    {
+        using var source = DecodeUpright(content);
+        int w, h;
+        SKRectI crop;
+        if (height is { } fixedHeight)
+        {
+            // Recadrage centré au bon format, puis mise à l'échelle exacte.
+            (w, h) = (width, fixedHeight);
+            var ratio = (double)w / h;
+            var cw = source.Width;
+            var ch = (int)Math.Round(cw / ratio);
+            if (ch > source.Height)
+            {
+                ch = source.Height;
+                cw = (int)Math.Round(ch * ratio);
+            }
+
+            var x = (source.Width - cw) / 2;
+            var y = (source.Height - ch) / 2;
+            crop = new SKRectI(x, y, x + cw, y + ch);
+        }
+        else
+        {
+            var scale = Math.Min(1.0, (double)width / Math.Max(source.Width, source.Height));
+            (w, h) = (Math.Max(1, (int)(source.Width * scale)), Math.Max(1, (int)(source.Height * scale)));
+            crop = new SKRectI(0, 0, source.Width, source.Height);
+        }
+
+        using var target = new SKBitmap(new SKImageInfo(w, h, SKColorType.Rgba8888, SKAlphaType.Premul));
+        using (var canvas = new SKCanvas(target))
+        {
+            canvas.Clear(SKColors.White);
+            using var image = SKImage.FromBitmap(source);
+            canvas.DrawImage(image, SKRect.Create(crop.Left, crop.Top, crop.Width, crop.Height), SKRect.Create(0, 0, w, h),
+                new SKSamplingOptions(SKCubicResampler.Mitchell));
+        }
+
+        using var encoded = SKImage.FromBitmap(target);
+        using var data = encoded.Encode(SKEncodedImageFormat.Webp, FileLimits.JpegQuality);
+        return new WebpImage(data.ToArray(), w, h);
+    }
+
     /// <summary>Décode, applique l'orientation EXIF et réduit si besoin.</summary>
     private static SKBitmap DecodeUpright(byte[] content)
     {

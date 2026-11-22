@@ -12,6 +12,7 @@ import { ThemeSwitch } from "../components/ThemeSwitch";
 import { Alert, ErrorAlert } from "../components/ui";
 import { formatDate, roleLabels, UNIVERSITY_DOMAIN, verificationLabels } from "../format";
 import { confirmAction } from "../components/Feedback";
+import { BlockedAccounts, NetworkPrivacy } from "../network/SettingsSections";
 
 /**
  * Profil façon réseau social : en-tête (bannière neutre, initiales, nom, classe, statut), puis des cartes de
@@ -27,23 +28,18 @@ export function ProfilePage() {
   const name = `${user.firstName} ${user.lastName}`;
 
   return (
-    <main className="page page-profile">
-      <h1 className="sr-only">Mon profil</h1>
-      <section className="profile-head">
-        <div className="profile-banner" aria-hidden />
-        <div className="profile-id">
-          <PersonAvatar name={name} size={104} />
-          <h2>{name}</h2>
-          <p className="muted">{[roleLabels[user.role], user.group?.fullName].filter(Boolean).join(" · ")}</p>
-          {student && (
-            <p className="badges">
-              {user.isVerified
-                ? <span className="badge badge-success">Compte vérifié</span>
-                : <span className="badge badge-warning">Compte non vérifié</span>}
-            </p>
-          )}
+    <main className="page page-profile page-settings">
+      <header className="settings-head">
+        <PersonAvatar name={name} size={56} />
+        <div>
+          <h1>Paramètres</h1>
+          <p className="muted small">{[name, roleLabels[user.role], user.group?.fullName].filter(Boolean).join(" · ")}
+            {student && (user.isVerified
+              ? <> · <span className="badge badge-success">Compte vérifié</span></>
+              : <> · <span className="badge badge-warning">Compte non vérifié</span></>)}
+          </p>
         </div>
-      </section>
+      </header>
 
       <div className="stack">
         {notice && <Alert kind="success">{notice}</Alert>}
@@ -91,6 +87,7 @@ export function ProfilePage() {
 
         {(!student || user.isVerified) && <MyClubs />}
         {(!student || user.isVerified) && <SearchVisibility hidden={user.hideFromSearch ?? false} />}
+        {(!student || user.isVerified) && <BlockedAccounts />}
 
         <section className="card settings-card">
           <h2>Apparence</h2>
@@ -161,9 +158,10 @@ function SearchVisibility({ hidden }: { hidden: boolean }) {
       <h2>Confidentialité</h2>
       <label className="check settings-toggle">
         <input type="checkbox" checked={value} onChange={(e) => save.mutate(e.target.checked)} />
-        <span><strong>Ne pas apparaître dans les recherches</strong> : on ne pourra plus te trouver par ton nom pour t'inviter dans un groupe. Ton adresse e-mail n'est jamais montrée.</span>
+        <span><strong>Ne pas apparaître dans les recherches</strong> : on ne pourra plus te trouver par ton nom pour t'inviter dans un groupe, et tu n'apparais pas dans les suggestions de connexions. Ton adresse e-mail n'est jamais montrée.</span>
       </label>
       <ErrorAlert error={save.error} />
+      <NetworkPrivacy />
     </section>
   );
 }

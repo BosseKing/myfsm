@@ -1,6 +1,6 @@
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { useEffect, useRef, useState, type ReactNode } from "react";
-import { Link, NavLink, useNavigate, useParams, useSearchParams } from "react-router";
+import { Link, useNavigate, useParams, useSearchParams } from "react-router";
 import { api, call } from "../api/client";
 import { isStudent } from "../auth/session";
 import { useMe } from "../auth/useMe";
@@ -19,16 +19,6 @@ import { CommunityAvatar, CommunityCard, CommunityStrip, PostComments, PostItem 
 import { BackLink } from "../components/Social";
 import { confirmAction } from "../components/Feedback";
 import { SkeletonFeed, SkeletonGrid } from "../components/Feedback";
-
-/** Sous-onglets de l'onglet Clubs. */
-export function ClubsTabs() {
-  return (
-    <nav className="sub-tabs" aria-label="Clubs et groupes">
-      <NavLink to="/clubs" end>Clubs</NavLink>
-      <NavLink to="/groupes">Groupes</NavLink>
-    </nav>
-  );
-}
 
 function useVerified() {
   const user = useMe();
@@ -66,7 +56,6 @@ export function ClubsPage() {
 
   return (
     <main className="page page-wide-md">
-      <ClubsTabs />
       <header className="res-head">
         <div>
           <h1>Clubs</h1>
@@ -132,7 +121,6 @@ export function GroupsPage() {
 
   return (
     <main className="page page-wide-md">
-      <ClubsTabs />
       <header className="res-head">
         <div>
           <h1>Groupes</h1>

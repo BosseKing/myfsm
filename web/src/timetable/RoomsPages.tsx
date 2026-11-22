@@ -12,16 +12,18 @@ import { formatDateTime } from "../format";
 import { KindPill } from "./components";
 import {
   floorLabel, ROOM_TYPES, roomMeta, roomPath, roomTypeLabel, statusMessage, useRoomFilters,
-  type FavoriteRoom, type FreeRoom, type RoomType,
+  roomKey, type FavoriteRoom, type FreeRoom, type RoomDto, type RoomType,
 } from "./rooms";
 import { addDays, formatDayMonth, formatLongDay, formatWeekday, formatWeekRange } from "./timetable";
 
-/** Sous-onglets de l'onglet Emploi du temps. */
+/** Sous-onglets de l'onglet Emploi du temps : sur mobile seulement (sur ordinateur, « Salles » est un onglet à part). */
 export function TimetableTabs() {
+  const user = useMe();
+  if (user.role === "Enseignant") return null; // pas d’emploi du temps de classe : « Salles » est dans le menu
   return (
     <nav className="sub-tabs tt-subtabs" aria-label="Emploi du temps">
       <NavLink to="/emploi-du-temps" end>Ma semaine</NavLink>
-      <NavLink to="/emploi-du-temps/salles">Salles</NavLink>
+      <NavLink to="/salles">Salles</NavLink>
     </nav>
   );
 }
@@ -49,8 +51,35 @@ export function RoomsPage() {
           <button type="button" aria-pressed={mode === "chercher"} onClick={() => setParams({ mode: "chercher" }, { replace: true })}><Icon name="search" size={16} /> Chercher un créneau</button>
         </div>
       </header>
+      <RoomFinder rooms={filters.data?.rooms ?? []} />
       {mode === "maintenant" ? <NowView /> : <SearchView />}
     </main>
+  );
+}
+
+/** « Trouver une salle » : recherche par nom dans le catalogue (sans accents, « inf 301 » trouve « INF.301 »). */
+function RoomFinder({ rooms }: { rooms: RoomDto[] }) {
+  const [q, setQ] = useState("");
+  const needle = roomKey(q);
+  const found = needle ? rooms.filter((r) => r.key.includes(needle) || roomKey(r.name).includes(needle)).slice(0, 8) : [];
+  return (
+    <div className="room-finder">
+      <label className="room-finder-field">
+        <Icon name="search" size={18} />
+        <input type="search" value={q} onChange={(e) => setQ(e.target.value)} placeholder="Trouver une salle (ex. 201, A-1, INF)" aria-label="Trouver une salle" />
+      </label>
+      {needle && (found.length === 0
+        ? <p className="muted small room-finder-empty">Aucune salle ne correspond à « {q.trim()} ».</p>
+        : <ul className="row-list room-finder-list">{found.map((r) => (
+            <li key={r.key} className="row-item">
+              <Link to={roomPath(r.key, true)} className="room-row-main">
+                <span className="i-avatar" style={{ width: 36, height: 36 }}><Icon name="door" size={18} /></span>
+                <span className="row-main"><span className="row-title"><strong>{r.name}</strong></span><span className="row-sub">{roomMeta(r)}</span></span>
+                <Icon name="chevronRight" size={18} />
+              </Link>
+            </li>))}
+          </ul>)}
+    </div>
   );
 }
 
@@ -115,7 +144,7 @@ function FreeRoomRow({ r }: { r: FreeRoom }) {
   return (
     <li className="row-item room-row">
       <Link to={roomPath(r.room.key, true)} className="room-row-main">
-        <span className="i-avatar" style={{ width: 40, height: 40 }}><Icon name={r.room.type === "Amphi" ? "users" : r.room.type === "Labo" ? "monitor" : "pin"} size={18} /></span>
+        <span className="i-avatar" style={{ width: 40, height: 40 }}><Icon name={r.room.type === "Amphi" ? "users" : r.room.type === "Labo" ? "monitor" : "door"} size={18} /></span>
         <span className="row-main">
           <span className="row-title"><strong>{r.room.name}</strong>
             {r.isFavorite && <span className="badge badge-primary">Épinglée</span>}
@@ -235,15 +264,15 @@ export function RoomPage() {
   });
 
   const days = useMemo(() => detail.data?.days ?? [], [detail.data]);
-  if (detail.isPending) return <main className="page page-rooms"><BackLink to="/emploi-du-temps/salles">Salles libres</BackLink><SkeletonRows count={4} /></main>;
-  if (detail.isError) return <main className="page"><BackLink to="/emploi-du-temps/salles">Salles libres</BackLink><ErrorAlert error={detail.error} /></main>;
+  if (detail.isPending) return <main className="page page-rooms"><BackLink to="/salles">Salles libres</BackLink><SkeletonRows count={4} /></main>;
+  if (detail.isError) return <main className="page"><BackLink to="/salles">Salles libres</BackLink><ErrorAlert error={detail.error} /></main>;
   const d = detail.data;
   const n = d.now;
   const verified = user.role !== "Etudiant" && user.role !== "Delegue" ? true : user.isVerified;
 
   return (
     <main className="page page-rooms">
-      <BackLink to="/emploi-du-temps/salles">Salles libres</BackLink>
+      <BackLink to="/salles">Salles libres</BackLink>
       <section className="room-head">
         <span className="i-avatar" style={{ width: 56, height: 56 }}><Icon name={d.room.type === "Amphi" ? "users" : d.room.type === "Labo" ? "monitor" : "pin"} size={26} /></span>
         <div className="room-head-main">

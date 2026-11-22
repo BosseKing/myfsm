@@ -6,6 +6,17 @@ namespace FsmHub.Modules.Resources.Infrastructure;
 /// <summary>Regroupement par matière et par jour (heure de Tunis), calculé par PostgreSQL.</summary>
 internal sealed class ResourceFeed(ResourcesDbContext db) : IResourceFeed
 {
+    public async Task<SharedResourcePage> SharedByAsync(Guid uploaderId, int take, CancellationToken cancellationToken = default)
+    {
+        var query = db.Resources.AsNoTracking().Where(r => r.UploaderId == uploaderId && !r.Anonymous && r.Status == Domain.ResourceStatus.Visible);
+        var total = await query.CountAsync(cancellationToken);
+        var items = await query.OrderByDescending(r => r.CreatedAt).Take(take)
+            .Select(r => new { r.Id, r.Title, r.Type, r.SubjectName, r.Program, r.Level, r.CreatedAt })
+            .ToListAsync(cancellationToken);
+        return new SharedResourcePage(
+            items.Select(r => new SharedResource(r.Id, r.Title, r.Type.ToString(), r.SubjectName, r.Program, r.Level, r.CreatedAt)).ToList(), total);
+    }
+
     public async Task<IReadOnlyList<ResourceFeedGroup>> GetGroupsAsync(
         string program, int level, Guid viewerId, DateTimeOffset since, DateTimeOffset? before, int take, CancellationToken cancellationToken = default)
     {

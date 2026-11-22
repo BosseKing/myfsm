@@ -29,6 +29,28 @@ public sealed class DelegateAndGroupTests(FsmHubApiFactory factory)
     }
 
     [Fact]
+    public async Task The_admin_can_revoke_a_verification_and_a_delegate_becomes_a_student_again()
+    {
+        var delegateSession = await CreateDelegateAsync("LEEA1TD1TP2");
+        var admin = await _api.LoginAdminAsync();
+
+        var revoked = await _api.SendAsync(HttpMethod.Post, $"/api/admin/users/{delegateSession.User.Id}/unverify", accessToken: admin.AccessToken);
+        Assert.Equal(HttpStatusCode.OK, revoked.StatusCode);
+        var user = (await revoked.Content.ReadFromJsonAsync<AdminUserResponse>(Json.Options))!;
+        Assert.False(user.IsVerified);
+        Assert.Equal(UserRole.Etudiant, user.Role);
+
+        // Sessions révoquées : le jeton de refresh ne marche plus, l'accès limité s'applique à la reconnexion.
+        Assert.Equal(HttpStatusCode.Unauthorized, (await _api.RefreshAsync(delegateSession)).StatusCode);
+        var again = await _api.LoginAsync(delegateSession.Email, delegateSession.Password);
+        Assert.False(again.User.IsVerified);
+
+        // Idempotent, et une nouvelle validation reste possible.
+        Assert.Equal(HttpStatusCode.OK, (await _api.SendAsync(HttpMethod.Post, $"/api/admin/users/{delegateSession.User.Id}/unverify", accessToken: admin.AccessToken)).StatusCode);
+        Assert.Equal(HttpStatusCode.OK, (await _api.SendAsync(HttpMethod.Post, $"/api/admin/users/{delegateSession.User.Id}/verify", accessToken: admin.AccessToken)).StatusCode);
+    }
+
+    [Fact]
     public async Task Delegate_cannot_verify_a_student_from_another_class()
     {
         var delegateSession = await CreateDelegateAsync("LEEA1TD1TP2");

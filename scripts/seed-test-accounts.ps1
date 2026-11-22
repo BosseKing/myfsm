@@ -99,6 +99,27 @@ foreach ($name in 'LEEA1ATD1TP1', 'LEEA1ATD1TP2') {
     if (-not $groupIds.ContainsKey($name)) { throw "Classe $name absente de /api/groups/tree." }
 }
 
+# ---------- 2 bis. État forcé (1/2) : comptes de test réactivés ----------
+# Le seed remet chaque compte de test dans l'état décrit par le guide, à chaque exécution : un compte suspendu
+# pendant un test manuel est d'abord réactivé (etudiant.suspendu est de nouveau suspendu à la fin).
+$testEmails = @(
+    'etudiant.nonverifie@example.com', 'etudiant.autreclasse@example.com', 'etudiant.verifie@example.com', 'delegue@example.com',
+    'delegue2@example.com', 'etudiant.td2@example.com', 'etudiant.mpsd@example.com', 'club.responsable@example.com',
+    'club.admin@example.com', 'club.redacteur@example.com', 'etudiant.invite@example.com', 'etudiant.suspendu@example.com',
+    'enseignant@example.com')
+function Find-TestUser([string]$Email) {
+    $r = Invoke-Api GET "$ApiUrl/api/admin/users?search=$([uri]::EscapeDataString($Email))&pageSize=5" $null $adminToken
+    Assert-Status $r 200 "Recherche $Email"
+    return @($r.Body.items) | Where-Object { $_.email -eq $Email } | Select-Object -First 1
+}
+foreach ($email in $testEmails) {
+    $u = Find-TestUser $email
+    if ($u -and $u.status -eq 'Suspended') {
+        Assert-Status (Invoke-Api POST "$ApiUrl/api/admin/users/$($u.id)/reactivate" $null $adminToken) 204 "Réactivation $email"
+        Write-Host "  $email : réactivé (était suspendu)"
+    }
+}
+
 # ---------- 3. Étudiants ----------
 # Jetons mis en cache : une seule connexion par compte (la connexion est limitée par minute).
 $script:tokens = @{}
@@ -324,6 +345,81 @@ $suspended = Register-Student 'etudiant.suspendu@example.com' 'Walid' 'Suspendu'
 $ids.suspendu = $suspended.User.id
 if (-not $suspended.User.isVerified) { $null = Invoke-Api POST "$ApiUrl/api/admin/users/$($ids.suspendu)/verify" $null $adminToken }
 
+# ---------- 7 bis. État forcé (2/2) : vérification, rôle, réglages et réseau des comptes de test ----------
+Write-Host 'État des comptes de test :'
+$expectedState = [ordered]@{
+    'etudiant.nonverifie@example.com'  = @{ Verified = $false; Role = 'Etudiant'; Group = 'LEEA1ATD1TP1' }
+    'etudiant.autreclasse@example.com' = @{ Verified = $false; Role = 'Etudiant'; Group = 'LEEA1ATD1TP2' }
+    'etudiant.verifie@example.com'     = @{ Verified = $true; Role = 'Etudiant'; Group = 'LEEA1ATD1TP1' }
+    'delegue@example.com'              = @{ Verified = $true; Role = 'Delegue'; Group = 'LEEA1ATD1TP1' }
+    'delegue2@example.com'             = @{ Verified = $true; Role = 'Delegue'; Group = 'MPSD1-pinfo' }
+    'etudiant.td2@example.com'         = @{ Verified = $true; Role = 'Etudiant'; Group = 'LEEA1ATD2TP3' }
+    'etudiant.mpsd@example.com'        = @{ Verified = $true; Role = 'Etudiant'; Group = 'MPSD1-pmaths' }
+    'club.responsable@example.com'     = @{ Verified = $true; Role = 'Etudiant'; Group = 'LEEA1ATD1TP2' }
+    'club.admin@example.com'           = @{ Verified = $true; Role = 'Etudiant'; Group = 'LEEA1ATD1TP1' }
+    'club.redacteur@example.com'       = @{ Verified = $true; Role = 'Etudiant'; Group = 'LEEA1ATD2TP3' }
+    'etudiant.invite@example.com'      = @{ Verified = $true; Role = 'Etudiant'; Group = 'LEEA1ATD1TP2' }
+    'etudiant.suspendu@example.com'    = @{ Verified = $true; Role = 'Etudiant'; Group = 'LEEA1ATD1TP1' }
+}
+$testIds = @{}
+foreach ($email in $expectedState.Keys) {
+    $want = $expectedState[$email]
+    $u = Find-TestUser $email
+    if (-not $u) { throw "Compte de test introuvable : $email" }
+    $testIds[$email] = $u.id
+    $changes = @()
+    if ($u.isVerified -and -not $want.Verified) {
+        Assert-Status (Invoke-Api POST "$ApiUrl/api/admin/users/$($u.id)/unverify" $null $adminToken) 200 "Retrait de vérification $email"
+        $script:tokens.Remove($email)   # sessions révoquées : nouvelle connexion si besoin
+        $changes += 'non vérifié'
+    }
+    elseif (-not $u.isVerified -and $want.Verified) {
+        Assert-Status (Invoke-Api POST "$ApiUrl/api/admin/users/$($u.id)/verify" $null $adminToken) 200 "Validation $email"
+        $changes += 'vérifié'
+    }
+    $role = if ($u.isVerified -and -not $want.Verified) { 'Etudiant' } else { $u.role }
+    if ($role -ne $want.Role) {
+        Assert-Status (Invoke-Api PUT "$ApiUrl/api/admin/users/$($u.id)/role" @{ role = $want.Role } $adminToken) 204 "Rôle $email"
+        $changes += $want.Role
+    }
+    if ($u.group -and $u.group.fullName -ne $want.Group) {
+        Write-Warning "$email est dans la classe $($u.group.fullName) (attendu : $($want.Group)) : le changement de classe n'est pas forçable par l'API (1 par mois). Remettez la base à zéro (scripts/reset-local.ps1) si le guide en dépend."
+    }
+    $null = Invoke-Api DELETE "$ApiUrl/api/admin/users/$($u.id)/posting-suspension" $null $adminToken
+    if ($changes.Count -gt 0) { Write-Host "  $email : $($changes -join ', ')" }
+}
+$teacher = Find-TestUser 'enseignant@example.com'
+if ($teacher) { $null = Invoke-Api DELETE "$ApiUrl/api/admin/users/$($teacher.id)/posting-suspension" $null $adminToken }
+
+# Réglages et réseau des comptes vérifiés : visibles dans les recherches, confidentialité par défaut, aucun blocage,
+# aucune demande en attente, seulement les connexions du seed (recréées plus bas avec les demandes et le blocage attendus).
+$expectedPairs = @(
+    'etudiant.verifie|delegue', 'etudiant.verifie|club.responsable', 'etudiant.verifie|etudiant.td2',
+    'delegue|club.admin', 'club.responsable|club.admin', 'etudiant.suspendu|etudiant.verifie')
+$nameById = @{}
+foreach ($email in $testIds.Keys) { $nameById[$testIds[$email]] = $email.Split('@')[0] }
+foreach ($email in $expectedState.Keys | Where-Object { $expectedState[$_].Verified }) {
+    $t = Get-Token $email $Password
+    $me = $email.Split('@')[0]
+    $null = Invoke-Api PUT "$ApiUrl/api/me/search-visibility" @{ hidden = $false } $t
+    $null = Invoke-Api PUT "$ApiUrl/api/me/profile/privacy" @{ requestPolicy = 'TousLesComptes'; connectionsVisibility = 'TousLesComptes' } $t
+    foreach ($b in @((Invoke-Api GET "$ApiUrl/api/blocks" $null $t).Body)) {
+        if ($b) { $null = Invoke-Api DELETE "$ApiUrl/api/blocks/$($b.userId)" $null $t }
+    }
+    foreach ($r in @((Invoke-Api GET "$ApiUrl/api/connections/requests?direction=Envoyees" $null $t).Body)) {
+        if ($r) { $null = Invoke-Api DELETE "$ApiUrl/api/connections/requests/$($r.id)" $null $t }
+    }
+    foreach ($c in @((Invoke-Api GET "$ApiUrl/api/connections" $null $t).Body)) {
+        if (-not $c) { continue }
+        $other = $nameById[$c.person.userId]
+        if ($other -and -not ($expectedPairs -contains "$me|$other" -or $expectedPairs -contains "$other|$me")) {
+            $null = Invoke-Api DELETE "$ApiUrl/api/connections/$($c.person.userId)" $null $t
+            Write-Host "  connexion retirée : $me ↔ $other"
+        }
+    }
+}
+Write-Host '  vérification, rôles, publication, recherche, confidentialité, blocages et demandes remis à l''état du guide'
+
 $null = Get-Token 'etudiant.verifie@example.com' $Password
 $null = Get-Token 'delegue@example.com' $Password
 $verifiedId = $script:userIds['etudiant.verifie@example.com']
@@ -413,6 +509,67 @@ else {
     $null = Publish $tok['delegue'] $secret @{ body = 'Rendu intermédiaire le 15 : chacun relit sa partie avant jeudi.' }
     Write-Host '  Projet tutoré L1 : groupe secret, invitation en attente pour etudiant.invite@example.com'
 }
+
+# ---------- 8 bis. Réseau : profils, connexions, demandes, blocage, publications ----------
+Write-Host 'Réseau :'
+$tok['etudiant.invite'] = Get-Token 'etudiant.invite@example.com' $Password
+$tok['enseignant'] = $teacherToken
+function Connect-People([string]$From, [string]$To, [string]$ToId) {
+    $r = Invoke-Api POST "$ApiUrl/api/connections/requests" @{ userId = $ToId; message = $null } $tok[$From]
+    if ($r.Status -eq 200 -and -not $r.Body.connected) {
+        Assert-Status (Invoke-Api POST "$ApiUrl/api/connections/requests/$($r.Body.requestId)/accept" $null $tok[$To]) 204 "Connexion $From → $To"
+    }
+    elseif (@(200, 409) -notcontains $r.Status) { Assert-Status $r 200 "Demande $From → $To" }
+}
+$tok['etudiant.suspendu'] = Get-Token 'etudiant.suspendu@example.com' $Password
+Connect-People 'etudiant.verifie' 'delegue' $delegateId
+Connect-People 'etudiant.verifie' 'club.responsable' $ids.clubResp
+Connect-People 'etudiant.verifie' 'etudiant.td2' $ids.td2
+Connect-People 'delegue' 'club.admin' $ids.clubAdmin
+Connect-People 'club.responsable' 'club.admin' $ids.clubAdmin
+# Connexion du compte suspendu : conservée pendant la suspension, retrouvée à la réactivation.
+Connect-People 'etudiant.suspendu' 'etudiant.verifie' $verifiedId
+
+# Demandes en attente : une reçue (avec un petit mot) et une envoyée par etudiant.verifie.
+$received = Invoke-Api POST "$ApiUrl/api/connections/requests" @{ userId = $verifiedId; message = 'Salut Yasmine ! On est ensemble au Club Robotique, on se connecte ?' } $tok['club.redacteur']
+if ($received.Status -eq 429) { Write-Warning 'etudiant.verifie a refusé la demande de club.redacteur pendant un test : 30 jours d''attente, invitation non recréée.' }
+$sent = Invoke-Api POST "$ApiUrl/api/connections/requests" @{ userId = $ids.mpsd; message = $null } $tok['etudiant.verifie']
+if ($sent.Status -eq 429) { Write-Warning 'etudiant.mpsd a refusé une demande de etudiant.verifie pendant un test : 30 jours d''attente, demande envoyée non recréée.' }
+
+# Blocage : etudiant.verifie a bloqué etudiant.invite (Paramètres → Comptes bloqués).
+Assert-Status (Invoke-Api PUT "$ApiUrl/api/blocks/$($ids.invite)" $null $tok['etudiant.verifie']) 204 'Blocage'
+
+# Profils : bio, compétences, liens.
+$null = Invoke-Api PUT "$ApiUrl/api/me/profile" @{
+    bio = "Étudiante en LEEA 1. Passionnée d'électronique embarquée et de robotique. Trésorière du Club Robotique."
+    tags = @('Électronique', 'Arduino', 'Python', 'Robotique', 'Travail en équipe')
+    linkedIn = 'https://www.linkedin.com/in/yasmine-exemple'; gitHub = 'https://github.com/yasmine-exemple'; website = $null
+} $tok['etudiant.verifie']
+$null = Invoke-Api PUT "$ApiUrl/api/me/profile" @{ bio = 'Responsable du Club Robotique. On construit un robot suiveur de ligne pour la compétition nationale.'; tags = @('Robotique', 'C++', 'Impression 3D'); linkedIn = $null; gitHub = 'https://github.com/rania-exemple'; website = $null } $tok['club.responsable']
+$null = Invoke-Api PUT "$ApiUrl/api/me/profile" @{ bio = "Enseignante d'électronique. Questions de cours : passez au bureau 214 le mardi."; tags = @('Électronique analogique', 'Circuits'); linkedIn = $null; gitHub = $null; website = $null } $tok['enseignant']
+# Confidentialité : club.admin ne montre ses connexions qu'à lui-même (« Moi seul » : nombre en commun sans noms).
+$null = Invoke-Api PUT "$ApiUrl/api/me/profile/privacy" @{ requestPolicy = 'TousLesComptes'; connectionsVisibility = 'MoiSeul' } $tok['club.admin']
+
+# Publications des deux visibilités (une seule fois).
+$me = Invoke-Api GET "$ApiUrl/api/me/profile" $null $tok['etudiant.verifie']
+$existing = Invoke-Api GET "$ApiUrl/api/profiles/$($me.Body.handle)/posts" $null $tok['etudiant.verifie']
+if (@($existing.Body.items).Count -eq 0) {
+    function Post-Network([string]$Who, [string]$Body, [string]$Visibility, [string]$Video = $null) {
+        $r = Invoke-Api POST "$ApiUrl/api/network/posts" @{ body = $Body; visibility = $Visibility; imageIds = @(); videoUrl = $Video } $tok[$Who]
+        Assert-Status $r 200 "Publication réseau ($Who)"
+        return $r.Body.id
+    }
+    $p1 = Post-Network 'etudiant.verifie' "Premier prototype de notre **robot suiveur de ligne** qui fonctionne ! Merci à toute l'équipe du club." 'Fsm'
+    $p2 = Post-Network 'delegue' "Rappel pour ma classe : on se retrouve jeudi à 13 h pour préparer l'exposé." 'Connexions'
+    $null = Post-Network 'club.responsable' 'La finale de la compétition de robotique de l''an dernier, pour se motiver :' 'Fsm' 'https://www.youtube.com/watch?v=dQw4w9WgXcQ'
+    $null = Post-Network 'etudiant.td2' 'Quelqu''un a les corrigés du TD 3 de circuits ? Je partage les miens en échange.' 'Connexions'
+    foreach ($who in 'delegue', 'club.responsable', 'etudiant.td2') { $null = Invoke-Api PUT "$ApiUrl/api/network/posts/$p1/like" $null $tok[$who] }
+    $c = Invoke-Api POST "$ApiUrl/api/network/posts/$p1/comments" @{ body = 'Bravo ! Il sera prêt pour la compétition ?'; parentId = $null } $tok['delegue']
+    $null = Invoke-Api POST "$ApiUrl/api/network/posts/$p1/comments" @{ body = "On l'espère, il reste les capteurs à régler."; parentId = $c.Body.id } $tok['etudiant.verifie']
+    $null = Invoke-Api PUT "$ApiUrl/api/network/posts/$p2/like" $null $tok['etudiant.verifie']
+}
+Write-Host '  6 connexions, 2 demandes en attente (reçue et envoyée par etudiant.verifie), 1 blocage (etudiant.verifie → etudiant.invite), 4 publications (Toute la FSM / Mes connexions)'
+
 
 $s = Invoke-Api POST "$ApiUrl/api/admin/users/$($ids.suspendu)/suspend" $null $adminToken
 if (@(204, 409) -notcontains $s.Status) { Assert-Status $s 204 'Suspension du compte de test' }

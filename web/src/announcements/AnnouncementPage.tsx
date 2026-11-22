@@ -308,6 +308,7 @@ function CommentItem({ c, onChange, onReply, reply, children }: { c: CommentDto;
   });
   return (
     <CommentBubble author={c.authorName} badge={<RoleBadge role={c.authorRole} />} time={formatRelative(c.createdAt)} body={c.body} onReply={onReply} reply={reply}
+      avatarUrl={c.authorAvatarUrl} profile={c.authorHandle ? `/membres/${c.authorHandle}` : null}
       note={c.status === "Masque" ? "Masqué après des signalements : en attente d'un modérateur." : undefined}
       footer={c.reportedByMe ? <span>· Signalé</span> : undefined}
       menu={[

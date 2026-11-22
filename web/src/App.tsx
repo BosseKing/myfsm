@@ -12,6 +12,9 @@ import { InvitationPage } from "./pages/InvitationPage";
 import { LandingPage } from "./pages/landing/LandingPage";
 import { LoginPage } from "./pages/LoginPage";
 import { ProfilePage } from "./pages/ProfilePage";
+import { MemberPage, MyProfileRedirect } from "./network/MemberPage";
+import { NetworkPage } from "./network/NetworkPage";
+import { NetworkPostPage } from "./network/posts";
 import { RegisterPage } from "./pages/RegisterPage";
 import { VerificationPage } from "./pages/VerificationPage";
 import { ResourcesHomePage, SubjectPage } from "./resources/BrowsePages";
@@ -71,9 +74,14 @@ const router = createBrowserRouter([
           { path: "/groupes/:slug/gerer", element: <ManagePage kind="Groupe" /> },
           { path: "/publications/:id", element: <PostPage /> },
           { path: "/emploi-du-temps", element: <WeekPage /> },
-          { path: "/emploi-du-temps/salles", element: <RoomsPage /> },
-          { path: "/emploi-du-temps/salles/:key", element: <RoomPage /> },
-          { path: "/profil", element: <ProfilePage /> },
+          { path: "/salles", element: <RoomsPage /> },
+          { path: "/salles/:key", element: <RoomPage /> },
+          { path: "/emploi-du-temps/salles", element: <Navigate to="/salles" replace /> },
+          { path: "/parametres", element: <ProfilePage /> },
+          { path: "/profil", element: <MyProfileRedirect /> },
+          { path: "/membres/:handle", element: <MemberPage /> },
+          { path: "/reseau", element: <NetworkPage /> },
+          { path: "/reseau/publications/:id", element: <NetworkPostPage /> },
           { path: "/ressources", element: <ResourcesHomePage /> },
           { path: "/ressources/matiere/:subject", element: <SubjectPage /> },
           { path: "/ressources/deposer", element: <DepositPage /> },

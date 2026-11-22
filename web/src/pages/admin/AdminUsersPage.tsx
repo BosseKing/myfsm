@@ -10,6 +10,7 @@ import { PersonAvatar } from "../../components/Social";
 import "./admin.css";
 import { formatDate, formatDateTime, roleLabels, statusLabels, verificationLabels } from "../../format";
 import { confirmAction } from "../../components/Feedback";
+import { PostingSuspensionModal, useLiftSuspension, usePostingSuspensions } from "../../network/AdminNetwork";
 
 type User = Schemas["AdminUserResponse"];
 type Role = Schemas["UserRole"];
@@ -124,11 +125,16 @@ function UserRow({ user }: { user: User }) {
   const isStudent = user.role === "Etudiant" || user.role === "Delegue";
   const path = { params: { path: { userId: user.id } } };
   const name = `${user.firstName} ${user.lastName}`;
+  const suspensions = usePostingSuspensions();
+  const ban = suspensions.data?.find((s) => s.userId === user.id);
+  const [suspending, setSuspending] = useState(false);
+  const lift = useLiftSuspension(name);
 
   const action = useMutation({
-    mutationFn: async (kind: "verify" | "suspend" | "reactivate" | "invite" | "promote" | "demote") => {
+    mutationFn: async (kind: "verify" | "unverify" | "suspend" | "reactivate" | "invite" | "promote" | "demote") => {
       switch (kind) {
         case "verify": await call(api.POST("/api/admin/users/{userId}/verify", path)); return "Compte validé.";
+        case "unverify": await call(api.POST("/api/admin/users/{userId}/unverify", path)); return "Vérification retirée, sessions fermées.";
         case "suspend": await call(api.POST("/api/admin/users/{userId}/suspend", path)); return "Compte suspendu, sessions fermées.";
         case "reactivate": await call(api.POST("/api/admin/users/{userId}/reactivate", path)); return "Compte réactivé.";
         case "invite": await call(api.POST("/api/admin/users/{userId}/invitation", path)); return "Nouvelle invitation envoyée.";
@@ -170,6 +176,7 @@ function UserRow({ user }: { user: User }) {
             ? <span className="badge badge-success" title={user.verificationMethod ? verificationLabels[user.verificationMethod] : undefined}>Vérifié</span>
             : <span className="badge badge-warning">Non vérifié</span>)}
           {user.mustReselectGroup && <span className="badge badge-warning">Classe à rechoisir</span>}
+          {ban && <span className="badge badge-warning" title={ban.reason ?? undefined}>Publication suspendue jusqu'au {formatDate(ban.until)}</span>}
         </p>
         <p className="row-sub">{user.email}{user.universityEmail && ` · ${user.universityEmail}`}</p>
         <p className="row-sub">
@@ -183,13 +190,18 @@ function UserRow({ user }: { user: User }) {
         <Menu label={`Actions pour ${name}`} items={[
           user.role === "Etudiant" && { label: "Nommer délégué", icon: "users", onSelect: () => void run("promote") },
           user.role === "Delegue" && { label: "Retirer délégué", icon: "users", onSelect: () => void run("demote") },
+          isStudent && user.isVerified && { label: "Retirer la vérification", icon: "shield", danger: true,
+            onSelect: () => void run("unverify", `Retirer la vérification de ${name} ? Il repasse en accès limité${user.role === "Delegue" ? " et n'est plus délégué" : ""} ; ses sessions seront fermées.`) },
           user.status === "PendingInvitation" && primary === null && { label: "Renvoyer l'invitation", icon: "mail", onSelect: () => void run("invite") },
+          user.status === "Active" && user.id !== me.id && user.role !== "Admin" && !ban && { label: "Suspendre la publication", icon: "clock", onSelect: () => setSuspending(true) },
+          ban && { label: "Lever la suspension de publication", icon: "check", onSelect: () => lift.mutate(user.id) },
           user.status === "Active" && user.id !== me.id && {
             label: "Suspendre le compte", icon: "x", danger: true,
             onSelect: () => void run("suspend", `Suspendre le compte de ${name} ? Ses sessions seront fermées.`),
           },
         ]} />
       </div>
+      {suspending && <PostingSuspensionModal userId={user.id} name={name} onClose={() => setSuspending(false)} />}
     </li>
   );
 }

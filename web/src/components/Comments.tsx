@@ -1,5 +1,7 @@
 import "./detail.css";
 import { useEffect, useRef, type ReactNode } from "react";
+import { Link } from "react-router";
+import { useQueryClient } from "@tanstack/react-query";
 import { useCurrentUser } from "../auth/session";
 import { Icon } from "./Icon";
 import { Menu, type MenuItem } from "./Menu";
@@ -14,13 +16,15 @@ export function CommentComposer({ value, onChange, onSubmit, onCancel, pending, 
   placeholder?: string; autoFocus?: boolean; small?: boolean;
 }) {
   const user = useCurrentUser();
+  // Ma photo (déjà chargée par le menu « Moi ») : jamais de requête ici.
+  const me = useQueryClient().getQueryData<{ avatarSmallUrl?: string | null }>(["network", "me"]);
   const area = useRef<HTMLTextAreaElement>(null);
   useEffect(() => { if (autoFocus) area.current?.focus(); }, [autoFocus]);
   const grow = () => { const el = area.current; if (el) { el.style.height = "auto"; el.style.height = `${Math.min(el.scrollHeight, 220)}px`; } };
   const can = value.trim().length > 0 && !pending;
   return (
     <form className={`cm-composer${small ? " is-small" : ""}`} onSubmit={(e) => { e.preventDefault(); if (can) onSubmit(); }}>
-      <PersonAvatar name={`${user.firstName} ${user.lastName}`} size={small ? 28 : 36} />
+      <PersonAvatar name={`${user.firstName} ${user.lastName}`} url={me?.avatarSmallUrl} size={small ? 28 : 36} />
       <div className="cm-input">
         <textarea ref={area} rows={1} maxLength={max} placeholder={placeholder} aria-label={placeholder} value={value}
           onChange={(e) => { onChange(e.target.value); grow(); }}
@@ -39,16 +43,18 @@ export function CommentComposer({ value, onChange, onSubmit, onCancel, pending, 
 }
 
 /** Un commentaire : avatar, bulle (nom, rôle, texte), puis date, « Répondre » et menu ⋯ ; réponses en dessous. */
-export function CommentBubble({ author, badge, time, body, note, menu, footer, onReply, reply, children }: {
-  author: string; badge?: ReactNode; time: ReactNode; body: string; note?: ReactNode;
+export function CommentBubble({ author, badge, time, body, note, menu, footer, onReply, reply, children, avatarUrl, profile }: {
+  author: string; badge?: ReactNode; time: ReactNode; body: string; note?: ReactNode; avatarUrl?: string | null; profile?: string | null;
   menu?: (MenuItem | false | null | undefined | "" | 0)[]; footer?: ReactNode; onReply?: () => void; reply?: boolean; children?: ReactNode;
 }) {
   return (
     <li className={`cm-item${reply ? " is-reply" : ""}`}>
-      <PersonAvatar name={author} size={reply ? 28 : 36} />
+      {profile
+        ? <Link to={profile} tabIndex={-1} aria-hidden><PersonAvatar name={author} url={avatarUrl} size={reply ? 28 : 36} /></Link>
+        : <PersonAvatar name={author} url={avatarUrl} size={reply ? 28 : 36} />}
       <div className="cm-main">
         <div className="cm-bubble">
-          <p className="cm-author"><strong>{author}</strong> {badge}</p>
+          <p className="cm-author">{profile ? <Link to={profile} className="cm-author-link"><strong>{author}</strong></Link> : <strong>{author}</strong>} {badge}</p>
           {note && <p className="cm-note">{note}</p>}
           <p className="cm-body">{body}</p>
         </div>

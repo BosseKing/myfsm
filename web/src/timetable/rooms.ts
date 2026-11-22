@@ -18,7 +18,7 @@ export function roomKey(name: string) {
   return name.normalize("NFD").replace(/\p{Mn}/gu, "").toLowerCase().replace(/[^\p{L}\p{N}]+/gu, "-").replace(/^-+|-+$/g, "").slice(0, 80);
 }
 
-export const roomPath = (nameOrKey: string, isKey = false) => `/emploi-du-temps/salles/${isKey ? nameOrKey : roomKey(nameOrKey)}`;
+export const roomPath = (nameOrKey: string, isKey = false) => `/salles/${isKey ? nameOrKey : roomKey(nameOrKey)}`;
 
 export const ROOM_TYPES: [RoomType, string][] = [["Salle", "Salle"], ["Amphi", "Amphi"], ["Labo", "Labo"]];
 export const roomTypeLabel = (t: RoomType) => ROOM_TYPES.find(([k]) => k === t)?.[1] ?? t;

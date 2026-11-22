@@ -49,7 +49,7 @@ export default defineConfig({
   ],
   server: {
     port: 3000,
-    proxy: { "/api": { target: apiTarget, changeOrigin: false } },
+    proxy: { "/api": { target: apiTarget, changeOrigin: false }, "/media": { target: apiTarget, changeOrigin: false } },
   },
-  preview: { port: 3000, proxy: { "/api": { target: apiTarget } } },
+  preview: { port: 3000, proxy: { "/api": { target: apiTarget }, "/media": { target: apiTarget } } },
 });

@@ -62,7 +62,9 @@ public sealed record PersonDto(
     Membership Membership,
     string? Position,
     DateTimeOffset? Since,
-    bool IsMe);
+    bool IsMe,
+    string? Handle = null,
+    string? AvatarUrl = null);
 
 public sealed record MembershipRequest(string? Position);
 
@@ -122,7 +124,7 @@ public sealed record PostPage(IReadOnlyList<PostDto> Items, DateTimeOffset? Next
 
 public sealed record PostCommentDto(
     Guid Id, string AuthorName, string AuthorRole, string Body, DateTimeOffset CreatedAt, PostCommentStatus Status,
-    bool IsMine, bool CanDelete, bool CanReport, bool ReportedByMe, Guid? ParentId = null);
+    bool IsMine, bool CanDelete, bool CanReport, bool ReportedByMe, Guid? ParentId = null, string? AuthorHandle = null, string? AuthorAvatarUrl = null);
 
 /// <param name="Body">Texte du commentaire.</param>
 /// <param name="ParentId">Répondre à ce commentaire (une réponse à une réponse est rattachée au commentaire d'origine).</param>

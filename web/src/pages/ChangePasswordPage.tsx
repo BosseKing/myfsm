@@ -19,7 +19,7 @@ export function ChangePasswordPage() {
     mutationFn: () => call(api.POST("/api/auth/password/change", { body: { currentPassword, newPassword, confirmPassword } })),
     onSuccess: (auth) => {
       applyAuth(auth);
-      navigate("/profil", { replace: true, state: { notice: "Mot de passe modifié. Vos autres appareils ont été déconnectés." } });
+      navigate("/parametres", { replace: true, state: { notice: "Mot de passe modifié. Vos autres appareils ont été déconnectés." } });
     },
   });
 
@@ -51,7 +51,7 @@ export function ChangePasswordPage() {
             disabled={!currentPassword || newPassword.length < 8 || newPassword !== confirmPassword}>
             Enregistrer
           </Button>
-          {!forced && <Link className="btn btn-secondary" to="/profil">Annuler</Link>}
+          {!forced && <Link className="btn btn-secondary" to="/parametres">Annuler</Link>}
         </div>
       </form>
     </main>

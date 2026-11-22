@@ -181,3 +181,11 @@
 .dash-item-side { display: flex; flex-direction: column; align-items: flex-end; gap: 2px; color: var(--color-text-secondary); flex: none; }
 .dash-empty { padding: var(--space-3) 0; color: var(--color-text-secondary); font-size: var(--text-sm); }
 .dash-section { margin-top: var(--space-2); }
+
+/* Salles libres maintenant (accueil) */
+.side-rooms-list { display: flex; flex-direction: column; gap: var(--space-1); margin: 0; padding: 0; list-style: none; }
+.side-rooms-list a { display: flex; align-items: center; gap: var(--space-2); padding: var(--space-1) 0; color: var(--color-text); font-size: var(--text-sm); }
+.side-rooms-list a:hover { text-decoration: none; }
+.side-rooms-list a:hover strong { text-decoration: underline; }
+.side-rooms-list strong { flex: 1; min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; font-weight: var(--weight-semibold); }
+.side-rooms-until { flex: none; color: var(--mint-ink); font-weight: var(--weight-semibold); font-variant-numeric: tabular-nums; }

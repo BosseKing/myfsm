@@ -414,6 +414,65 @@ else {
     Write-Host '  Projet tutoré L1 : groupe secret, invitation en attente pour etudiant.invite@example.com'
 }
 
+# ---------- 8 bis. Réseau : profils, connexions, demandes, blocage, publications ----------
+Write-Host 'Réseau :'
+$tok['etudiant.invite'] = Get-Token 'etudiant.invite@example.com' $Password
+$tok['enseignant'] = $teacherToken
+function Connect-People([string]$From, [string]$To, [string]$ToId) {
+    $r = Invoke-Api POST "$ApiUrl/api/connections/requests" @{ userId = $ToId; message = $null } $tok[$From]
+    if ($r.Status -eq 200 -and -not $r.Body.connected) {
+        Assert-Status (Invoke-Api POST "$ApiUrl/api/connections/requests/$($r.Body.requestId)/accept" $null $tok[$To]) 204 "Connexion $From → $To"
+    }
+    elseif (@(200, 409) -notcontains $r.Status) { Assert-Status $r 200 "Demande $From → $To" }
+}
+$tok['etudiant.suspendu'] = Get-Token 'etudiant.suspendu@example.com' $Password
+Connect-People 'etudiant.verifie' 'delegue' $delegateId
+Connect-People 'etudiant.verifie' 'club.responsable' $ids.clubResp
+Connect-People 'etudiant.verifie' 'etudiant.td2' $ids.td2
+Connect-People 'delegue' 'club.admin' $ids.clubAdmin
+Connect-People 'club.responsable' 'club.admin' $ids.clubAdmin
+# Connexion du compte suspendu : conservée pendant la suspension, retrouvée à la réactivation.
+Connect-People 'etudiant.suspendu' 'etudiant.verifie' $verifiedId
+
+# Demandes en attente : une reçue (avec un petit mot) et une envoyée par etudiant.verifie.
+$null = Invoke-Api POST "$ApiUrl/api/connections/requests" @{ userId = $verifiedId; message = 'Salut Yasmine ! On est ensemble au Club Robotique, on se connecte ?' } $tok['club.redacteur']
+$null = Invoke-Api POST "$ApiUrl/api/connections/requests" @{ userId = $ids.mpsd; message = $null } $tok['etudiant.verifie']
+
+# Blocage : etudiant.verifie a bloqué etudiant.invite (Paramètres → Comptes bloqués).
+Assert-Status (Invoke-Api PUT "$ApiUrl/api/blocks/$($ids.invite)" $null $tok['etudiant.verifie']) 204 'Blocage'
+
+# Profils : bio, compétences, liens.
+$null = Invoke-Api PUT "$ApiUrl/api/me/profile" @{
+    bio = "Étudiante en LEEA 1. Passionnée d'électronique embarquée et de robotique. Trésorière du Club Robotique."
+    tags = @('Électronique', 'Arduino', 'Python', 'Robotique', 'Travail en équipe')
+    linkedIn = 'https://www.linkedin.com/in/yasmine-exemple'; gitHub = 'https://github.com/yasmine-exemple'; website = $null
+} $tok['etudiant.verifie']
+$null = Invoke-Api PUT "$ApiUrl/api/me/profile" @{ bio = 'Responsable du Club Robotique. On construit un robot suiveur de ligne pour la compétition nationale.'; tags = @('Robotique', 'C++', 'Impression 3D'); linkedIn = $null; gitHub = 'https://github.com/rania-exemple'; website = $null } $tok['club.responsable']
+$null = Invoke-Api PUT "$ApiUrl/api/me/profile" @{ bio = "Enseignante d'électronique. Questions de cours : passez au bureau 214 le mardi."; tags = @('Électronique analogique', 'Circuits'); linkedIn = $null; gitHub = $null; website = $null } $tok['enseignant']
+# Confidentialité : club.admin ne montre ses connexions qu'à lui-même (« Moi seul » : nombre en commun sans noms).
+$null = Invoke-Api PUT "$ApiUrl/api/me/profile/privacy" @{ requestPolicy = 'TousLesComptes'; connectionsVisibility = 'MoiSeul' } $tok['club.admin']
+
+# Publications des deux visibilités (une seule fois).
+$me = Invoke-Api GET "$ApiUrl/api/me/profile" $null $tok['etudiant.verifie']
+$existing = Invoke-Api GET "$ApiUrl/api/profiles/$($me.Body.handle)/posts" $null $tok['etudiant.verifie']
+if (@($existing.Body.items).Count -eq 0) {
+    function Post-Network([string]$Who, [string]$Body, [string]$Visibility, [string]$Video = $null) {
+        $r = Invoke-Api POST "$ApiUrl/api/network/posts" @{ body = $Body; visibility = $Visibility; imageIds = @(); videoUrl = $Video } $tok[$Who]
+        Assert-Status $r 200 "Publication réseau ($Who)"
+        return $r.Body.id
+    }
+    $p1 = Post-Network 'etudiant.verifie' "Premier prototype de notre **robot suiveur de ligne** qui fonctionne ! Merci à toute l'équipe du club." 'Fsm'
+    $p2 = Post-Network 'delegue' "Rappel pour ma classe : on se retrouve jeudi à 13 h pour préparer l'exposé." 'Connexions'
+    $null = Post-Network 'club.responsable' 'La finale de la compétition de robotique de l''an dernier, pour se motiver :' 'Fsm' 'https://www.youtube.com/watch?v=dQw4w9WgXcQ'
+    $null = Post-Network 'etudiant.td2' 'Quelqu''un a les corrigés du TD 3 de circuits ? Je partage les miens en échange.' 'Connexions'
+    foreach ($who in 'delegue', 'club.responsable', 'etudiant.td2') { $null = Invoke-Api PUT "$ApiUrl/api/network/posts/$p1/like" $null $tok[$who] }
+    $c = Invoke-Api POST "$ApiUrl/api/network/posts/$p1/comments" @{ body = 'Bravo ! Il sera prêt pour la compétition ?'; parentId = $null } $tok['delegue']
+    $null = Invoke-Api POST "$ApiUrl/api/network/posts/$p1/comments" @{ body = "On l'espère, il reste les capteurs à régler."; parentId = $c.Body.id } $tok['etudiant.verifie']
+    $null = Invoke-Api PUT "$ApiUrl/api/network/posts/$p2/like" $null $tok['etudiant.verifie']
+}
+Write-Host '  6 connexions, 2 demandes en attente (reçue et envoyée par etudiant.verifie), 1 blocage (etudiant.verifie → etudiant.invite), 4 publications (Toute la FSM / Mes connexions)'
+
+
 $s = Invoke-Api POST "$ApiUrl/api/admin/users/$($ids.suspendu)/suspend" $null $adminToken
 if (@(204, 409) -notcontains $s.Status) { Assert-Status $s 204 'Suspension du compte de test' }
 Write-Host '  etudiant.suspendu@example.com : suspendu (connexion refusée, absent des listes de membres)'

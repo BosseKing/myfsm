@@ -133,7 +133,7 @@ d'onglets en bas (Accueil, Emploi du temps, Ressources, Clubs, Profil) ; sur ord
 
 ## 6. Profil et changement de classe
 
-1. **Profil** (menu, ou http://localhost:3000/profil) → **Changer de classe** → ✅ la classe actuelle est présélectionnée dans la cascade.
+1. **Paramètres** (menu Moi, ou http://localhost:3000/parametres) → **Changer de classe** → ✅ la classe actuelle est présélectionnée dans la cascade.
 2. Choisir une autre classe → ✅ « Classe enregistrée », profil à jour (libre pendant 24 h après l'inscription,
    puis 1 fois / 30 jours : le bouton est alors remplacé par la date du prochain changement possible).
 3. Profil → **Changer de mot de passe** → ✅ les autres appareils sont déconnectés.
@@ -473,7 +473,7 @@ mieux rangé.
     téléphone, logo au-dessus du formulaire.
 24. Partout : squelettes pendant les chargements, états vides avec une icône et une explication.
 
-## 16. Salles libres et jours sans cours (onglet **Emploi du temps → Salles**)
+## 16. Salles libres et jours sans cours (onglet **Salles**, ou **Emploi du temps → Salles** sur mobile)
 
 Feature flag `ROOM_OCCUPANCY_ENABLED` : **désactivé par défaut en production**, activé en local dans `.env`. Désactivé :
 pas d'onglet « Salles », pas de liens de salles, et toutes les routes des salles répondent 404. Statut toujours
@@ -509,6 +509,85 @@ pas d'onglet « Salles », pas de liens de salles, et toutes les routes des sall
    d'examens » sur une semaine en cours → côté étudiant : Emploi du temps → ✅ ces jours affichent le libellé, sans
    cours ; Salles → « Semaine d'examens » au lieu d'une liste. Supprimer la période → ✅ tout revient.
 
+## 17. Réseau : profils, connexions, blocage, publications (onglet **Réseau**)
+
+Navigation : sur ordinateur **Accueil · Emploi du temps · Réseau · Salles · Ressources · Clubs · Groupes · Moi** ;
+sur mobile **Accueil · Emploi (Ma semaine | Salles) · Réseau · Ressources · Menu** (Clubs, Groupes, Ma classe,
+Paramètres). L'ancienne page Profil s'appelle **Paramètres** (`/parametres`) ; `/profil` ouvre ton profil public.
+Seed : `etudiant.verifie` est connectée à `delegue`, `club.responsable` et `etudiant.td2`, a **reçu** une demande de
+`club.redacteur` (avec un petit mot), en a **envoyé** une à `etudiant.mpsd`, et a **bloqué** `etudiant.invite`.
+`club.admin` a choisi « Moi seul » pour sa liste de connexions. 4 publications (2 « Toute la FSM », 2 « Mes connexions »).
+
+**Profil public**
+
+1. `etudiant.verifie@example.com` → menu **Moi → Voir mon profil** → ✅ `/membres/…` : bannière (fond uni sans image),
+   initiales, nom, « LEEA · 1re année » (jamais la classe exacte), bio, « 3 connexions », onglets **Publications · À
+   propos · Ressources · Connexions** (sur ordinateur, « À propos » est dans la colonne de gauche : compétences, liens
+   LinkedIn / GitHub, clubs confirmés). ✅ Aucun **groupe** n'apparaît, et les ressources déposées en **anonyme** non plus.
+2. **Modifier le profil** → bio (300 caractères), compétences (Entrée pour ajouter, 15 au plus), liens →
+   ✅ un lien `http://` ou un GitHub sur gitlab.com est refusé avec un message clair.
+3. Icône appareil photo sur la photo → **Choisir une photo** → fenêtre de **recadrage** (glisser, zoomer, rond) →
+   Enregistrer → ✅ la photo apparaît partout : menu Moi, carte de l'accueil, commentaires, listes de membres. Même chose
+   pour la **bannière** (format large 3:1). Retirer → ✅ retour aux initiales.
+   - L'adresse d'une photo (`/media/…`) ouverte dans une fenêtre de navigation privée → ✅ **401** (réservée aux
+     comptes connectés). Changer de photo → ✅ nouvelle adresse (l'ancienne n'existe plus).
+4. Profil d'un enseignant (`enseignant@example.com`, depuis un commentaire d'annonce) → ✅ badge **Enseignant**.
+5. `etudiant.nonverifie@example.com` → `/membres/<adresse>` → ✅ « Vérifie ton compte pour voir les profils ».
+
+**Connexions** (`etudiant.verifie`, onglet **Réseau**)
+
+6. ✅ pastille « 1 » sur l'onglet Réseau ; **Invitations** : `club.redacteur` avec son petit mot → **Accepter** →
+   ✅ « Vous êtes maintenant connectés », il passe dans **Mes connexions**.
+7. **Envoyées** : la demande à Sarra (`etudiant.mpsd`) → **Retirer** → ✅ disparaît.
+8. `etudiant.mpsd` envoie une demande à `etudiant.verifie` → `etudiant.verifie` **Ignorer** → ✅ disparaît de ses
+   invitations, mais `etudiant.mpsd` voit toujours « Demande envoyée » (l'expéditeur n'est pas prévenu).
+   **Refuser** à la place → ✅ sur le profil, `etudiant.mpsd` lit « Nouvelle demande possible à partir du … » (30 jours).
+9. Demandes croisées : A envoie à B, puis B ouvre le profil de A et clique **Accepter** (ou « Se connecter ») →
+   ✅ une seule connexion.
+10. Profil d'une connexion → **Connecté ▾ → Supprimer la connexion** → ✅ ses publications « Mes connexions »
+    disparaissent **aussitôt** du fil.
+11. **Personnes que vous pourriez connaître** (accueil et page Réseau) → ✅ raison affichée (« Même classe », « 2 connexions
+    en commun », « Club Robotique »…) ; jamais un compte bloqué ni un compte « Ne pas apparaître dans les recherches ».
+
+**Confidentialité** (Paramètres → Confidentialité)
+
+12. `etudiant.verifie` → profil de `club.admin` (« Moi seul ») → ✅ « 1 en commun » **sans** noms ni photos, onglet
+    Connexions « Liste privée ».
+13. Régler « Qui peut m'envoyer une demande : Les connexions de mes connexions » → sans recharger, depuis un autre
+    compte sans connexion commune → ✅ « Cette personne n'accepte que les demandes des connexions de ses connexions ».
+    « Qui voit mes connexions : Mes connexions » → ✅ le nombre de connexions disparaît pour les autres, aussitôt.
+
+**Blocage**
+
+14. `etudiant.verifie` → Paramètres → **Comptes bloqués** → ✅ Omar (`etudiant.invite`). `etudiant.invite` ouvre le profil
+    de `etudiant.verifie` → ✅ « Profil introuvable » ; leurs publications et commentaires (fil, annonces, clubs) sont
+    masqués **dans les deux sens** ; elle n'apparaît ni dans la recherche d'invitation d'un groupe ni dans les
+    suggestions ; dans la liste des membres d'un club, son nom reste **sans lien ni photo**. Une annonce ou une
+    publication au nom d'un club reste visible (seuls les commentaires sont masqués).
+15. **Débloquer** → ✅ le profil revient (la connexion, elle, ne revient pas).
+
+**Publications**
+
+16. Accueil → **Quoi de neuf, Yasmine ?** → texte (Markdown), jusqu'à 10 images, lien YouTube / Facebook (lecteur au
+    clic), **Mes connexions / Toute la FSM** (mémorisé) → Publier → ✅ en tête du fil, filtre **Réseau**.
+17. **J'aime** → compteur ; clic sur le compteur → ✅ liste des personnes. **Commenter**, répondre à un commentaire.
+18. Menu ⋯ de sa publication : **Modifier** (✅ « modifiée »), **Désactiver les commentaires** (✅ « Commentaires
+    fermés »), **Supprimer**. Sur la publication d'un autre : **Signaler**, **Bloquer**.
+19. Limites : compte vérifié depuis moins de 24 h → ✅ 3 publications par jour au plus ; sinon 10 par heure, 30
+    commentaires par heure (messages clairs).
+
+**Modération** (`admin@fsmhub.local`)
+
+20. 3 comptes différents signalent une publication → ✅ elle disparaît partout (fil, profil, lien direct) sauf pour son
+    auteur (« Masquée après des signalements ») et l'admin. Admin → **Modération → Réseau** → ✅ la publication, les
+    motifs ; **Remettre en ligne** ou **Retirer** (motif obligatoire) ; ✅ journal en bas (qui, quand, quoi, pourquoi).
+21. Signaler une **photo** depuis le menu ⋯ d'un profil → Modération → Réseau → **Retirer la photo** → ✅ initiales.
+22. Admin → **Comptes** → ⋯ **Suspendre la publication** (24 h / 7 jours / 30 jours / date, motif) → ✅ badge
+    « Publication suspendue jusqu'au … » ; le compte lit toujours tout, mais publier ou commenter → message avec la date
+    et le motif ; son profil l'indique. **Lever la suspension** → ✅ il publie de nouveau.
+23. Admin → Comptes → suspendre `etudiant.suspendu` (déjà fait par le seed) → ✅ son profil est introuvable ; réactiver
+    → ✅ il est toujours connecté à `etudiant.verifie`.
+
 ## Couvert uniquement par les tests automatiques
 
 `dotnet test` (Docker requis) : clubs et groupes (nom unique sans accents ni casse, passation obligatoire avant de
@@ -524,10 +603,10 @@ empreinte stable, doublons, quota de 20 dépôts, limite de 100 aperçus / tél�
 masquage à 3 signalements, droits des délégués), garde-fou de l'emploi du temps et application forcée, calcul des semaines A/B,
 cours communs à plusieurs classes, délai de 30 jours entre deux changements de classe, réutilisation d'un refresh
 token volé, expiration de session (30 j glissants, 90 j max), synchro nocturne, nouvelle année automatique,
-rattachement des étudiants quand une classe change d'identifiant EduPage, migrations sur une base existante.
+rattachement des étudiants quand une classe change d'identifiant EduPage, migrations sur une base existante, réseau (50 demandes par jour et 300 en attente, demandes croisées simultanées, noms des schémas OpenAPI uniques).
 
 ## Checklist avant fusion
 
 - [ ] `docker compose up -d --build` sans erreur, http://localhost:3000 s'ouvre
-- [ ] Sections 0 à 9, 11 à 16 : comportements ✅ constatés
+- [ ] Sections 0 à 9, 11 à 17 : comportements ✅ constatés
 - [ ] `dotnet test` vert ; `npm test` et `npm run build` (dans `web/`) sans erreur

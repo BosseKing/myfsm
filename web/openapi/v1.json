@@ -1094,6 +1094,43 @@
         ]
       }
     },
+    "/api/admin/users/{userId}/unverify": {
+      "post": {
+        "tags": [
+          "Admin"
+        ],
+        "summary": "Retire la vérification d'un étudiant (validation faite par erreur) ; un délégué redevient étudiant ; sessions révoquées.",
+        "operationId": "AdminUnverifyStudent",
+        "parameters": [
+          {
+            "name": "userId",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "OK",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/AdminUserResponse"
+                }
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "Bearer": [ ]
+          }
+        ]
+      }
+    },
     "/api/admin/users/{userId}/suspend": {
       "post": {
         "tags": [

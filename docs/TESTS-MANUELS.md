@@ -30,6 +30,12 @@ powershell -ExecutionPolicy Bypass -File scripts/reset-local.ps1          # base
 powershell -ExecutionPolicy Bypass -File scripts/seed-test-accounts.ps1   # classes, comptes de test, ressources, annonces
 ```
 
+Relancer le seed **remet chaque compte de test dans l'état du tableau ci-dessous**, quoi qu'on ait fait pendant les tests :
+réactivé ou suspendu, vérifié ou non, rôle, suspension de publication levée, visible dans les recherches, confidentialité
+par défaut, blocages, demandes et connexions du seed. Il ne peut pas forcer un changement de classe (1 par mois) ni un
+mot de passe modifié : il le signale, et `reset-local.ps1` repart alors de zéro. Base déjà remplie : `-SkipSmtpCheck`
+évite de commenter le SMTP (aucun e-mail n'est envoyé pour des comptes existants).
+
 | Compte | E-mail | Mot de passe |
 |---|---|---|
 | Admin | `admin@fsmhub.local` | après le seed : `Admin-test-123` (sans seed : `BOOTSTRAP_ADMIN_PASSWORD` du `.env`) |
@@ -155,6 +161,8 @@ d'onglets en bas (Accueil, Emploi du temps, Ressources, Clubs, Profil) ; sur ord
    de l'étudiant).
 4. **Suspendre** (confirmation) → ✅ badge Suspendu ; l'étudiant ne peut plus se connecter (« Ce compte est
    suspendu. ») ; **Réactiver** → ✅ il peut se reconnecter. Pas de bouton Suspendre sur son propre compte.
+5. ⋯ **Retirer la vérification** (validation faite par erreur) → ✅ badge Non vérifié ; un délégué redevient étudiant ;
+   ses sessions sont fermées et, à la reconnexion, il retrouve l'accès limité. **Valider** le remet comme avant.
 
 **Invitations**
 1. Inviter un enseignant (e-mail personnel) → ✅ « Invitation envoyée », il apparaît dans « En attente d'activation ».

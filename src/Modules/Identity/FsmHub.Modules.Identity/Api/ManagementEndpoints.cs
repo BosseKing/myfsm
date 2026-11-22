@@ -53,6 +53,10 @@ internal static class ManagementEndpoints
             .WithName("AdminVerifyStudent")
             .WithSummary("Valide manuellement n'importe quel étudiant.");
 
+        admin.MapPost("/users/{userId:guid}/unverify", UnverifyUser)
+            .WithName("AdminUnverifyStudent")
+            .WithSummary("Retire la vérification d'un étudiant (validation faite par erreur) ; un délégué redevient étudiant ; sessions révoquées.");
+
         admin.MapPost("/users/{userId:guid}/suspend", Suspend)
             .WithName("AdminSuspendUser")
             .WithSummary("Suspend un compte et révoque toutes ses sessions.");
@@ -98,6 +102,12 @@ internal static class ManagementEndpoints
         Guid userId, IUserContext admin, AdminUserService service, CancellationToken ct)
     {
         var result = await service.VerifyStudentAsync(admin.UserId, userId, ct);
+        return result.IsSuccess ? TypedResults.Ok(result.Value) : result.Error.ToProblem();
+    }
+
+    private static async Task<Results<Ok<AdminUserResponse>, ProblemHttpResult>> UnverifyUser(Guid userId, AdminUserService service, CancellationToken ct)
+    {
+        var result = await service.RevokeVerificationAsync(userId, ct);
         return result.IsSuccess ? TypedResults.Ok(result.Value) : result.Error.ToProblem();
     }
 

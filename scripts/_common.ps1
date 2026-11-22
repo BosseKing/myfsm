@@ -23,7 +23,24 @@ function Get-Setting([hashtable]$DotEnv, [string]$Name, [string]$Default) {
 }
 
 # Appel HTTP qui ne lève pas d'exception sur un code 4xx/5xx : renvoie { Status, Body }.
+# Limite de débit de l'authentification (60 par minute et par IP) : on attend la fenêtre suivante et on réessaie.
+# Seul « rate_limited » est réessayé : les autres 429 (quotas métier, délai après un refus) sont des réponses attendues.
 function Invoke-Api {
+    param(
+        [Parameter(Mandatory)] [string]$Method,
+        [Parameter(Mandatory)] [string]$Url,
+        $Body = $null,
+        [string]$Token = $null
+    )
+    for ($attempt = 1; ; $attempt++) {
+        $r = Invoke-ApiOnce $Method $Url $Body $Token
+        if ($r.Status -ne 429 -or $attempt -ge 4 -or "$($r.Raw)" -notmatch '"rate_limited"') { return $r }
+        Write-Host "  (limite de débit atteinte : nouvel essai dans 30 s)"
+        Start-Sleep -Seconds 30
+    }
+}
+
+function Invoke-ApiOnce {
     param(
         [Parameter(Mandatory)] [string]$Method,
         [Parameter(Mandatory)] [string]$Url,
@@ -62,7 +79,7 @@ function Invoke-Api {
         if ($content -is [byte[]]) { $content = [Text.Encoding]::UTF8.GetString($content) }
         try { $json = $content | ConvertFrom-Json } catch { $json = $content }
     }
-    return [pscustomobject]@{ Status = $status; Body = $json }
+    return [pscustomobject]@{ Status = $status; Body = $json; Raw = $content }
 }
 
 # Envoi multipart (champ « files ») : PowerShell 5.1 n'a pas -Form, on passe par HttpClient. Renvoie { Status, Body }.

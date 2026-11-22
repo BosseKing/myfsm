@@ -317,7 +317,7 @@ code { font-size: var(--text-sm); background: var(--color-bg-subtle); padding: 2
   .auth-panel > * { position: relative; z-index: 1; }
   .auth-logo { display: inline-flex; align-items: center; gap: var(--space-2); color: inherit; font-family: var(--font-display); font-size: var(--text-xl); letter-spacing: -0.03em; }
   .auth-logo:hover { text-decoration: none; }
-  .auth-logo img { width: 40px; height: 40px; border-radius: 10px; background: #fff; padding: 4px; }
+  .auth-logo img { width: 40px; height: 40px; border-radius: 10px; padding: 4px; }
   .auth-pitch { display: flex; flex-direction: column; gap: var(--space-5); max-width: 420px; }
   .auth-pitch h2 { font-size: 40px; line-height: 1.05; letter-spacing: -0.03em; }
   .auth-pitch ul { list-style: none; margin: 0; padding: 0; display: flex; flex-direction: column; gap: var(--space-3); font-weight: var(--weight-semibold); }
@@ -535,3 +535,10 @@ details ul { margin: var(--space-2) 0 0; padding-left: var(--space-5); color: va
 .p-avatar-img { display: block; object-fit: cover; background: var(--color-bg-subtle); }
 .cm-author-link { color: inherit; }
 .cm-author-link:hover { text-decoration: underline; }
+
+/* Logo de la Faculté des Sciences de Monastir (à côté de myFsm, jamais à sa place) */
+.faculty-mark { display: inline-flex; align-items: center; gap: var(--space-2); color: inherit; font-size: var(--text-sm); }
+.faculty-mark img { flex: none; border-radius: 50%; box-shadow: 0 0 0 1px var(--color-border); }
+.menu-faculty { padding: var(--space-2) var(--space-3); margin-bottom: var(--space-1); border-bottom: 1px solid var(--color-border); color: var(--color-text-secondary); }
+.mobile-sheet-faculty { margin-top: var(--space-2); padding: var(--space-3) var(--space-3) 0; border-top: 1px solid var(--color-border); color: var(--color-text-secondary); }
+.auth-brand .faculty-mark { color: var(--color-text-secondary); }

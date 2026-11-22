@@ -53,7 +53,7 @@ export function LandingPage() {
         {/* ---------- Ouverture ---------- */}
         <section className="lp-hero">
           <div className="lp-hero-text">
-            <span className="lp-pill"><span className="lp-pill-dot" /> Faculté des Sciences de Monastir</span>
+            <span className="lp-pill"><img className="lp-pill-logo" src="/fsm-logo.webp" alt="" width={24} height={24} /> Faculté des Sciences de Monastir</span>
             <h1>Le réseau des étudiants de la <span className="lp-mark">FSM</span>.</h1>
             <p className="lp-lede">
               Ton emploi du temps toujours à jour, les annonces de ta classe, les cours partagés. Et bientôt les clubs et les événements.
@@ -143,7 +143,7 @@ export function LandingPage() {
 
       <footer className="lp-footer">
         <span className="brand"><img src="/icon.svg" alt="" /> myFsm</span>
-        <span>Fait par et pour les étudiants de la Faculté des Sciences de Monastir.</span>
+        <span className="lp-footer-fac"><img src="/fsm-logo.webp" alt="" width={28} height={28} /> Fait par et pour les étudiants de la Faculté des Sciences de Monastir.</span>
       </footer>
     </div>
   );

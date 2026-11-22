@@ -52,7 +52,7 @@ public sealed class SameYearReassignmentTests(EduPageApiFactory factory) : IAsyn
         var untouched = await _api.RegisterAsync(factory.GroupIds["MPITC1"]);
 
         // S2 : EduPage supprime la classe « -951 » et la recrée sous un nouvel identifiant, même nom.
-        factory.EduPage.MutateClasses = rows => Row(rows, "MPISI1-TD1-TP1")["id"] = "-99951";
+        factory.EduPage.MutateClasses = rows => Row(rows, "MPISI1-TD1-TP1")["id"] = "-99941";
         var result = await SyncAndReadAsync();
 
         Assert.False(result.AcademicYearChanged);

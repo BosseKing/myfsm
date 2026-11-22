@@ -530,3 +530,8 @@ details ul { margin: var(--space-2) 0 0; padding-left: var(--space-5); color: va
 /* Paramètres : en-tête compact */
 .settings-head { display: flex; align-items: center; gap: var(--space-3); margin-bottom: var(--space-4); }
 .settings-head h1 { font-size: var(--text-xl); }
+
+/* Avatar avec photo (même forme que les initiales) */
+.p-avatar-img { display: block; object-fit: cover; background: var(--color-bg-subtle); }
+.cm-author-link { color: inherit; }
+.cm-author-link:hover { text-decoration: underline; }

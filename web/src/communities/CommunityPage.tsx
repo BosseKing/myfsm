@@ -12,7 +12,7 @@ import {
 import { CommunityAvatar, PostComposer, PostItem } from "./components";
 import { CommunityForm } from "./DirectoryPages";
 import { Menu } from "../components/Menu";
-import { BackLink } from "../components/Social";
+import { PersonAvatar, BackLink } from "../components/Social";
 import { confirmAction } from "../components/Feedback";
 import { Skeleton, SkeletonFeed, SkeletonRows } from "../components/Feedback";
 
@@ -222,8 +222,12 @@ export function PeopleList({ title, people, kind, empty, actions }: {
         <ul className="c-person-list">
           {people.map((p) => (
             <li key={p.userId}>
+              {/* Photo et lien vers le profil ; compte bloqué : nom seul, sans lien. */}
+              {p.handle
+                ? <Link to={`/membres/${p.handle}`} tabIndex={-1} aria-hidden><PersonAvatar name={p.name} url={p.avatarUrl} size={40} /></Link>
+                : <PersonAvatar name={p.name} size={40} />}
               <span className="c-person-main">
-                <strong>{p.name}{p.isMe && " (moi)"}</strong>
+                <strong>{p.handle ? <Link to={`/membres/${p.handle}`} className="c-person-link">{p.name}</Link> : p.name}{p.isMe && " (moi)"}</strong>
                 <span className="muted small">{[roleLabel(p.role, kind), p.position, p.classLabel ?? (p.accountRole === "Enseignant" ? "Enseignant" : null)].filter(Boolean).join(" · ")}</span>
               </span>
               {actions?.(p)}

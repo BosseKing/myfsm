@@ -123,7 +123,7 @@ export function confirmAction(options: Omit<ConfirmRequest, "resolve">): Promise
 }
 
 /** Bouton de confirmation : le verbe de la question (« Quitter ce club ? » → « Quitter »), sinon « Confirmer ». */
-const VERBS = ["Supprimer", "Retirer", "Quitter", "Suspendre", "Déconnecter", "Transmettre", "Appliquer", "Inverser", "Revenir", "Réactiver", "Valider", "Refuser"];
+const VERBS = ["Supprimer", "Bloquer", "Débloquer", "Retirer", "Quitter", "Suspendre", "Déconnecter", "Transmettre", "Appliquer", "Inverser", "Revenir", "Réactiver", "Valider", "Refuser"];
 const verbOf = (title: string) => VERBS.find((v) => title.startsWith(v)) ?? "Confirmer";
 
 export function ConfirmHost() {

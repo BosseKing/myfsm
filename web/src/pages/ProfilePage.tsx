@@ -12,6 +12,7 @@ import { ThemeSwitch } from "../components/ThemeSwitch";
 import { Alert, ErrorAlert } from "../components/ui";
 import { formatDate, roleLabels, UNIVERSITY_DOMAIN, verificationLabels } from "../format";
 import { confirmAction } from "../components/Feedback";
+import { BlockedAccounts, NetworkPrivacy } from "../network/SettingsSections";
 
 /**
  * Profil façon réseau social : en-tête (bannière neutre, initiales, nom, classe, statut), puis des cartes de
@@ -86,6 +87,7 @@ export function ProfilePage() {
 
         {(!student || user.isVerified) && <MyClubs />}
         {(!student || user.isVerified) && <SearchVisibility hidden={user.hideFromSearch ?? false} />}
+        {(!student || user.isVerified) && <BlockedAccounts />}
 
         <section className="card settings-card">
           <h2>Apparence</h2>
@@ -156,9 +158,10 @@ function SearchVisibility({ hidden }: { hidden: boolean }) {
       <h2>Confidentialité</h2>
       <label className="check settings-toggle">
         <input type="checkbox" checked={value} onChange={(e) => save.mutate(e.target.checked)} />
-        <span><strong>Ne pas apparaître dans les recherches</strong> : on ne pourra plus te trouver par ton nom pour t'inviter dans un groupe. Ton adresse e-mail n'est jamais montrée.</span>
+        <span><strong>Ne pas apparaître dans les recherches</strong> : on ne pourra plus te trouver par ton nom pour t'inviter dans un groupe, et tu n'apparais pas dans les suggestions de connexions. Ton adresse e-mail n'est jamais montrée.</span>
       </label>
       <ErrorAlert error={save.error} />
+      <NetworkPrivacy />
     </section>
   );
 }

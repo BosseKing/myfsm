@@ -1,4 +1,5 @@
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
+import { NetworkModerationQueue } from "../network/AdminNetwork";
 import { useState } from "react";
 import { Link, useSearchParams } from "react-router";
 import { api, call } from "../api/client";
@@ -55,7 +56,7 @@ export function ExpiredAnnouncementsPage() {
   );
 }
 
-type Tab = "ressources" | "commentaires" | "annonces" | "clubs";
+type Tab = "ressources" | "commentaires" | "annonces" | "clubs" | "reseau";
 
 /** Modération : ressources et commentaires (délégués : leur filière et leur niveau ; admin : tout), annonces (admin). */
 export function ModerationPage() {
@@ -63,9 +64,9 @@ export function ModerationPage() {
   const isAdmin = user.role === "Admin";
   const [params, setParams] = useSearchParams();
   const requested = (params.get("onglet") as Tab | null) ?? "ressources";
-  const tab: Tab = (requested === "annonces" || requested === "clubs") && !isAdmin ? "ressources" : requested;
+  const tab: Tab = (requested === "annonces" || requested === "clubs" || requested === "reseau") && !isAdmin ? "ressources" : requested;
   const tabs: [Tab, string][] = [["ressources", "Ressources"], ["commentaires", "Commentaires"],
-    ...(isAdmin ? [["annonces", "Annonces"], ["clubs", "Clubs & groupes"]] as [Tab, string][] : [])];
+    ...(isAdmin ? [["annonces", "Annonces"], ["clubs", "Clubs & groupes"], ["reseau", "Réseau"]] as [Tab, string][] : [])];
 
   return (
     <main className="page page-wide-md">
@@ -86,6 +87,7 @@ export function ModerationPage() {
       {tab === "commentaires" && <CommentQueue />}
       {tab === "annonces" && <AnnouncementQueue />}
       {tab === "clubs" && <CommunityPlatformQueue />}
+      {tab === "reseau" && <NetworkModerationQueue />}
     </main>
   );
 }

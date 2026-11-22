@@ -10,6 +10,8 @@ import { Menu } from "./Menu";
 import { PersonAvatar } from "./Social";
 import { ThemeSwitch } from "./ThemeSwitch";
 import { useRoomsEnabled } from "../timetable/rooms";
+import { useMediaSession } from "../network/media";
+import { useMyProfile, useNetworkSummary } from "../network/network";
 
 /**
  * Pages connectées : une interface par rôle.
@@ -40,6 +42,8 @@ function MemberShell() {
   const unread = useUnreadCount(!incomplete && !isTeacher && (!isStudent(user) || user.isVerified));
   const count = location.pathname === "/" ? 0 : unread.data?.count ?? 0;
   const roomsEnabled = useRoomsEnabled();
+  const network = useNetworkSummary();
+  useMediaSession();
   const inRooms = location.pathname.startsWith("/salles");
   useScrollToHash();
 
@@ -63,10 +67,11 @@ function MemberShell() {
               {isTeacher
                 ? <NavItem to="/annonces/mes-annonces" icon="feed" active={location.pathname.startsWith("/annonces")}>Annonces</NavItem>
                 : <NavItem to="/emploi-du-temps" icon="calendar" className={inRooms ? "is-mobile-active" : undefined}><span className="label-long">Emploi du temps</span><span className="label-short">Emploi</span></NavItem>}
+              <NavItem to="/reseau" icon="group" count={network.data?.receivedRequests ?? 0} active={/^\/(reseau|membres)/.test(location.pathname)}>Réseau</NavItem>
               {roomsEnabled && <NavItem to="/salles" icon="door" className="nav-desktop-only">Salles</NavItem>}
               <NavItem to="/ressources" icon="book">Ressources</NavItem>
               <NavItem to="/clubs" icon="ribbon" className="nav-desktop-only">Clubs</NavItem>
-              <NavItem to="/groupes" icon="group" className="nav-desktop-only">Groupes</NavItem>
+              <NavItem to="/groupes" icon="users" className="nav-desktop-only">Groupes</NavItem>
               {isDelegate && <NavItem to="/delegue" icon="users" className="nav-desktop-only">Ma classe</NavItem>}
               <MobileMenu isDelegate={isDelegate} rooms={isTeacher && roomsEnabled} />
             </nav>
@@ -106,7 +111,7 @@ function MobileMenu({ isDelegate, rooms }: { isDelegate: boolean; rooms: boolean
   }, [open]);
   const links: [string, IconName, string][] = [
     ["/clubs", "ribbon", "Clubs"],
-    ["/groupes", "group", "Groupes"],
+    ["/groupes", "users", "Groupes"],
     ...(rooms ? [["/salles", "door", "Salles libres"] as [string, IconName, string]] : []),
     ...(isDelegate ? [["/delegue", "users", "Ma classe"] as [string, IconName, string]] : []),
     ["/parametres", "settings", "Paramètres"],
@@ -141,19 +146,22 @@ function MeMenu() {
   const name = `${user.firstName} ${user.lastName}`;
   const verified = !isStudent(user) || user.isVerified;
   const subtitle = user.group?.fullName ?? roleLabels[user.role];
+  const me = useMyProfile();
+  const avatar = me.data?.avatarSmallUrl;
   return (
     <Menu label="Mon compte" className="me-menu"
-      trigger={<><PersonAvatar name={name} size={32} /><span className="me-label">Moi <Icon name="chevronDown" size={14} /></span></>}
+      trigger={<><PersonAvatar name={name} url={avatar} size={32} /><span className="me-label">Moi <Icon name="chevronDown" size={14} /></span></>}
       header={
         <>
-          <Link to="/parametres" className="menu-head">
-            <PersonAvatar name={name} size={48} />
+          <Link to={me.data ? `/membres/${me.data.handle}` : "/parametres"} className="menu-head">
+            <PersonAvatar name={name} url={avatar} size={48} />
             <span><strong>{name}</strong><span className="muted small">{subtitle}</span></span>
           </Link>
           <div className="menu-theme"><span className="muted small">Apparence</span><ThemeSwitch compact /></div>
         </>
       }
       items={[
+        me.data && { label: "Voir mon profil", icon: "user", to: `/membres/${me.data.handle}` },
         { label: "Paramètres", icon: "settings", to: "/parametres" },
         user.role === "Delegue" && user.isVerified && { label: "Ma classe", icon: "users", to: "/delegue" },
         verified && (user.role === "Delegue" || user.role === "Enseignant") && { label: "Mes annonces", icon: "feed", to: "/annonces/mes-annonces" },
@@ -183,6 +191,7 @@ function AdminShell() {
   const logout = useLogout();
   const location = useLocation();
   const [open, setOpen] = useState(false);
+  useMediaSession();
   useEffect(() => setOpen(false), [location.pathname]);
   const current = ADMIN_NAV.find(([to]) => (to === "/admin" ? location.pathname === "/admin" : location.pathname.startsWith(to)));
 

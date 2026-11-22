@@ -1,3 +1,4 @@
+import "../network/network.css";
 import { useInfiniteQuery, useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { useEffect, useRef, useState } from "react";
 import { Link, useLocation, useSearchParams } from "react-router";
@@ -13,11 +14,14 @@ import { roleLabels, UNIVERSITY_DOMAIN } from "../format";
 import { NowSummary, useTodayHeading } from "../timetable/NowSummary";
 import { formatLongDay } from "../timetable/timetable";
 import { roomPath, statusMessage, useRoomsEnabled } from "../timetable/rooms";
+import { NetworkComposerPrompt, NetworkPostCard } from "../network/posts";
+import { Suggestions } from "../network/NetworkPage";
+import { useMyProfile } from "../network/network";
 import { canPublish, CATEGORIES, type AnnouncementCategory, type FeedFilter } from "./announcements";
 import { AnnouncementCard, ResourceGroupRow, VerifyGate } from "./components";
 import { SkeletonCard, SkeletonFeed } from "../components/Feedback";
 
-const FILTERS: [FeedFilter, string][] = [["Tout", "Tout"], ["Annonces", "Annonces"], ["Ressources", "Ressources"], ["Communautes", "Clubs & groupes"]];
+const FILTERS: [FeedFilter, string][] = [["Tout", "Tout"], ["Reseau", "Réseau"], ["Annonces", "Annonces"], ["Ressources", "Ressources"], ["Communautes", "Clubs & groupes"]];
 
 /**
  * Accueil façon réseau social.
@@ -43,11 +47,13 @@ export function FeedPage() {
           {student && <TodayCard />}
           <FreeRoomsCard />
           {user.role === "Delegue" && user.isVerified && <DelegateCard />}
+          {verified && <Suggestions compact />}
           {verified && <DiscoverClubs />}
         </aside>
 
         <section className="home-center" aria-label="Fil d'actualité">
           {notice && <Alert kind="success">{notice}</Alert>}
+          {verified && <NetworkComposerPrompt />}
           {verified && canPublish(user) && <PublishPrompt />}
           {verified ? <Feed /> : (
             <VerifyGate title="Vérifie ton compte pour voir le fil">
@@ -66,8 +72,11 @@ function HomeProfileCard() {
   const user = useMe();
   const name = `${user.firstName} ${user.lastName}`;
   const verified = !isStudent(user) || user.isVerified;
+  const me = useMyProfile();
+  const p = me.data;
   const links: [string, IconName, string, boolean][] = [
-    ["/clubs", "sparkles", "Mes clubs", verified],
+    ["/reseau", "group", "Mon réseau", verified],
+    ["/clubs", "ribbon", "Mes clubs", verified],
     ["/groupes", "users", "Mes groupes", verified],
     ["/ressources/mes-depots", "book", "Mes dépôts", verified],
     ["/delegue", "shield", "Ma classe", user.role === "Delegue" && user.isVerified],
@@ -75,11 +84,12 @@ function HomeProfileCard() {
   ];
   return (
     <section className="home-profile">
-      <div className="home-profile-banner" aria-hidden />
-      <Link to="/parametres" className="home-profile-id">
-        <PersonAvatar name={name} size={64} />
+      <div className="home-profile-banner" aria-hidden style={p?.bannerSmallUrl ? { backgroundImage: `url("${p.bannerSmallUrl}")` } : undefined} />
+      <Link to={p ? `/membres/${p.handle}` : "/parametres"} className="home-profile-id">
+        <PersonAvatar name={name} url={p?.avatarSmallUrl} size={64} />
         <strong>{name}</strong>
-        <span className="muted small">{user.group?.fullName ?? roleLabels[user.role]}</span>
+        <span className="muted small">{p?.classLabel ?? user.group?.fullName ?? roleLabels[user.role]}</span>
+        {p?.connectionCount != null && <span className="home-profile-count">{p.connectionCount} connexion{p.connectionCount > 1 ? "s" : ""}</span>}
       </Link>
       <nav className="home-shortcuts" aria-label="Raccourcis">
         {links.filter(([, , , show]) => show).map(([to, icon, label]) => (
@@ -275,7 +285,8 @@ function Feed() {
 
           {items.length === 0 && pinned.length === 0 ? (
             <p className="feed-empty">
-              {filter === "Communautes" ? "Suis des clubs ou rejoins des groupes pour voir leurs publications ici."
+              {filter === "Reseau" ? "Les publications de tes connexions et celles partagées avec toute la FSM apparaîtront ici."
+                : filter === "Communautes" ? "Suis des clubs ou rejoins des groupes pour voir leurs publications ici."
                 : filter === "Ressources" && !hasClass ? "Les nouvelles ressources s'affichent pour les étudiants, selon leur filière et leur niveau."
                 : category ? "Aucune annonce dans cette catégorie pour l'instant."
                   : "Rien de neuf pour l'instant. Les annonces de ta classe et les nouvelles ressources de ta promo apparaîtront ici."}
@@ -285,6 +296,7 @@ function Feed() {
               {items.map((item) => item.announcement
                 ? <AnnouncementCard key={`a-${item.announcement.id}`} a={item.announcement} isNew={item.isNew} />
                 : item.post ? <PostCard key={`p-${item.post.id}`} post={item.post} />
+                  : item.networkPost ? <NetworkPostCard key={`n-${item.networkPost.id}`} post={item.networkPost} />
                   : item.resources ? <ResourceGroupRow key={`r-${item.resources.subjectKey}-${item.resources.day}`} item={item} />
                     : null /* type d'élément inconnu (version plus récente de l'API) : ignoré */)}
             </div>

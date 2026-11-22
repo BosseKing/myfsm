@@ -1,15 +1,28 @@
 import "./social.css";
-import type { ReactNode } from "react";
+import { useState, type ReactNode } from "react";
 import { Link } from "react-router";
 import { Icon, type IconName } from "./Icon";
 import { Menu, type MenuItem } from "./Menu";
+import { openMediaSession } from "../network/media";
 
 /** Initiales d'une personne : « Karim D. » → « KD ». */
 export const personInitials = (name: string) =>
   name.split(/[\s.-]+/).filter(Boolean).slice(0, 2).map((w) => w[0]!.toUpperCase()).join("") || "?";
 
-/** Avatar d'une personne : initiales sur fond neutre (rond). Les clubs et groupes ont un avatar carré. */
-export function PersonAvatar({ name, size = 40, className }: { name: string; size?: number; className?: string }) {
+/**
+ * Avatar d'une personne : photo (servie par /media avec le cookie média, en cache navigateur) ou, à défaut,
+ * initiales sur fond neutre. Rond ; les clubs et groupes ont un avatar carré.
+ */
+export function PersonAvatar({ name, size = 40, className, url }: { name: string; size?: number; className?: string; url?: string | null }) {
+  const [attempt, setAttempt] = useState(0);
+  if (url && attempt < 2) {
+    return (
+      <img key={attempt} className={`p-avatar p-avatar-img${className ? ` ${className}` : ""}`} src={url} alt="" width={size} height={size}
+        style={{ width: size, height: size }} loading="lazy" decoding="async"
+        // Cookie média expiré : on le renouvelle une fois puis on réessaie ; sinon, initiales.
+        onError={() => { if (attempt === 0) void openMediaSession(true).then(() => setAttempt(1)); else setAttempt(2); }} />
+    );
+  }
   return (
     <span className={`p-avatar${className ? ` ${className}` : ""}`} style={{ width: size, height: size, fontSize: Math.round(size * 0.38) }} aria-hidden>
       {personInitials(name)}

@@ -63,7 +63,7 @@ export function useCommunity(kind: CommunityKind, slug: string) {
 
 // ---------- Envois (avec progression) ----------
 
-async function sendMultipart<T>(url: string, fields: Record<string, string>, file: File, onProgress?: (ratio: number) => void, tooLarge = "Fichier trop lourd."): Promise<T> {
+export async function sendMultipart<T>(url: string, fields: Record<string, string>, file: File, onProgress?: (ratio: number) => void, tooLarge = "Fichier trop lourd."): Promise<T> {
   const send = () =>
     new Promise<{ status: number; body: unknown }>((resolve, reject) => {
       const form = new FormData();

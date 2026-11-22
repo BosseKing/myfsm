@@ -37,6 +37,7 @@ const PATHS = {
   logout: <><path d="M14 4h4a2 2 0 0 1 2 2v12a2 2 0 0 1-2 2h-4" /><path d="M10 16l-4-4 4-4M6 12h10" /></>,
   key: <><circle cx="8" cy="15" r="4" /><path d="m11 12 9-9M17 6l3 3" /></>,
   check: <path d="m5 12.5 4.5 4.5L19 7" />,
+  like: <><path d="M7 10v11H4a1 1 0 0 1-1-1v-9a1 1 0 0 1 1-1h3Z" /><path d="M7 10l4-7a2.3 2.3 0 0 1 2.6 2.8L13 9h5.6a2 2 0 0 1 2 2.4l-1.5 7.5A2.5 2.5 0 0 1 16.6 21H7" /></>,
   ribbon: <><circle cx="12" cy="9" r="5.5" /><path d="m8.6 13.4-1.6 7.6 5-2.6 5 2.6-1.6-7.6" /></>,
   door: <><path d="M5 21h14" /><path d="M7 21V4.5A1.5 1.5 0 0 1 8.5 3h7A1.5 1.5 0 0 1 17 4.5V21" /><circle cx="14" cy="12.5" r=".9" fill="currentColor" stroke="none" /></>,
   group: <><circle cx="12" cy="7.5" r="3" /><circle cx="5.5" cy="10" r="2.3" /><circle cx="18.5" cy="10" r="2.3" /><path d="M6.5 20c0-3.2 2.4-5.5 5.5-5.5s5.5 2.3 5.5 5.5" /><path d="M2 19c0-2.4 1.5-4.2 3.6-4.6M22 19c0-2.4-1.5-4.2-3.6-4.6" /></>,

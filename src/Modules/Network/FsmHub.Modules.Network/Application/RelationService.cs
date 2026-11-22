@@ -19,7 +19,7 @@ internal sealed class RelationService(INetworkDb db, People people, IClubDirecto
             .Select(c => new { Id = c.UserA == caller.UserId ? c.UserB : c.UserA, c.CreatedAt })
             .ToListAsync(ct);
         var cards = await people.CardsAsync(caller.UserId, rows.Select(r => r.Id), ct);
-        return Filter(rows.Where(r => cards.ContainsKey(r.Id)).Select(r => new ConnectionDto(cards[r.Id], r.CreatedAt)), q)
+        return Filter(rows.Where(r => cards.TryGetValue(r.Id, out var c) && c.Handle is not null).Select(r => new ConnectionDto(cards[r.Id], r.CreatedAt)), q)
             .OrderBy(c => c.Person.Name, StringComparer.Create(new System.Globalization.CultureInfo("fr-FR"), true))
             .ToList();
     }
@@ -38,7 +38,8 @@ internal sealed class RelationService(INetworkDb db, People people, IClubDirecto
             .Where(r => r.RecipientId == caller.UserId && r.Status == RequestStatus.EnAttente && r.CreatedAt > expiry)
             .Select(r => r.SenderId).ToListAsync(ct);
         var connections = await people.ConnectionIdsAsync(caller.UserId, ct);
-        return new NetworkSummary(received.Count(id => !hidden.Contains(id)), connections.Count);
+        var accounts = await people.UsersAsync(connections, ct);
+        return new NetworkSummary(received.Count(id => !hidden.Contains(id)), accounts.Values.Count(a => a.IsActive && !hidden.Contains(a.Id)));
     }
 
     // ======================= Demandes =======================

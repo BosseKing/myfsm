@@ -188,14 +188,14 @@ internal static partial class NetworkEndpoints
                 TypedResults.Ok(await s.UploadImageAsync(await Caller(u, p, ct), await ReadFileAsync(request, ct), ct)))
             .WithName("UploadNetworkImage").WithSummary("Image d'une publication (JPG, PNG) : WebP 640 et 1 280 px, sans EXIF.")
             .DisableAntiforgery().WithMetadata(new RequestSizeLimitAttribute(ImageRequestBytes)).Accepts<IFormFile>("multipart/form-data");
-        g.MapPost("/posts", async (ClaimsPrincipal u, People p, NetworkPostService s, PostRequest r, CancellationToken ct) =>
+        g.MapPost("/posts", async (ClaimsPrincipal u, People p, NetworkPostService s, NetworkPostRequest r, CancellationToken ct) =>
                 TypedResults.Ok(await s.CreateAsync(await Caller(u, p, ct), r, ct)))
             .WithName("CreateNetworkPost")
             .WithSummary("429 : 10 publications par heure ; 3 par jour pour un compte vérifié depuis moins de 24 h. 403 posting_suspended.");
         g.MapGet("/posts/{id:guid}", async (ClaimsPrincipal u, People p, NetworkPostService s, Guid id, CancellationToken ct) =>
                 TypedResults.Ok(await s.GetAsync(await Caller(u, p, ct), id, ct)))
             .WithName("GetNetworkPost");
-        g.MapPut("/posts/{id:guid}", async (ClaimsPrincipal u, People p, NetworkPostService s, Guid id, PostRequest r, CancellationToken ct) =>
+        g.MapPut("/posts/{id:guid}", async (ClaimsPrincipal u, People p, NetworkPostService s, Guid id, NetworkPostRequest r, CancellationToken ct) =>
                 TypedResults.Ok(await s.UpdateAsync(await Caller(u, p, ct), id, r, ct)))
             .WithName("UpdateNetworkPost").WithSummary("Modifier (mention « modifiée »).");
         g.MapDelete("/posts/{id:guid}", async (ClaimsPrincipal u, People p, NetworkPostService s, Guid id, CancellationToken ct) =>
@@ -204,7 +204,7 @@ internal static partial class NetworkEndpoints
                 return TypedResults.NoContent();
             })
             .WithName("DeleteNetworkPost");
-        g.MapPut("/posts/{id:guid}/comments-enabled", async (ClaimsPrincipal u, People p, NetworkPostService s, Guid id, CommentsEnabledRequest r, CancellationToken ct) =>
+        g.MapPut("/posts/{id:guid}/comments-enabled", async (ClaimsPrincipal u, People p, NetworkPostService s, Guid id, NetworkCommentsEnabledRequest r, CancellationToken ct) =>
                 TypedResults.Ok(await s.SetCommentsEnabledAsync(await Caller(u, p, ct), id, r.Enabled, ct)))
             .WithName("SetNetworkPostComments");
         g.MapPut("/posts/{id:guid}/like", async (ClaimsPrincipal u, People p, NetworkPostService s, Guid id, CancellationToken ct) =>
@@ -219,7 +219,7 @@ internal static partial class NetworkEndpoints
         g.MapGet("/posts/{id:guid}/comments", async (ClaimsPrincipal u, People p, NetworkPostService s, Guid id, CancellationToken ct) =>
                 TypedResults.Ok(await s.CommentsAsync(await Caller(u, p, ct), id, ct)))
             .WithName("ListNetworkComments");
-        g.MapPost("/posts/{id:guid}/comments", async (ClaimsPrincipal u, People p, NetworkPostService s, Guid id, CommentRequest r, CancellationToken ct) =>
+        g.MapPost("/posts/{id:guid}/comments", async (ClaimsPrincipal u, People p, NetworkPostService s, Guid id, NetworkCommentRequest r, CancellationToken ct) =>
                 TypedResults.Ok(await s.CommentAsync(await Caller(u, p, ct), id, r, ct)))
             .WithName("CommentNetworkPost").WithSummary("Réponse : ParentId (un seul niveau). 429 : 30 commentaires par heure.");
         g.MapPost("/posts/{id:guid}/reports", async (ClaimsPrincipal u, People p, NetworkPostService s, Guid id, NetworkReportRequest r, CancellationToken ct) =>

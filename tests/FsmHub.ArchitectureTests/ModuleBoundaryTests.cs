@@ -228,3 +228,36 @@ public sealed class CommunitiesBoundaryTests
         Assert.True(result.IsSuccessful, "Types en infraction : " + string.Join(", ", result.FailingTypeNames ?? []));
     }
 }
+
+/// <summary>
+/// Les schémas OpenAPI portent le nom court des types : deux types publics de même nom dans deux modules
+/// fusionneraient leurs schémas (client généré faux).
+/// </summary>
+public sealed class OpenApiSchemaNameTests
+{
+    [Fact]
+    public void Public_types_of_the_modules_have_unique_names()
+    {
+        var assemblies = new[]
+        {
+            typeof(FsmHub.Modules.Identity.IdentityModule).Assembly, typeof(FsmHub.Modules.Groups.GroupsModule).Assembly,
+            typeof(FsmHub.Modules.Timetable.TimetableModule).Assembly, typeof(FsmHub.Modules.Resources.ResourcesModule).Assembly,
+            typeof(FsmHub.Modules.Announcements.AnnouncementsModule).Assembly, typeof(FsmHub.Modules.Communities.CommunitiesModule).Assembly,
+            typeof(FsmHub.Modules.Network.NetworkModule).Assembly,
+        };
+        var duplicates = assemblies.SelectMany(a => a.GetReferencedAssemblies().Where(r => r.Name!.StartsWith("FsmHub.Modules.", StringComparison.Ordinal))
+                .Select(System.Reflection.Assembly.Load).Append(a))
+            .Distinct()
+            .SelectMany(a => a.GetExportedTypes())
+            .Where(t => !t.IsNested && (t.Namespace ?? string.Empty).StartsWith("FsmHub.Modules.", StringComparison.Ordinal))
+            // Exposés par l'API : les énumérations, et les types des couches Application / Contracts (pas les entités).
+            .Where(t => t.IsEnum || !(t.Namespace!.EndsWith(".Domain", StringComparison.Ordinal) || t.Namespace.EndsWith(".Infrastructure", StringComparison.Ordinal)))
+            .Where(t => !(t.IsAbstract && t.IsSealed))
+            .GroupBy(t => t.Name)
+            .Where(g => g.Select(t => t.FullName).Distinct().Count() > 1 && !g.Key.EndsWith("Module", StringComparison.Ordinal))
+            .Select(g => $"{g.Key} ({string.Join(", ", g.Select(t => t.Namespace))})")
+            .ToList();
+
+        Assert.True(duplicates.Count == 0, "Noms en double : " + string.Join("; ", duplicates));
+    }
+}

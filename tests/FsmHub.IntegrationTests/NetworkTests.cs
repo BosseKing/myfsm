@@ -14,10 +14,6 @@ using FsmHub.SharedKernel.Moderation;
 using Microsoft.EntityFrameworkCore;
 using Microsoft.Extensions.DependencyInjection;
 using SkiaSharp;
-using CommentRequest = FsmHub.Modules.Network.Application.CommentRequest;
-using PostRequest = FsmHub.Modules.Network.Application.PostRequest;
-using ModerationLogDto = FsmHub.Modules.Network.Application.ModerationLogDto;
-using CommentsEnabledRequest = FsmHub.Modules.Network.Application.CommentsEnabledRequest;
 
 namespace FsmHub.IntegrationTests;
 
@@ -71,7 +67,7 @@ public sealed class NetworkTests(FsmHubApiFactory factory) : IAsyncLifetime
     }
 
     private async Task<NetworkPost> PostAsync(TestSession s, string body, NetworkVisibility visibility = NetworkVisibility.Fsm) =>
-        await OkAsync<NetworkPost>(await Send(HttpMethod.Post, "/api/network/posts", s.AccessToken, new PostRequest(body, visibility, null, null)));
+        await OkAsync<NetworkPost>(await Send(HttpMethod.Post, "/api/network/posts", s.AccessToken, new NetworkPostRequest(body, visibility, null, null)));
 
     private async Task<List<NetworkPost>> NetworkFeedAsync(TestSession s) =>
         (await GetAsync<FeedPage>("/api/feed?type=Reseau", s.AccessToken)).Items.Select(i => i.NetworkPost).OfType<NetworkPost>().ToList();
@@ -119,7 +115,7 @@ public sealed class NetworkTests(FsmHubApiFactory factory) : IAsyncLifetime
         var postA = await PostAsync(a, "Publication de A");
         var postB = await PostAsync(b, "Publication de B");
         var postC = await PostAsync(c, "Publication de C");
-        await OkAsync<NetworkCommentDto>(await Send(HttpMethod.Post, $"/api/network/posts/{postC.Id}/comments", a.AccessToken, new CommentRequest("Commentaire de A", null)));
+        await OkAsync<NetworkCommentDto>(await Send(HttpMethod.Post, $"/api/network/posts/{postC.Id}/comments", a.AccessToken, new NetworkCommentRequest("Commentaire de A", null)));
         var announcement = await OkAsync<AnnouncementDetail>(await Send(HttpMethod.Post, "/api/announcements", _admin,
             new AnnouncementRequest("Info", "Texte", AnnouncementCategory.Information, [new TargetRequest(TargetKind.Fac, null, null, null, null, null)], null, false, null, null)));
         await OkAsync<CommentDto>(await Send(HttpMethod.Post, $"/api/announcements/{announcement.Announcement.Id}/comments", a.AccessToken,
@@ -369,21 +365,21 @@ public sealed class NetworkTests(FsmHubApiFactory factory) : IAsyncLifetime
         await Send(HttpMethod.Put, $"/api/network/posts/{post.Id}/like", b.AccessToken); // double clic
         Assert.Single(await GetAsync<List<PersonCard>>($"/api/network/posts/{post.Id}/likes", a.AccessToken), p => p.UserId == b.User.Id);
 
-        var comment = await OkAsync<NetworkCommentDto>(await Send(HttpMethod.Post, $"/api/network/posts/{post.Id}/comments", b.AccessToken, new CommentRequest("Salut", null)));
-        var reply = await OkAsync<NetworkCommentDto>(await Send(HttpMethod.Post, $"/api/network/posts/{post.Id}/comments", a.AccessToken, new CommentRequest("Merci", comment.Id)));
+        var comment = await OkAsync<NetworkCommentDto>(await Send(HttpMethod.Post, $"/api/network/posts/{post.Id}/comments", b.AccessToken, new NetworkCommentRequest("Salut", null)));
+        var reply = await OkAsync<NetworkCommentDto>(await Send(HttpMethod.Post, $"/api/network/posts/{post.Id}/comments", a.AccessToken, new NetworkCommentRequest("Merci", comment.Id)));
         Assert.Equal(comment.Id, reply.ParentId);
 
-        var edited = await OkAsync<NetworkPost>(await Send(HttpMethod.Put, $"/api/network/posts/{post.Id}", a.AccessToken, new PostRequest("Bonjour (modifiée)", NetworkVisibility.Fsm, null, "https://youtu.be/dQw4w9WgXcQ")));
+        var edited = await OkAsync<NetworkPost>(await Send(HttpMethod.Put, $"/api/network/posts/{post.Id}", a.AccessToken, new NetworkPostRequest("Bonjour (modifiée)", NetworkVisibility.Fsm, null, "https://youtu.be/dQw4w9WgXcQ")));
         Assert.NotNull(edited.EditedAt);
         Assert.Equal("YouTube", edited.Video!.Source);
         Assert.Equal(2, edited.CommentCount);
 
-        await Send(HttpMethod.Put, $"/api/network/posts/{post.Id}/comments-enabled", a.AccessToken, new CommentsEnabledRequest(false));
-        Assert.Equal("comments_disabled", await CodeAsync(await Send(HttpMethod.Post, $"/api/network/posts/{post.Id}/comments", b.AccessToken, new CommentRequest("Encore", null))));
+        await Send(HttpMethod.Put, $"/api/network/posts/{post.Id}/comments-enabled", a.AccessToken, new NetworkCommentsEnabledRequest(false));
+        Assert.Equal("comments_disabled", await CodeAsync(await Send(HttpMethod.Post, $"/api/network/posts/{post.Id}/comments", b.AccessToken, new NetworkCommentRequest("Encore", null))));
 
-        Assert.Equal(HttpStatusCode.NotFound, (await Send(HttpMethod.Put, $"/api/network/posts/{post.Id}", b.AccessToken, new PostRequest("Piratée", NetworkVisibility.Fsm, null, null))).StatusCode);
-        Assert.Equal(HttpStatusCode.BadRequest, (await Send(HttpMethod.Post, "/api/network/posts", a.AccessToken, new PostRequest("", NetworkVisibility.Fsm, null, null))).StatusCode);
-        Assert.Equal("invalid_video", await CodeAsync(await Send(HttpMethod.Post, "/api/network/posts", a.AccessToken, new PostRequest("Vidéo", NetworkVisibility.Fsm, null, "https://vimeo.com/1"))));
+        Assert.Equal(HttpStatusCode.NotFound, (await Send(HttpMethod.Put, $"/api/network/posts/{post.Id}", b.AccessToken, new NetworkPostRequest("Piratée", NetworkVisibility.Fsm, null, null))).StatusCode);
+        Assert.Equal(HttpStatusCode.BadRequest, (await Send(HttpMethod.Post, "/api/network/posts", a.AccessToken, new NetworkPostRequest("", NetworkVisibility.Fsm, null, null))).StatusCode);
+        Assert.Equal("invalid_video", await CodeAsync(await Send(HttpMethod.Post, "/api/network/posts", a.AccessToken, new NetworkPostRequest("Vidéo", NetworkVisibility.Fsm, null, "https://vimeo.com/1"))));
 
         Assert.Equal(HttpStatusCode.NoContent, (await Send(HttpMethod.Delete, $"/api/network/posts/{post.Id}", a.AccessToken)).StatusCode);
         Assert.Equal(HttpStatusCode.NotFound, (await Send(HttpMethod.Get, $"/api/network/posts/{post.Id}", b.AccessToken)).StatusCode);
@@ -415,7 +411,7 @@ public sealed class NetworkTests(FsmHubApiFactory factory) : IAsyncLifetime
         // L'administration remet la publication (tracé).
         Assert.Equal(HttpStatusCode.NoContent, (await Send(HttpMethod.Post, $"/api/moderation/network/Publication/{post.Id}/restore", _admin, new ModerationDecision("Rien d'anormal"))).StatusCode);
         Assert.Equal(HttpStatusCode.OK, (await Send(HttpMethod.Get, $"/api/network/posts/{post.Id}", reader.AccessToken)).StatusCode);
-        var log = await GetAsync<List<ModerationLogDto>>("/api/moderation/network/log", _admin);
+        var log = await GetAsync<List<NetworkModerationLogDto>>("/api/moderation/network/log", _admin);
         Assert.Contains(log, l => l.TargetId == post.Id && l.Action == NetworkAction.MasquageAutomatique);
         Assert.Contains(log, l => l.TargetId == post.Id && l.Action == NetworkAction.Restauration && l.Note == "Rien d'anormal");
     }
@@ -429,7 +425,7 @@ public sealed class NetworkTests(FsmHubApiFactory factory) : IAsyncLifetime
             await PostAsync(fresh, $"Publication {i}");
         }
 
-        Assert.Equal("new_account_limit", await CodeAsync(await Send(HttpMethod.Post, "/api/network/posts", fresh.AccessToken, new PostRequest("Une de trop", NetworkVisibility.Fsm, null, null))));
+        Assert.Equal("new_account_limit", await CodeAsync(await Send(HttpMethod.Post, "/api/network/posts", fresh.AccessToken, new NetworkPostRequest("Une de trop", NetworkVisibility.Fsm, null, null))));
 
         var old = await StudentAsync();
         await AgeVerificationAsync(old);
@@ -438,7 +434,7 @@ public sealed class NetworkTests(FsmHubApiFactory factory) : IAsyncLifetime
             await PostAsync(old, $"Publication {i}");
         }
 
-        Assert.Equal("post_rate_limited", await CodeAsync(await Send(HttpMethod.Post, "/api/network/posts", old.AccessToken, new PostRequest("Une de trop", NetworkVisibility.Fsm, null, null))));
+        Assert.Equal("post_rate_limited", await CodeAsync(await Send(HttpMethod.Post, "/api/network/posts", old.AccessToken, new NetworkPostRequest("Une de trop", NetworkVisibility.Fsm, null, null))));
     }
 
     [Fact]
@@ -450,8 +446,8 @@ public sealed class NetworkTests(FsmHubApiFactory factory) : IAsyncLifetime
         await OkAsync<PostingSuspensionDto>(await Send(HttpMethod.Post, $"/api/admin/users/{a.User.Id}/posting-suspension", _admin,
             new PostingSuspensionRequest(DateTimeOffset.UtcNow.AddDays(7), "Spam")));
 
-        Assert.Equal("posting_suspended", await CodeAsync(await Send(HttpMethod.Post, "/api/network/posts", a.AccessToken, new PostRequest("Test", NetworkVisibility.Fsm, null, null))));
-        Assert.Equal("posting_suspended", await CodeAsync(await Send(HttpMethod.Post, $"/api/network/posts/{post.Id}/comments", a.AccessToken, new CommentRequest("Test", null))));
+        Assert.Equal("posting_suspended", await CodeAsync(await Send(HttpMethod.Post, "/api/network/posts", a.AccessToken, new NetworkPostRequest("Test", NetworkVisibility.Fsm, null, null))));
+        Assert.Equal("posting_suspended", await CodeAsync(await Send(HttpMethod.Post, $"/api/network/posts/{post.Id}/comments", a.AccessToken, new NetworkCommentRequest("Test", null))));
         Assert.Equal(HttpStatusCode.OK, (await Send(HttpMethod.Get, $"/api/network/posts/{post.Id}", a.AccessToken)).StatusCode);
         Assert.Contains(await NetworkFeedAsync(a), p => p.Id == post.Id);
         Assert.NotNull((await MeAsync(a)).PostingBan);

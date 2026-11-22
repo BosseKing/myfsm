@@ -45,7 +45,7 @@ internal sealed class NetworkPostService(
 
     // ======================= Publications =======================
 
-    public async Task<NetworkPost> CreateAsync(NetworkCaller caller, PostRequest request, CancellationToken ct)
+    public async Task<NetworkPost> CreateAsync(NetworkCaller caller, NetworkPostRequest request, CancellationToken ct)
     {
         await EnsureNotSuspendedAsync(caller, ct);
         var now = clock.GetUtcNow();
@@ -81,7 +81,7 @@ internal sealed class NetworkPostService(
         return await GetAsync(caller, post.Id, ct);
     }
 
-    public async Task<NetworkPost> UpdateAsync(NetworkCaller caller, Guid id, PostRequest request, CancellationToken ct)
+    public async Task<NetworkPost> UpdateAsync(NetworkCaller caller, Guid id, NetworkPostRequest request, CancellationToken ct)
     {
         await EnsureNotSuspendedAsync(caller, ct);
         var post = await db.Posts.Include(p => p.Images).FirstOrDefaultAsync(p => p.Id == id && p.AuthorId == caller.UserId
@@ -262,7 +262,7 @@ internal sealed class NetworkPostService(
             c.AuthorId != caller.UserId, reported.Contains(c.Id))).ToList();
     }
 
-    public async Task<NetworkCommentDto> CommentAsync(NetworkCaller caller, Guid postId, CommentRequest request, CancellationToken ct)
+    public async Task<NetworkCommentDto> CommentAsync(NetworkCaller caller, Guid postId, NetworkCommentRequest request, CancellationToken ct)
     {
         await EnsureNotSuspendedAsync(caller, ct);
         var (post, hidden) = await ReadableAsync(caller, postId, ct, tracked: true);
@@ -480,7 +480,7 @@ internal sealed class NetworkPostService(
 
     private static NetworkException NotFound() => new(404, "post_not_found", "Publication introuvable.");
 
-    private static (string Body, (string Source, string Ref)? Video) Validate(PostRequest request)
+    private static (string Body, (string Source, string Ref)? Video) Validate(NetworkPostRequest request)
     {
         var body = (request.Body ?? string.Empty).Trim();
         if (body.Length > NetworkLimits.PostBodyMax)

@@ -130,7 +130,7 @@ public sealed record NetworkSummary(int ReceivedRequests, int Connections);
 /// Texte en Markdown limité ; 10 images au plus (envoyées avant via /images) ; lien YouTube ou Facebook facultatif.
 /// Visibility : Mes connexions ou Toute la FSM.
 /// </summary>
-public sealed record PostRequest(
+public sealed record NetworkPostRequest(
     [property: MaxLength(NetworkLimits.PostBodyMax)] string? Body,
     NetworkVisibility Visibility,
     IReadOnlyList<Guid>? ImageIds,
@@ -138,7 +138,7 @@ public sealed record PostRequest(
 
 public sealed record UploadedImage(Guid Id, string Url, int Width, int Height);
 
-public sealed record CommentsEnabledRequest(bool Enabled);
+public sealed record NetworkCommentsEnabledRequest(bool Enabled);
 
 public sealed record LikeState(int LikeCount, bool LikedByMe);
 
@@ -146,7 +146,7 @@ public sealed record NetworkCommentDto(
     Guid Id, Guid? ParentId, NetworkAuthor Author, string Body, DateTimeOffset CreatedAt, NetworkCommentStatus Status,
     bool IsMine, bool CanDelete, bool CanReport, bool ReportedByMe);
 
-public sealed record CommentRequest([property: Required, MaxLength(NetworkLimits.CommentMax)] string Body, Guid? ParentId);
+public sealed record NetworkCommentRequest([property: Required, MaxLength(NetworkLimits.CommentMax)] string Body, Guid? ParentId);
 
 public sealed record NetworkReportRequest(ReportReason Reason, [property: MaxLength(NetworkLimits.ReasonMax)] string? Comment);
 
@@ -175,7 +175,7 @@ public sealed record NetworkReportedItem(
 
 public sealed record ModerationDecision([property: MaxLength(NetworkLimits.ReasonMax)] string? Reason);
 
-public sealed record ModerationLogDto(
+public sealed record NetworkModerationLogDto(
     Guid Id, string ActorName, NetworkAction Action, NetworkReportTarget? TargetType, Guid? TargetId, PersonCard Person, string? Note, DateTimeOffset CreatedAt);
 
 /// <summary>Until : fin de la suspension (dans le futur) ; Reason : motif (obligatoire, montré au compte).</summary>

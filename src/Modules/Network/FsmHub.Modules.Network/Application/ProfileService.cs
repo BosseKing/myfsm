@@ -79,6 +79,9 @@ internal sealed class ProfileService(
         var hidden = await people.HiddenAsync(caller.UserId, ct);
         var theirs = await people.ConnectionIdsAsync(user.Id, ct);
         theirs.ExceptWith(hidden);
+        // Comptes suspendus : connexions conservées pour la réactivation, mais ni comptées ni affichées.
+        var accounts = await people.UsersAsync(theirs, ct);
+        theirs.RemoveWhere(id => !accounts.TryGetValue(id, out var a) || !a.IsActive);
         var canSee = NetworkRules.CanSeeConnections(profile.ConnectionsVisibility, self, connected, caller.IsAdmin);
         var mutualIds = new List<Guid>();
         if (!self)

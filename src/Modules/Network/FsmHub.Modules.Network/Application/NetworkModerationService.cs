@@ -149,12 +149,12 @@ internal sealed class NetworkModerationService(
         await db.SaveChangesAsync(ct);
     }
 
-    public async Task<IReadOnlyList<ModerationLogDto>> LogAsync(NetworkCaller caller, CancellationToken ct)
+    public async Task<IReadOnlyList<NetworkModerationLogDto>> LogAsync(NetworkCaller caller, CancellationToken ct)
     {
         EnsureAdmin(caller);
         var rows = await db.Log.AsNoTracking().OrderByDescending(l => l.CreatedAt).Take(100).ToListAsync(ct);
         var cards = await people.CardsAsync(caller.UserId, rows.Select(r => r.TargetUserId), ct, []);
-        return rows.Select(r => new ModerationLogDto(r.Id, r.ActorName, r.Action, r.TargetType, r.TargetId,
+        return rows.Select(r => new NetworkModerationLogDto(r.Id, r.ActorName, r.Action, r.TargetType, r.TargetId,
             cards.TryGetValue(r.TargetUserId, out var c) ? c : People.Unknown(r.TargetUserId), r.Note, r.CreatedAt)).ToList();
     }
 

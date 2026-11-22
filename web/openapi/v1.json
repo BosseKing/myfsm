@@ -227,6 +227,35 @@
         ]
       }
     },
+    "/api/admin/search/people-limits": {
+      "get": {
+        "tags": [
+          "Search"
+        ],
+        "summary": "Comptes ayant atteint le plafond horaire de recherches de personnes (30 derniers jours, sans les termes).",
+        "operationId": "SearchPeopleLimits",
+        "responses": {
+          "200": {
+            "description": "OK",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "array",
+                  "items": {
+                    "$ref": "#/components/schemas/PeopleLimitDto"
+                  }
+                }
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "Bearer": [ ]
+          }
+        ]
+      }
+    },
     "/api/groups/tree": {
       "get": {
         "tags": [
@@ -13681,6 +13710,98 @@
           }
         ]
       }
+    },
+    "/api/search/suggest": {
+      "post": {
+        "tags": [
+          "Search"
+        ],
+        "summary": "Suggestions pendant la frappe : 3 résultats par type, selon les droits de chaque module.",
+        "operationId": "SearchSuggest",
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/SuggestRequest"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "429": {
+            "description": "Too Many Requests",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            }
+          },
+          "200": {
+            "description": "OK",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/SearchResponse"
+                }
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "Bearer": [ ]
+          }
+        ]
+      }
+    },
+    "/api/search": {
+      "post": {
+        "tags": [
+          "Search"
+        ],
+        "summary": "Page de résultats : « Tout » (5 par type) ou un type (20 par page), avec les nombres par type en première page.",
+        "operationId": "Search",
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/SearchQueryRequest"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "429": {
+            "description": "Too Many Requests",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            }
+          },
+          "200": {
+            "description": "OK",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/SearchResponse"
+                }
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "Bearer": [ ]
+          }
+        ]
+      }
     }
   },
   "components": {
@@ -17133,6 +17254,37 @@
         },
         "description": "Réattribution du rôle de responsable par l'administration (motif obligatoire)."
       },
+      "PeopleLimitDto": {
+        "required": [
+          "userId",
+          "name",
+          "role",
+          "hours",
+          "lastAt"
+        ],
+        "type": "object",
+        "properties": {
+          "userId": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "name": {
+            "type": "string"
+          },
+          "role": {
+            "type": "string"
+          },
+          "hours": {
+            "type": "integer",
+            "format": "int32"
+          },
+          "lastAt": {
+            "type": "string",
+            "format": "date-time"
+          }
+        },
+        "description": "Compte qui a atteint le plafond horaire de recherches de personnes (sans les termes recherchés)."
+      },
       "PersonCard": {
         "required": [
           "userId",
@@ -19177,6 +19329,176 @@
         ],
         "description": "Type de salle (déduit du nom EduPage, corrigeable par l'admin)."
       },
+      "SearchGroup": {
+        "required": [
+          "type",
+          "items",
+          "hasMore",
+          "total"
+        ],
+        "type": "object",
+        "properties": {
+          "type": {
+            "$ref": "#/components/schemas/SearchType"
+          },
+          "items": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/SearchHit"
+            }
+          },
+          "hasMore": {
+            "type": "boolean"
+          },
+          "total": {
+            "type": [
+              "null",
+              "integer"
+            ],
+            "format": "int32"
+          }
+        },
+        "description": "Total : nombre de résultats plafonné à 100 (« 99+ »), seulement en première page de la recherche complète."
+      },
+      "SearchHit": {
+        "required": [
+          "type",
+          "id",
+          "title",
+          "subtitle",
+          "url",
+          "imageUrl",
+          "badge",
+          "excerpt",
+          "date"
+        ],
+        "type": "object",
+        "properties": {
+          "type": {
+            "$ref": "#/components/schemas/SearchType"
+          },
+          "id": {
+            "type": "string"
+          },
+          "title": {
+            "type": "string"
+          },
+          "subtitle": {
+            "type": [
+              "null",
+              "string"
+            ]
+          },
+          "url": {
+            "type": "string"
+          },
+          "imageUrl": {
+            "type": [
+              "null",
+              "string"
+            ]
+          },
+          "badge": {
+            "type": [
+              "null",
+              "string"
+            ]
+          },
+          "excerpt": {
+            "type": [
+              "null",
+              "string"
+            ]
+          },
+          "date": {
+            "type": [
+              "null",
+              "string"
+            ],
+            "format": "date-time"
+          }
+        },
+        "description": "Un résultat, prêt à afficher.<br />\r\nId : identifiant (ou clé de salle) ; Url : page à ouvrir dans l'application.<br />\r\nImageUrl : photo d'une personne (/media, cookie média) ou logo d'un club (signé) ; null : initiales ou icône.<br />\r\nBadge : « Enseignant », « Groupe secret », « Expirée »… ; Excerpt : court extrait autour du terme trouvé."
+      },
+      "SearchQueryRequest": {
+        "required": [
+          "q",
+          "type",
+          "page"
+        ],
+        "type": "object",
+        "properties": {
+          "q": {
+            "maxLength": 200,
+            "type": [
+              "null",
+              "string"
+            ],
+            "description": "Texte recherché."
+          },
+          "type": {
+            "oneOf": [
+              {
+                "type": "null"
+              },
+              {
+                "description": "Type de résultats ; absent : « Tout » (5 résultats par type).",
+                "$ref": "#/components/schemas/SearchType"
+              }
+            ]
+          },
+          "page": {
+            "type": [
+              "null",
+              "integer"
+            ],
+            "description": "Page (20 résultats ; personnes : 100 au plus, soit 5 pages).",
+            "format": "int32"
+          }
+        }
+      },
+      "SearchResponse": {
+        "required": [
+          "groups",
+          "limited",
+          "peopleTooShort",
+          "peopleLimited",
+          "peopleCapped"
+        ],
+        "type": "object",
+        "properties": {
+          "groups": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/SearchGroup"
+            }
+          },
+          "limited": {
+            "type": "boolean"
+          },
+          "peopleTooShort": {
+            "type": "boolean"
+          },
+          "peopleLimited": {
+            "type": "boolean"
+          },
+          "peopleCapped": {
+            "type": "boolean"
+          }
+        },
+        "description": "Limited : compte non vérifié (seules les salles sont cherchées).<br />\r\nPeopleTooShort : personnes cherchées à partir de 3 caractères.<br />\r\nPeopleLimited : plafond horaire de recherches de personnes atteint (les autres types restent disponibles).<br />\r\nPeopleCapped : 100 personnes au plus par recherche : affiner la recherche."
+      },
+      "SearchType": {
+        "enum": [
+          "Personnes",
+          "Communautes",
+          "Ressources",
+          "Annonces",
+          "Publications",
+          "Salles"
+        ],
+        "description": "Types de résultats de la recherche globale (ordre d'affichage)."
+      },
       "SearchVisibilityRequest": {
         "required": [
           "hidden"
@@ -19337,6 +19659,22 @@
           }
         },
         "description": "Reason : « 3 connexions en commun », « Même classe », « Même niveau », « Club Robotique »."
+      },
+      "SuggestRequest": {
+        "required": [
+          "q"
+        ],
+        "type": "object",
+        "properties": {
+          "q": {
+            "maxLength": 200,
+            "type": [
+              "null",
+              "string"
+            ],
+            "description": "Texte recherché (2 caractères au moins, 3 pour les personnes ; 100 au plus). Jamais journalisé."
+          }
+        }
       },
       "TargetDto": {
         "required": [
@@ -20270,6 +20608,9 @@
     },
     {
       "name": "Network"
+    },
+    {
+      "name": "Search"
     },
     {
       "name": "Groups"

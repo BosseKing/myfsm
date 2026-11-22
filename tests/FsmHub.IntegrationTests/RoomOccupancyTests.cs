@@ -27,6 +27,11 @@ public sealed class RoomOccupancyDisabledTests(EduPageApiFactory factory)
             var problem = await response.Content.ReadFromJsonAsync<ProblemDetails>(Json.Options);
             Assert.Equal("feature_disabled", problem!.Extensions["code"]!.ToString());
         }
+
+        // Recherche globale : aucune salle tant que le flag est désactivé.
+        var search = await _api.SendAsync(HttpMethod.Post, "/api/search", new FsmHub.Modules.Search.Application.SearchQueryRequest("201", null, null), admin.AccessToken);
+        var body = (await search.Content.ReadFromJsonAsync<FsmHub.Modules.Search.Application.SearchResponse>(Json.Options))!;
+        Assert.DoesNotContain(body.Groups, g => g.Type == FsmHub.SharedKernel.Search.SearchType.Salles);
     }
 }
 
@@ -167,6 +172,23 @@ public sealed class RoomOccupancyEnabledTests(RoomOccupancyApiFactory factory)
         var invalid = await _api.SendAsync(HttpMethod.Post, "/api/admin/timetable/closures",
             new ClosureRequest("À l'envers", new DateOnly(2026, 11, 20), new DateOnly(2026, 11, 18)), admin.AccessToken);
         Assert.Equal(HttpStatusCode.BadRequest, invalid.StatusCode);
+    }
+
+    [Fact]
+    public async Task Rooms_are_found_by_the_global_search_even_by_unverified_students()
+    {
+        await SyncedAdminAsync();
+        await factory.RefreshGroupIdsAsync();
+        var student = await _api.RegisterAsync(factory.GroupIds["LEEA1ATD1TP1"]); // non vérifié
+        foreach (var q in new[] { "201", "201 m", "201-M" })
+        {
+            var response = await _api.SendAsync(HttpMethod.Post, "/api/search/suggest", new FsmHub.Modules.Search.Application.SuggestRequest(q), student.AccessToken);
+            Assert.Equal(HttpStatusCode.OK, response.StatusCode);
+            var body = (await response.Content.ReadFromJsonAsync<FsmHub.Modules.Search.Application.SearchResponse>(Json.Options))!;
+            Assert.True(body.Limited);
+            var rooms = body.Groups.Single(g => g.Type == FsmHub.SharedKernel.Search.SearchType.Salles).Items;
+            Assert.Contains(rooms, r => r.Id == "201-m" && r.Url == "/salles/201-m");
+        }
     }
 
     [Fact]

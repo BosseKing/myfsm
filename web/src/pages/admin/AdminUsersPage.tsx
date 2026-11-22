@@ -10,6 +10,7 @@ import { PersonAvatar } from "../../components/Social";
 import "./admin.css";
 import { formatDate, formatDateTime, roleLabels, statusLabels, verificationLabels } from "../../format";
 import { confirmAction } from "../../components/Feedback";
+import { PeopleLimitsPanel } from "../../search/AdminPeopleLimits";
 import { PostingSuspensionModal, useLiftSuspension, usePostingSuspensions } from "../../network/AdminNetwork";
 
 type User = Schemas["AdminUserResponse"];
@@ -70,6 +71,8 @@ export function AdminUsersPage() {
           <p className="muted">{users.data ? `${users.data.totalCount} compte${users.data.totalCount > 1 ? "s" : ""}` : "Étudiants, délégués, enseignants et administrateurs."}</p>
         </div>
       </header>
+
+      <PeopleLimitsPanel onPick={(name) => setSearch(name)} />
 
       <div className="user-filters">
         <TextField className="search" label="Recherche" type="search" placeholder="Nom, e-mail…" value={search}

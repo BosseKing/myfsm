@@ -123,6 +123,23 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/admin/search/people-limits": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Comptes ayant atteint le plafond horaire de recherches de personnes (30 derniers jours, sans les termes). */
+        get: operations["SearchPeopleLimits"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/groups/tree": {
         parameters: {
             query?: never;
@@ -2851,6 +2868,40 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/search/suggest": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** Suggestions pendant la frappe : 3 résultats par type, selon les droits de chaque module. */
+        post: operations["SearchSuggest"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/search": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** Page de résultats : « Tout » (5 par type) ou un type (20 par page), avec les nombres par type en première page. */
+        post: operations["Search"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
 }
 export type webhooks = Record<string, never>;
 export interface components {
@@ -3837,6 +3888,17 @@ export interface components {
             userId: string;
             reason: null | string;
         };
+        /** @description Compte qui a atteint le plafond horaire de recherches de personnes (sans les termes recherchés). */
+        PeopleLimitDto: {
+            /** Format: uuid */
+            userId: string;
+            name: string;
+            role: string;
+            /** Format: int32 */
+            hours: number;
+            /** Format: date-time */
+            lastAt: string;
+        };
         /**
          * @description Personne dans une liste. Handle / AvatarUrl : null pour un compte bloqué (aucun lien vers son profil) ou sans photo.
          *     ClassLabel : filière et niveau, jamais la classe exacte.
@@ -4415,6 +4477,60 @@ export interface components {
          * @enum {unknown}
          */
         RoomType: "Salle" | "Amphi" | "Labo";
+        /** @description Total : nombre de résultats plafonné à 100 (« 99+ »), seulement en première page de la recherche complète. */
+        SearchGroup: {
+            type: components["schemas"]["SearchType"];
+            items: components["schemas"]["SearchHit"][];
+            hasMore: boolean;
+            /** Format: int32 */
+            total: null | number;
+        };
+        /**
+         * @description Un résultat, prêt à afficher.<br />
+         *     Id : identifiant (ou clé de salle) ; Url : page à ouvrir dans l'application.<br />
+         *     ImageUrl : photo d'une personne (/media, cookie média) ou logo d'un club (signé) ; null : initiales ou icône.<br />
+         *     Badge : « Enseignant », « Groupe secret », « Expirée »… ; Excerpt : court extrait autour du terme trouvé.
+         */
+        SearchHit: {
+            type: components["schemas"]["SearchType"];
+            id: string;
+            title: string;
+            subtitle: null | string;
+            url: string;
+            imageUrl: null | string;
+            badge: null | string;
+            excerpt: null | string;
+            /** Format: date-time */
+            date: null | string;
+        };
+        SearchQueryRequest: {
+            /** @description Texte recherché. */
+            q: null | string;
+            type: null | components["schemas"]["SearchType"];
+            /**
+             * Format: int32
+             * @description Page (20 résultats ; personnes : 100 au plus, soit 5 pages).
+             */
+            page: null | number;
+        };
+        /**
+         * @description Limited : compte non vérifié (seules les salles sont cherchées).<br />
+         *     PeopleTooShort : personnes cherchées à partir de 3 caractères.<br />
+         *     PeopleLimited : plafond horaire de recherches de personnes atteint (les autres types restent disponibles).<br />
+         *     PeopleCapped : 100 personnes au plus par recherche : affiner la recherche.
+         */
+        SearchResponse: {
+            groups: components["schemas"]["SearchGroup"][];
+            limited: boolean;
+            peopleTooShort: boolean;
+            peopleLimited: boolean;
+            peopleCapped: boolean;
+        };
+        /**
+         * @description Types de résultats de la recherche globale (ordre d'affichage).
+         * @enum {unknown}
+         */
+        SearchType: "Personnes" | "Communautes" | "Ressources" | "Annonces" | "Publications" | "Salles";
         /** @description « Ne pas apparaître dans les recherches ». */
         SearchVisibilityRequest: {
             hidden: boolean;
@@ -4465,6 +4581,10 @@ export interface components {
             reason: string;
             /** Format: int32 */
             mutualCount: number;
+        };
+        SuggestRequest: {
+            /** @description Texte recherché (2 caractères au moins, 3 pour les personnes ; 100 au plus). Jamais journalisé. */
+            q: null | string;
         };
         TargetDto: {
             kind: components["schemas"]["TargetKind"];
@@ -4921,6 +5041,26 @@ export interface operations {
                     [name: string]: unknown;
                 };
                 content?: never;
+            };
+        };
+    };
+    SearchPeopleLimits: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["PeopleLimitDto"][];
+                };
             };
         };
     };
@@ -15062,6 +15202,72 @@ export interface operations {
                 };
                 content: {
                     "application/problem+json": components["schemas"]["ProblemDetails"];
+                };
+            };
+            /** @description Too Many Requests */
+            429: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ProblemDetails"];
+                };
+            };
+        };
+    };
+    SearchSuggest: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["SuggestRequest"];
+            };
+        };
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["SearchResponse"];
+                };
+            };
+            /** @description Too Many Requests */
+            429: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ProblemDetails"];
+                };
+            };
+        };
+    };
+    Search: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["SearchQueryRequest"];
+            };
+        };
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["SearchResponse"];
                 };
             };
             /** @description Too Many Requests */

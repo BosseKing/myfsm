@@ -596,6 +596,49 @@ Seed : `etudiant.verifie` est connectée à `delegue`, `club.responsable` et `et
 23. Admin → Comptes → suspendre `etudiant.suspendu` (déjà fait par le seed) → ✅ son profil est introuvable ; réactiver
     → ✅ il est toujours connecté à `etudiant.verifie`.
 
+## 18. Recherche globale (barre de l'en-tête, loupe sur mobile)
+
+Chaque module cherche dans ses propres données avec ses propres règles : rien n'apparaît dans la recherche qu'on ne
+pourrait pas ouvrir ailleurs. Le texte recherché n'est jamais écrit dans les journaux (ni l'API, ni nginx).
+
+1. `etudiant.verifie@example.com` → clic dans **Rechercher** (champ vide) → ✅ « Recherches récentes » (vide au
+   début : « Personnes, clubs, ressources… »).
+2. Taper `rob` → ✅ après un court instant, suggestions groupées : **Clubs et groupes** (Club Robotique FSM),
+   **Publications** (« robot suiveur de ligne »), éventuellement Ressources ; le terme est en gras ; « Voir tout ·
+   … » par groupe et « Voir tous les résultats pour “rob” ». Clavier : ↓ ↑ puis Entrée ouvre l'élément, Échap ferme.
+3. **Accents, casse, fautes de frappe** : `electronique`, `ÉLECTRONIQUE` → mêmes résultats ; personnes : `rania`,
+   `bouazis` (faute), `yasmin verifie` → ✅ Rania Bouaziz, Yasmine Verifiee (photo, « LEEA · 1re année »,
+   badge « Connexion » pour mes connexions, en tête).
+4. Personnes à partir de **3 caractères** : `ra` → ✅ « Personnes : tape au moins 3 caractères » (les autres types
+   s'affichent) ; `ran` → Rania apparaît.
+5. Entrée → **page de résultats** `/recherche?q=…` : pastilles **Tout · Personnes · Clubs et groupes · Ressources ·
+   Annonces · Publications · Salles** avec les nombres (« 99+ » au-delà), 5 résultats par section en « Tout »,
+   20 par page avec « Afficher plus » sur un type. Aucun résultat → « Vérifie l'orthographe… ».
+6. **Recherches récentes** : rouvrir le champ vide → ✅ les dernières recherches, « × » pour en effacer une,
+   **Tout effacer** ; se déconnecter puis se reconnecter → ✅ liste vide (gardée sur l'appareil seulement).
+7. Mobile : la **loupe** de l'en-tête ouvre une recherche plein écran (← pour revenir), mêmes suggestions.
+
+**Ce qui ne doit jamais apparaître** (`etudiant.verifie`)
+
+8. `projet tutoré` → ✅ le groupe secret « Projet tutoré L1 » apparaît (elle en est membre, badge « Groupe
+   secret ») ; avec `etudiant.td2` → ✅ absent.
+9. `omar` / `hamdi` → ✅ Omar Hamdi absent (bloqué) ; et `etudiant.invite` ne trouve pas Yasmine.
+10. Paramètres → « Ne pas apparaître dans les recherches » coché par un compte → ✅ il disparaît des résultats des
+    autres (et des suggestions de connexions) ; `walid` → ✅ compte suspendu absent ; `admin` → ✅ aucun compte
+    d'administration.
+11. Une publication « Mes connexions » d'Ahmed (`etudiant.td2`) est trouvée par Yasmine (connectés) mais pas par
+    `etudiant.mpsd` ; une annonce ciblée sur une autre classe n'est jamais trouvée.
+12. `etudiant.nonverifie@example.com` → `rob` → ✅ « Vérifie ton compte pour chercher des personnes… » ; seules les
+    **salles** sont cherchées (`201`, `inf` si le flag des salles est actif).
+
+**Anti-aspiration**
+
+13. 60 recherches par minute et par compte : au-delà → « Trop de recherches en une minute : patiente un instant ».
+14. Personnes : 100 résultats au plus par recherche (5 pages) → « précise le nom » ; au-delà de 300 recherches
+    renvoyant des personnes en une heure, les personnes sont masquées (les autres types restent) avec un message.
+    Admin → **Comptes** → ✅ encadré « Recherches de personnes plafonnées · 30 derniers jours » (compte, heures,
+    dernière fois ; jamais les termes). Ce plafond est vérifié par les tests automatiques.
+
 ## Couvert uniquement par les tests automatiques
 
 `dotnet test` (Docker requis) : clubs et groupes (nom unique sans accents ni casse, passation obligatoire avant de
@@ -611,10 +654,10 @@ empreinte stable, doublons, quota de 20 dépôts, limite de 100 aperçus / tél�
 masquage à 3 signalements, droits des délégués), garde-fou de l'emploi du temps et application forcée, calcul des semaines A/B,
 cours communs à plusieurs classes, délai de 30 jours entre deux changements de classe, réutilisation d'un refresh
 token volé, expiration de session (30 j glissants, 90 j max), synchro nocturne, nouvelle année automatique,
-rattachement des étudiants quand une classe change d'identifiant EduPage, migrations sur une base existante, réseau (50 demandes par jour et 300 en attente, demandes croisées simultanées, noms des schémas OpenAPI uniques).
+rattachement des étudiants quand une classe change d'identifiant EduPage, migrations sur une base existante, réseau (50 demandes par jour et 300 en attente, demandes croisées simultanées, noms des schémas OpenAPI uniques), recherche (contenus interdits jamais trouvés en suggestions comme en page complète, plafond de 300 recherches de personnes par heure et signalement à l'administration, 60 recherches par minute, termes absents des journaux, index utilisés et temps de réponse avec 5 000 comptes et 5 000 publications).
 
 ## Checklist avant fusion
 
 - [ ] `docker compose up -d --build` sans erreur, http://localhost:3000 s'ouvre
-- [ ] Sections 0 à 9, 11 à 17 : comportements ✅ constatés
+- [ ] Sections 0 à 9, 11 à 18 : comportements ✅ constatés
 - [ ] `dotnet test` vert ; `npm test` et `npm run build` (dans `web/`) sans erreur

@@ -33,6 +33,20 @@ public sealed partial class RedisHourlyQuota(IConnectionMultiplexer redis, TimeP
         }
     }
 
+    public async Task<long> CurrentAsync(string bucket, Guid userId)
+    {
+        try
+        {
+            var value = await redis.GetDatabase().StringGetAsync($"quota:{bucket}:{userId:N}:{clock.GetUtcNow():yyyyMMddHH}");
+            return value.TryParse(out long count) ? count : 0;
+        }
+        catch (Exception ex) when (ex is RedisException or TimeoutException)
+        {
+            LogRedisDown(ex, bucket);
+            return 0;
+        }
+    }
+
     [LoggerMessage(Level = LogLevel.Warning, Message = "Limite « {Bucket} » atteinte par le compte {UserId} ({Limit} par heure).")]
     private partial void LogLimitReached(string bucket, Guid userId, int limit);
 

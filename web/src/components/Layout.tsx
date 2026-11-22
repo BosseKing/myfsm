@@ -13,6 +13,8 @@ import { useRoomsEnabled } from "../timetable/rooms";
 import { useMediaSession } from "../network/media";
 import { HeaderSearch } from "../search/SearchBox";
 import { useMyProfile, useNetworkSummary } from "../network/network";
+import { AdminNotificationsLink, NotificationBell } from "../notifications/NotificationsUI";
+import { useNotificationsRealtime } from "../notifications/notifications";
 
 /**
  * Pages connectées : une interface par rôle.
@@ -45,6 +47,7 @@ function MemberShell() {
   const roomsEnabled = useRoomsEnabled();
   const network = useNetworkSummary();
   useMediaSession();
+  useNotificationsRealtime(!incomplete);
   const inRooms = location.pathname.startsWith("/salles");
   useScrollToHash();
 
@@ -74,6 +77,7 @@ function MemberShell() {
               <MobileMenu isDelegate={isDelegate} rooms={isTeacher && roomsEnabled} />
             </nav>
           )}
+          {!incomplete && <NotificationBell />}
           <MeMenu />
         </div>
       </header>
@@ -190,6 +194,7 @@ function AdminShell() {
   const location = useLocation();
   const [open, setOpen] = useState(false);
   useMediaSession();
+  useNotificationsRealtime(true);
   useEffect(() => setOpen(false), [location.pathname]);
   const current = ADMIN_NAV.find(([to]) => (to === "/admin" ? location.pathname === "/admin" : location.pathname.startsWith(to)));
 
@@ -209,6 +214,7 @@ function AdminShell() {
           {ADMIN_NAV.map(([to, icon, label]) => (
             <NavLink key={to} to={to} end={to === "/admin"}><Icon name={icon} size={18} /> {label}</NavLink>
           ))}
+          <NavLink to="/notifications"><AdminNotificationsLink /></NavLink>
           <span className="admin-nav-sep" />
           <NavLink to="/annonces/nouvelle"><Icon name="plus" size={18} /> Publier une annonce</NavLink>
           <NavLink to="/parametres"><Icon name="user" size={18} /> {user.firstName} {user.lastName}</NavLink>

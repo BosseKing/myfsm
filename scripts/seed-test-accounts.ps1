@@ -570,6 +570,24 @@ if (@($existing.Body.items).Count -eq 0) {
 }
 Write-Host '  6 connexions, 2 demandes en attente (reçue et envoyée par etudiant.verifie), 1 blocage (etudiant.verifie → etudiant.invite), 4 publications (Toute la FSM / Mes connexions)'
 
+# ---------- 8 ter. Notifications (état forcé) ----------
+# Réglages par défaut pour etudiant.verifie (push des catégories par défaut, heures calmes 22:00–07:00), aucune
+# notification coupée. Puis les 3 J'aime de sa publication sont rejoués : une seule notification regroupée
+# « … et 2 autres ont aimé ta publication », de nouveau non lue à chaque exécution.
+Write-Host 'Notifications…'
+$null = Invoke-Api PUT "$ApiUrl/api/notifications/settings" @{ modes = @{}; quietEnabled = $true; quietStart = '22:00'; quietEnd = '07:00' } $tok['etudiant.verifie']
+$mutes = Invoke-Api GET "$ApiUrl/api/notifications/mutes" $null $tok['etudiant.verifie']
+foreach ($m in @($mutes.Body)) { if ($m.key) { $null = Invoke-Api DELETE "$ApiUrl/api/notifications/mutes/$($m.key)" $null $tok['etudiant.verifie'] } }
+$mine = Invoke-Api GET "$ApiUrl/api/profiles/$($me.Body.handle)/posts" $null $tok['etudiant.verifie']
+$robot = @($mine.Body.items) | Where-Object { $_.body -like '*robot suiveur*' } | Select-Object -First 1
+if ($robot) {
+    foreach ($who in 'delegue', 'club.responsable', 'etudiant.td2') {
+        $null = Invoke-Api DELETE "$ApiUrl/api/network/posts/$($robot.id)/like" $null $tok[$who]
+        $null = Invoke-Api PUT "$ApiUrl/api/network/posts/$($robot.id)/like" $null $tok[$who]
+    }
+}
+Write-Host '  etudiant.verifie : réglages par défaut, J''aime regroupés (3), commentaire et réponse, demande de connexion reçue'
+
 
 $s = Invoke-Api POST "$ApiUrl/api/admin/users/$($ids.suspendu)/suspend" $null $adminToken
 if (@(204, 409) -notcontains $s.Status) { Assert-Status $s 204 'Suspension du compte de test' }

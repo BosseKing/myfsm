@@ -1,4 +1,5 @@
 import "../resources/resources.css";
+import { useMuteToggle } from "../notifications/notifications";
 import "../announcements/announcements.css";
 import "./communities.css";
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
@@ -215,6 +216,7 @@ export function PostItem({ dto, showCommunity = true, onChange, onDeleted }: {
   dto: PostDto; showCommunity?: boolean; onChange?: () => void; onDeleted?: () => void;
 }) {
   const queryClient = useQueryClient();
+  const mute = useMuteToggle(`cpost:${dto.post.id}`, `${dto.post.communityName} · ` + `Publication « ${dto.post.body.slice(0, 40)}${dto.post.body.length > 40 ? "…" : ""} »`);
   const [reporting, setReporting] = useState(false);
   const remove = useMutation({
     mutationFn: () => call(api.DELETE("/api/posts/{id}", { params: { path: { id: dto.post.id } } })),
@@ -229,6 +231,7 @@ export function PostItem({ dto, showCommunity = true, onChange, onDeleted }: {
   return (
     <PostCard dto={dto} post={dto.post} showCommunity={showCommunity} onChange={onChange}
       menu={[
+        dto.status === "Visible" && mute.item,
         dto.canReport && !reported && { label: "Signaler", icon: "flag", onSelect: () => setReporting(true) },
         dto.canDelete && { label: "Supprimer", icon: "trash", danger: true, onSelect: () => { void confirmAction({ title: "Supprimer cette publication ?", danger: true }).then((ok) => { if (ok) remove.mutate(); }); } },
       ]}

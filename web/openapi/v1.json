@@ -13802,6 +13802,757 @@
           }
         ]
       }
+    },
+    "/api/notifications": {
+      "get": {
+        "tags": [
+          "Notifications"
+        ],
+        "summary": "Notifications (20 par page) ; contenu devenu inaccessible : « Contenu indisponible ».",
+        "operationId": "ListNotifications",
+        "parameters": [
+          {
+            "name": "unread",
+            "in": "query",
+            "schema": {
+              "type": "boolean"
+            }
+          },
+          {
+            "name": "cursor",
+            "in": "query",
+            "schema": {
+              "type": "string",
+              "format": "date-time"
+            }
+          }
+        ],
+        "responses": {
+          "400": {
+            "description": "Bad Request",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "Not Found",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            }
+          },
+          "200": {
+            "description": "OK",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/NotificationPage"
+                }
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "Bearer": [ ]
+          }
+        ]
+      }
+    },
+    "/api/notifications/unread-count": {
+      "get": {
+        "tags": [
+          "Notifications"
+        ],
+        "operationId": "UnreadNotifications",
+        "responses": {
+          "400": {
+            "description": "Bad Request",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "Not Found",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            }
+          },
+          "200": {
+            "description": "OK",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/UnreadCount"
+                }
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "Bearer": [ ]
+          }
+        ]
+      }
+    },
+    "/api/notifications/{id}/open": {
+      "post": {
+        "tags": [
+          "Notifications"
+        ],
+        "summary": "Marque comme lue et renvoie le lien (ou « indisponible »).",
+        "operationId": "OpenNotification",
+        "parameters": [
+          {
+            "name": "id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid"
+            }
+          }
+        ],
+        "responses": {
+          "400": {
+            "description": "Bad Request",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "Not Found",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            }
+          },
+          "200": {
+            "description": "OK",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/OpenResult"
+                }
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "Bearer": [ ]
+          }
+        ]
+      }
+    },
+    "/api/notifications/read-all": {
+      "post": {
+        "tags": [
+          "Notifications"
+        ],
+        "operationId": "ReadAllNotifications",
+        "responses": {
+          "400": {
+            "description": "Bad Request",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "Not Found",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            }
+          },
+          "204": {
+            "description": "No Content"
+          }
+        },
+        "security": [
+          {
+            "Bearer": [ ]
+          }
+        ]
+      }
+    },
+    "/api/notifications/{id}": {
+      "delete": {
+        "tags": [
+          "Notifications"
+        ],
+        "operationId": "DeleteNotification",
+        "parameters": [
+          {
+            "name": "id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid"
+            }
+          }
+        ],
+        "responses": {
+          "400": {
+            "description": "Bad Request",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "Not Found",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            }
+          },
+          "204": {
+            "description": "No Content"
+          }
+        },
+        "security": [
+          {
+            "Bearer": [ ]
+          }
+        ]
+      }
+    },
+    "/api/notifications/settings": {
+      "get": {
+        "tags": [
+          "Notifications"
+        ],
+        "operationId": "NotificationSettings",
+        "responses": {
+          "400": {
+            "description": "Bad Request",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "Not Found",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            }
+          },
+          "200": {
+            "description": "OK",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/SettingsDto"
+                }
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "Bearer": [ ]
+          }
+        ]
+      },
+      "put": {
+        "tags": [
+          "Notifications"
+        ],
+        "summary": "Par catégorie : dans l'appli / push / désactivé (Compte et Modération : jamais désactivés) ; heures calmes.",
+        "operationId": "SaveNotificationSettings",
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/SettingsRequest"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "400": {
+            "description": "Bad Request",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "Not Found",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            }
+          },
+          "200": {
+            "description": "OK",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/SettingsDto"
+                }
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "Bearer": [ ]
+          }
+        ]
+      }
+    },
+    "/api/notifications/mutes": {
+      "get": {
+        "tags": [
+          "Notifications"
+        ],
+        "operationId": "ListMutes",
+        "responses": {
+          "400": {
+            "description": "Bad Request",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "Not Found",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            }
+          },
+          "200": {
+            "description": "OK",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "array",
+                  "items": {
+                    "$ref": "#/components/schemas/MuteDto"
+                  }
+                }
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "Bearer": [ ]
+          }
+        ]
+      }
+    },
+    "/api/notifications/mutes/{key}": {
+      "put": {
+        "tags": [
+          "Notifications"
+        ],
+        "summary": "Couper les notifications d'un club, d'un groupe ou d'une publication (club:…, group:…, post:…, cpost:…).",
+        "operationId": "Mute",
+        "parameters": [
+          {
+            "name": "key",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/MuteRequest"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "400": {
+            "description": "Bad Request",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "Not Found",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            }
+          },
+          "204": {
+            "description": "No Content"
+          }
+        },
+        "security": [
+          {
+            "Bearer": [ ]
+          }
+        ]
+      },
+      "delete": {
+        "tags": [
+          "Notifications"
+        ],
+        "operationId": "Unmute",
+        "parameters": [
+          {
+            "name": "key",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "400": {
+            "description": "Bad Request",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "Not Found",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            }
+          },
+          "204": {
+            "description": "No Content"
+          }
+        },
+        "security": [
+          {
+            "Bearer": [ ]
+          }
+        ]
+      }
+    },
+    "/api/push/key": {
+      "get": {
+        "tags": [
+          "Notifications"
+        ],
+        "summary": "Clé publique VAPID (null : push non configuré).",
+        "operationId": "PushKey",
+        "responses": {
+          "400": {
+            "description": "Bad Request",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "Not Found",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            }
+          },
+          "200": {
+            "description": "OK",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/PushKey"
+                }
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "Bearer": [ ]
+          }
+        ]
+      }
+    },
+    "/api/push/subscriptions": {
+      "get": {
+        "tags": [
+          "Notifications"
+        ],
+        "operationId": "ListPushDevices",
+        "parameters": [
+          {
+            "name": "current",
+            "in": "query",
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "400": {
+            "description": "Bad Request",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "Not Found",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            }
+          },
+          "200": {
+            "description": "OK",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "array",
+                  "items": {
+                    "$ref": "#/components/schemas/DeviceDto"
+                  }
+                }
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "Bearer": [ ]
+          }
+        ]
+      },
+      "post": {
+        "tags": [
+          "Notifications"
+        ],
+        "operationId": "SubscribePush",
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/SubscriptionRequest"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "400": {
+            "description": "Bad Request",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "Not Found",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            }
+          },
+          "204": {
+            "description": "No Content"
+          }
+        },
+        "security": [
+          {
+            "Bearer": [ ]
+          }
+        ]
+      }
+    },
+    "/api/push/subscriptions/remove": {
+      "post": {
+        "tags": [
+          "Notifications"
+        ],
+        "summary": "Désabonne cet appareil (adresse dans le corps).",
+        "operationId": "UnsubscribePush",
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/UnsubscribeRequest"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "400": {
+            "description": "Bad Request",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "Not Found",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            }
+          },
+          "204": {
+            "description": "No Content"
+          }
+        },
+        "security": [
+          {
+            "Bearer": [ ]
+          }
+        ]
+      }
+    },
+    "/api/push/subscriptions/{id}": {
+      "delete": {
+        "tags": [
+          "Notifications"
+        ],
+        "operationId": "RemovePushDevice",
+        "parameters": [
+          {
+            "name": "id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid"
+            }
+          }
+        ],
+        "responses": {
+          "400": {
+            "description": "Bad Request",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "Not Found",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            }
+          },
+          "204": {
+            "description": "No Content"
+          }
+        },
+        "security": [
+          {
+            "Bearer": [ ]
+          }
+        ]
+      }
     }
   },
   "components": {
@@ -14547,6 +15298,26 @@
           "Stopped"
         ],
         "description": "État de la récupération automatique de l'emploi du temps (quand la base n'en contient aucun)."
+      },
+      "CategorySetting": {
+        "required": [
+          "category",
+          "mode",
+          "canDisable"
+        ],
+        "type": "object",
+        "properties": {
+          "category": {
+            "$ref": "#/components/schemas/NotificationCategory"
+          },
+          "mode": {
+            "$ref": "#/components/schemas/DeliveryMode"
+          },
+          "canDisable": {
+            "type": "boolean"
+          }
+        },
+        "description": "Mode d'une catégorie ; CanDisable : faux pour Compte et Modération."
       },
       "ChangeGroupRequest": {
         "required": [
@@ -15410,6 +16181,50 @@
               "null",
               "string"
             ]
+          }
+        }
+      },
+      "DeliveryMode": {
+        "enum": [
+          "Desactive",
+          "Appli",
+          "Push"
+        ],
+        "description": "Où une catégorie de notifications arrive."
+      },
+      "DeviceDto": {
+        "required": [
+          "id",
+          "label",
+          "createdAt",
+          "lastSuccessAt",
+          "thisDevice"
+        ],
+        "type": "object",
+        "properties": {
+          "id": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "label": {
+            "type": [
+              "null",
+              "string"
+            ]
+          },
+          "createdAt": {
+            "type": "string",
+            "format": "date-time"
+          },
+          "lastSuccessAt": {
+            "type": [
+              "null",
+              "string"
+            ],
+            "format": "date-time"
+          },
+          "thisDevice": {
+            "type": "boolean"
           }
         }
       },
@@ -16601,6 +17416,38 @@
         },
         "description": "Reason : motif (ContenuProtege bloque aussi le fichier). Note : explication obligatoire pour un retrait."
       },
+      "MuteDto": {
+        "required": [
+          "key",
+          "label",
+          "createdAt"
+        ],
+        "type": "object",
+        "properties": {
+          "key": {
+            "type": "string"
+          },
+          "label": {
+            "type": "string"
+          },
+          "createdAt": {
+            "type": "string",
+            "format": "date-time"
+          }
+        }
+      },
+      "MuteRequest": {
+        "required": [
+          "label"
+        ],
+        "type": "object",
+        "properties": {
+          "label": {
+            "maxLength": 120,
+            "type": "string"
+          }
+        }
+      },
       "MyClubDto": {
         "required": [
           "clubId",
@@ -17233,6 +18080,179 @@
           "Connexions",
           "Fsm"
         ]
+      },
+      "NotificationActor": {
+        "required": [
+          "userId",
+          "name",
+          "avatarUrl"
+        ],
+        "type": "object",
+        "properties": {
+          "userId": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "name": {
+            "type": "string"
+          },
+          "avatarUrl": {
+            "type": [
+              "null",
+              "string"
+            ]
+          }
+        },
+        "description": "Acteur affiché (photo, nom). Null : notification sans acteur (compte, modération) ou acteur masqué."
+      },
+      "NotificationCategory": {
+        "enum": [
+          "DemandesConnexion",
+          "ActiviteReseau",
+          "Commentaires",
+          "Invitations",
+          "ClubsGroupes",
+          "Annonces",
+          "AnnoncesImportantes",
+          "Rappels",
+          "Moderation",
+          "Compte"
+        ],
+        "description": "Catégories réglables (dans l'appli / push / désactivé). Compte et Modération ne se désactivent pas."
+      },
+      "NotificationDto": {
+        "required": [
+          "id",
+          "kind",
+          "category",
+          "text",
+          "url",
+          "unavailable",
+          "read",
+          "updatedAt",
+          "actor",
+          "actorCount"
+        ],
+        "type": "object",
+        "properties": {
+          "id": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "kind": {
+            "$ref": "#/components/schemas/NotificationKind"
+          },
+          "category": {
+            "$ref": "#/components/schemas/NotificationCategory"
+          },
+          "text": {
+            "type": "string"
+          },
+          "url": {
+            "type": [
+              "null",
+              "string"
+            ]
+          },
+          "unavailable": {
+            "type": "boolean"
+          },
+          "read": {
+            "type": "boolean"
+          },
+          "updatedAt": {
+            "type": "string",
+            "format": "date-time"
+          },
+          "actor": {
+            "oneOf": [
+              {
+                "type": "null"
+              },
+              {
+                "$ref": "#/components/schemas/NotificationActor"
+              }
+            ]
+          },
+          "actorCount": {
+            "type": "integer",
+            "format": "int32"
+          }
+        },
+        "description": "Notification prête à afficher.<br />\r\nUnavailable : le contenu source est supprimé, masqué ou devenu inaccessible : « Contenu indisponible », sans texte ni lien."
+      },
+      "NotificationKind": {
+        "enum": [
+          "ConnectionRequest",
+          "ConnectionAccepted",
+          "PostLiked",
+          "PostCommented",
+          "CommentReplied",
+          "MembershipConfirmed",
+          "MembershipRefused",
+          "CommunityRoleChanged",
+          "ClubRequestApproved",
+          "ClubRequestRefused",
+          "ClubPost",
+          "ClubEvent",
+          "EventReminder",
+          "GroupInvitation",
+          "GroupRequestAccepted",
+          "GroupJoinRequest",
+          "GroupPost",
+          "CommunityPostCommented",
+          "CommunityCommentReplied",
+          "Announcement",
+          "AnnouncementCommented",
+          "AnnouncementCommentReplied",
+          "ContentHidden",
+          "ContentRemoved",
+          "PostingSuspended",
+          "ModerationQueue",
+          "AccountVerified",
+          "RoleChanged",
+          "MustReselectGroup"
+        ]
+      },
+      "NotificationPage": {
+        "required": [
+          "items",
+          "nextCursor"
+        ],
+        "type": "object",
+        "properties": {
+          "items": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/NotificationDto"
+            }
+          },
+          "nextCursor": {
+            "type": [
+              "null",
+              "string"
+            ],
+            "format": "date-time"
+          }
+        }
+      },
+      "OpenResult": {
+        "required": [
+          "url",
+          "unavailable"
+        ],
+        "type": "object",
+        "properties": {
+          "url": {
+            "type": [
+              "null",
+              "string"
+            ]
+          },
+          "unavailable": {
+            "type": "boolean"
+          }
+        }
       },
       "OwnerRequest": {
         "required": [
@@ -18132,6 +19152,20 @@
           }
         },
         "description": "Ce que l'appelant peut publier. AnyTarget : enseignant ou admin (arbre complet des classes).\r\nSuggested : cibles proposées (pour un délégué : sa classe, son TD, sa section, son niveau)."
+      },
+      "PushKey": {
+        "required": [
+          "publicKey"
+        ],
+        "type": "object",
+        "properties": {
+          "publicKey": {
+            "type": [
+              "null",
+              "string"
+            ]
+          }
+        }
       },
       "QuotaResponse": {
         "required": [
@@ -19552,6 +20586,65 @@
         },
         "description": "Connected : la personne m'avait déjà envoyé une demande, la connexion est faite (demandes croisées)."
       },
+      "SettingsDto": {
+        "required": [
+          "categories",
+          "quietEnabled",
+          "quietStart",
+          "quietEnd",
+          "pushAvailable"
+        ],
+        "type": "object",
+        "properties": {
+          "categories": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/CategorySetting"
+            }
+          },
+          "quietEnabled": {
+            "type": "boolean"
+          },
+          "quietStart": {
+            "type": "string"
+          },
+          "quietEnd": {
+            "type": "string"
+          },
+          "pushAvailable": {
+            "type": "boolean"
+          }
+        },
+        "description": "Réglages : modes par catégorie et heures calmes (heure de Tunis, 22:00 → 07:00 par défaut)."
+      },
+      "SettingsRequest": {
+        "required": [
+          "modes",
+          "quietEnabled",
+          "quietStart",
+          "quietEnd"
+        ],
+        "type": "object",
+        "properties": {
+          "modes": {
+            "type": "object",
+            "additionalProperties": {
+              "$ref": "#/components/schemas/DeliveryMode"
+            }
+          },
+          "quietEnabled": {
+            "type": "boolean"
+          },
+          "quietStart": {
+            "pattern": "^([01]\\d|2[0-3]):[0-5]\\d$",
+            "type": "string"
+          },
+          "quietEnd": {
+            "pattern": "^([01]\\d|2[0-3]):[0-5]\\d$",
+            "type": "string"
+          }
+        }
+      },
       "SetWeekParityRequest": {
         "required": [
           "inverted"
@@ -19638,6 +20731,37 @@
           }
         },
         "description": "InTimetable : matière de l'emploi du temps en vigueur (sinon, matière d'un semestre précédent qui a des ressources)."
+      },
+      "SubscriptionRequest": {
+        "required": [
+          "endpoint",
+          "p256dh",
+          "auth",
+          "label"
+        ],
+        "type": "object",
+        "properties": {
+          "endpoint": {
+            "maxLength": 1000,
+            "type": "string"
+          },
+          "p256dh": {
+            "maxLength": 200,
+            "type": "string"
+          },
+          "auth": {
+            "maxLength": 100,
+            "type": "string"
+          },
+          "label": {
+            "maxLength": 120,
+            "type": [
+              "null",
+              "string"
+            ]
+          }
+        },
+        "description": "Abonnement envoyé par le navigateur (PushSubscription.toJSON())."
       },
       "SuggestionDto": {
         "required": [
@@ -20203,6 +21327,18 @@
           }
         }
       },
+      "UnreadCount": {
+        "required": [
+          "count"
+        ],
+        "type": "object",
+        "properties": {
+          "count": {
+            "type": "integer",
+            "format": "int32"
+          }
+        }
+      },
       "UnreadCountResponse": {
         "required": [
           "count"
@@ -20212,6 +21348,18 @@
           "count": {
             "type": "integer",
             "format": "int32"
+          }
+        }
+      },
+      "UnsubscribeRequest": {
+        "required": [
+          "endpoint"
+        ],
+        "type": "object",
+        "properties": {
+          "endpoint": {
+            "maxLength": 1000,
+            "type": "string"
           }
         }
       },
@@ -20653,6 +21801,9 @@
     },
     {
       "name": "Connections"
+    },
+    {
+      "name": "Notifications"
     }
   ]
 }

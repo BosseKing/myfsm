@@ -365,3 +365,62 @@ En attente de l'accord de la faculté (EduPage ne publie pas la vue par salle :
 |---|---|---|---|
 | GET | `/api/rooms` | connecté (même non vérifié) | Salles, périodes horaires, jours, semaines A/B |
 | GET | `/api/rooms/free?day=&period=&week=` | connecté (même non vérifié) | Salles libres ; `day` 0 = lundi, `period` 1 = 08:30, `week` 0 = A / 1 = B (absent = libre les deux semaines) |
+
+## Notifications
+
+Module `Notifications` (schéma `notifications`) : cloche de l'application, temps réel (SignalR) et push
+Web (PWA). **Aucun e-mail de notification.**
+
+- **Fan-out en arrière-plan** : chaque module publie un événement (`INotifier`) qui devient un job en base,
+  traité par lots de 500 destinataires (`Notifications__BatchSize`) par un worker (`FOR UPDATE SKIP LOCKED`).
+  La requête d'origine ne fait qu'insérer le job et n'échoue jamais à cause des notifications (fail-open).
+- **Idempotence** : une notification par destinataire et par clé de regroupement (contrainte unique) ; le lot
+  enregistre le dernier job appliqué et l'avancement dans la même transaction. Un redémarrage au milieu d'un lot
+  ne crée et n'envoie rien deux fois.
+- **Regroupement** (« Yasmine et 4 autres ont aimé ta publication »), conservation 90 jours, jamais pour sa propre
+  action ni depuis un compte bloqué. Contenu supprimé, masqué ou devenu inaccessible : « Contenu indisponible ».
+- **Push** : Web Push standard (RFC 8291 / 8292, VAPID ES256) implémenté avec `System.Security.Cryptography`
+  (le paquet NuGet `WebPush` dépend de `Portable.BouncyCastle` 1.9.0, vulnérable). 10 push / heure / compte au plus,
+  heures calmes 22:00–07:00 (Tunis, réglables ; une annonce « Importante » publiée pendant ces heures part à leur fin
+  si elle est toujours visible), texte neutre pour les groupes secrets, abonnements expirés (404 / 410) supprimés.
+- **Temps réel** : hub `/hubs/notifications` (jeton en query string sur `/hubs/*` uniquement, logs d'accès désactivés
+  sur ce chemin dans nginx). Connexions fermées immédiatement au « logout partout », à la suspension et au retrait de
+  la vérification. Le client repasse en interrogation toutes les 60 s si la connexion tombe.
+
+### Clés VAPID
+
+```powershell
+powershell -ExecutionPolicy Bypass -File scripts/generate-vapid-keys.ps1                  # .env local
+powershell -ExecutionPolicy Bypass -File scripts/generate-vapid-keys.ps1 -EnvFile .env.production -Subject mailto:contact@fsmhub.tn
+```
+
+À générer **une seule fois par environnement**. Le script **refuse d'écraser des clés existantes** :
+changer de clés invalide tous les abonnements push (chaque appareil devrait réactiver les notifications).
+La clé privée est un secret (jamais versionnée). Sans clés, le push est désactivé ; la cloche et le temps réel
+fonctionnent.
+
+| Méthode | Route | Description |
+|---|---|---|
+| GET | `/api/notifications?unread=&cursor=` | Liste (20 par page), la plus récente d'abord |
+| GET | `/api/notifications/unread-count` | Compteur de la cloche |
+| POST | `/api/notifications/{id}/open` | Marque comme lue, renvoie le lien (ou `unavailable`) |
+| POST | `/api/notifications/read-all` | Tout marquer comme lu |
+| DELETE | `/api/notifications/{id}` | Retirer une notification |
+| GET / PUT | `/api/notifications/settings` | Mode par catégorie (push / appli / désactivé ; Compte et Modération non désactivables), heures calmes |
+| GET / PUT / DELETE | `/api/notifications/mutes[/{key}]` | Couper un club (`club:`), un groupe (`group:`), une publication (`post:`, `cpost:`) |
+| GET | `/api/push/key` | Clé publique VAPID |
+| GET / POST | `/api/push/subscriptions` | Appareils abonnés / abonner cet appareil |
+| POST | `/api/push/subscriptions/remove` · DELETE `/api/push/subscriptions/{id}` | Désabonner |
+
+## Check-list de mise en production
+
+- [ ] Secrets générés pour la prod et stockés hors du dépôt : `JWT_SIGNING_KEY`, `CODE_HASH_KEY`,
+      `GROUP_SYNC_API_KEY_SHA256`, mots de passe PostgreSQL, S3 et SMTP (identifiants SMTP de dev remplacés).
+- [ ] **Clés VAPID générées une seule fois** (`scripts/generate-vapid-keys.ps1`), sauvegardées avec les autres
+      secrets et **jamais régénérées ni changées** : de nouvelles clés invalident tous les abonnements push.
+      `Push__VapidSubject` = adresse de contact réelle.
+- [ ] `Cors__AllowedOrigins__0` et `Frontend__BaseUrl` sur le domaine HTTPS de prod (le push exige HTTPS).
+- [ ] Migrations appliquées depuis un script relu (`dotnet ef migrations script --idempotent`).
+- [ ] `OpenApi__Enabled=false`, `Timetable__RoomOccupancy__Enabled=false` (en attente de l'accord de la faculté).
+- [ ] Premier admin créé (Bootstrap), puis `Bootstrap__AdminPassword` retiré de la configuration.
+- [ ] Proxy : WebSocket autorisé sur `/hubs/` (voir `web/nginx.conf`), sans journaliser les query strings.

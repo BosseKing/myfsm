@@ -1,4 +1,5 @@
 import "./network.css";
+import { useMuteToggle } from "../notifications/notifications";
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { useEffect, useRef, useState, type ReactNode } from "react";
 import { Link, useNavigate, useParams } from "react-router";
@@ -52,6 +53,7 @@ const vidVideo = (v: NonNullable<NetworkPost["video"]>): Schemas["FeedPostVideo"
  */
 export function NetworkPostCard({ post, onChanged, detail }: { post: NetworkPost; onChanged?: (p: NetworkPost | null) => void; detail?: boolean }) {
   const queryClient = useQueryClient();
+  const mute = useMuteToggle(`post:${post.id}`, `Publication « ${post.body.slice(0, 40)}${post.body.length > 40 ? "…" : ""} »`);
   const [p, setState] = useState(post);
   useEffect(() => setState(post), [post]);
   const [editing, setEditing] = useState(false);
@@ -105,6 +107,7 @@ export function NetworkPostCard({ post, onChanged, detail }: { post: NetworkPost
         menu={[
           p.isMine && { label: "Modifier", icon: "file", onSelect: () => setEditing(true) },
           p.isMine && { label: p.commentsEnabled ? "Désactiver les commentaires" : "Activer les commentaires", icon: "chat", onSelect: () => comments.mutate(!p.commentsEnabled) },
+          mute.item,
           !p.isMine && !p.reportedByMe && { label: "Signaler", icon: "flag", onSelect: () => setReporting(true) },
           !p.isMine && !!author.handle && { label: `Bloquer ${author.name}`, icon: "x", danger: true, onSelect: () => block() },
           p.isMine && { label: "Supprimer", icon: "trash", danger: true, onSelect: () => void confirmAction({ title: "Supprimer cette publication ?", danger: true }).then((ok) => { if (ok) remove.mutate(); }) },

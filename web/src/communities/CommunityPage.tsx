@@ -1,4 +1,5 @@
 import { useInfiniteQuery, useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
+import { useMuteToggle } from "../notifications/notifications";
 import { useState, type ReactNode } from "react";
 import { Link, useNavigate, useParams, useSearchParams } from "react-router";
 import { api, call } from "../api/client";
@@ -112,6 +113,7 @@ function CommunityHeader({ d, tabs }: { d: CommunityDetail; tabs: ReactNode }) {
   const role = roleLabel(c.myRole, c.kind);
   const active = c.status === "Actif";
   const inside = c.myMembership === "Confirme" || c.myRole !== "Aucun";
+  const mute = useMuteToggle(`${isClub ? "club" : "group"}:${c.id}`, c.name);
   const pendingRequest = c.myMembership === "Declare" || c.myMembership === "Demande";
 
   return (
@@ -139,6 +141,7 @@ function CommunityHeader({ d, tabs }: { d: CommunityDetail; tabs: ReactNode }) {
             {pendingRequest && <span className="badge">Demande envoyée</span>}
             {d.canManage && <Link className="btn btn-secondary btn-small" to={`${communityPath(c)}/gerer`}><Icon name="shield" size={16} /> Gérer</Link>}
             <Menu label="Plus d'actions" items={[
+              (inside || c.iFollow) && mute.item,
               pendingRequest && { label: "Annuler ma demande", icon: "x", onSelect: () => cancel.mutate() },
               inside && {
                 label: isClub ? "Quitter le club" : "Quitter le groupe", icon: "logout", danger: true,

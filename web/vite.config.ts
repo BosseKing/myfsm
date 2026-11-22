@@ -44,6 +44,9 @@ export default defineConfig({
         cleanupOutdatedCaches: true,
         // index.html n'est plus préchargé : il vient du serveur (NetworkFirst ci-dessus).
         globPatterns: ["**/*.{js,css,svg,png,woff2}"],
+        // Notifications push (réception et clic) : script à part, jamais mis en cache par le précache.
+        importScripts: ["/sw-push.js"],
+        globIgnores: ["**/sw-push.js"],
       },
     }),
   ],

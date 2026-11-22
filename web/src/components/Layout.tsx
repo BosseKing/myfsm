@@ -11,6 +11,7 @@ import { PersonAvatar } from "./Social";
 import { ThemeSwitch } from "./ThemeSwitch";
 import { useRoomsEnabled } from "../timetable/rooms";
 import { useMediaSession } from "../network/media";
+import { HeaderSearch } from "../search/SearchBox";
 import { useMyProfile, useNetworkSummary } from "../network/network";
 
 /**
@@ -55,10 +56,7 @@ function MemberShell() {
             <img src="/icon.svg" alt="" /> <span className="brand-name">myFsm</span>
           </Link>
           {!incomplete && (
-            <label className="header-search" title="Recherche : bientôt disponible">
-              <Icon name="search" size={18} />
-              <input type="search" placeholder="Rechercher" aria-label="Rechercher (bientôt disponible)" disabled />
-            </label>
+            <HeaderSearch />
           )}
           <span className="header-spacer" />
           {!incomplete && (

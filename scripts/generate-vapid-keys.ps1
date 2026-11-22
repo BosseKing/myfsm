@@ -24,7 +24,7 @@ function ConvertTo-Base64Url([byte[]]$Bytes) {
 }
 
 if (Test-Path $EnvFile) {
-    $existing = Get-Content $EnvFile | Where-Object { $_ -match '^\s*VAPID_(PUBLIC|PRIVATE)_KEY\s*=\s*\S+' }
+    $existing = Get-Content -LiteralPath $EnvFile -Encoding UTF8 | Where-Object { $_ -match '^\s*VAPID_(PUBLIC|PRIVATE)_KEY\s*=\s*\S+' }
     if ($existing) {
         throw "Des clés VAPID existent déjà dans $EnvFile : rien n'est modifié. Changer de clés invaliderait tous les abonnements push. Pour vraiment les remplacer, supprimez d'abord les lignes VAPID_* à la main."
     }
@@ -46,7 +46,7 @@ $lines = @('', $header,
 # Lignes VAPID_* vides éventuelles (copiées de .env.example) : retirées avant l'ajout. UTF-8 sans BOM (lu par Docker Compose).
 $kept = @()
 if (Test-Path $EnvFile) {
-    $kept = @(Get-Content $EnvFile | Where-Object { $_ -notmatch '^\s*VAPID_(PUBLIC_KEY|PRIVATE_KEY|SUBJECT)\s*=\s*$' })
+    $kept = @(Get-Content -LiteralPath $EnvFile -Encoding UTF8 | Where-Object { $_ -notmatch '^\s*VAPID_(PUBLIC_KEY|PRIVATE_KEY|SUBJECT)\s*=\s*$' })
 }
 [System.IO.File]::WriteAllLines((Resolve-Path -LiteralPath (Split-Path $EnvFile -Parent)).Path + '\' + (Split-Path $EnvFile -Leaf),
     [string[]]($kept + $lines), (New-Object System.Text.UTF8Encoding($false)))

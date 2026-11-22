@@ -80,6 +80,10 @@ internal sealed class NetworkDbContext(DbContextOptions<NetworkDbContext> option
             b.HasIndex(p => new { p.Status, p.Visibility, p.CreatedAt });
             b.HasIndex(p => new { p.AuthorId, p.CreatedAt });
             b.HasMany(p => p.Images).WithOne().HasForeignKey(i => i.PostId).OnDelete(DeleteBehavior.Restrict);
+            // Recherche plein texte (français, sans accents : fonction immuable network.f_unaccent créée par la migration).
+            b.Property<NpgsqlTypes.NpgsqlTsVector>("SearchVector")
+                .HasComputedColumnSql("to_tsvector('french', network.f_unaccent(coalesce(body, '')))", stored: true);
+            b.HasIndex("SearchVector").HasMethod("GIN");
         });
 
         modelBuilder.Entity<PostImage>(b =>

@@ -10,6 +10,14 @@ public sealed record UserSummary(
     Guid Id, string FirstName, string LastName, string Role, bool IsVerified, Guid? GroupId, bool IsActive = true,
     DateTimeOffset? VerifiedAt = null, bool HideFromSearch = false);
 
+/// <summary>
+/// Recherche de personnes par le nom (sans accents ni casse, tolérante aux fautes de frappe), parmi les comptes
+/// vérifiés, actifs, hors administration et hors « Ne pas apparaître dans les recherches ».
+/// Excluded : comptes à écarter (blocages, soi-même). Preferred / PreferredGroupId : remontés en tête (connexions, classe).
+/// </summary>
+public sealed record PeopleSearchQuery(
+    string Text, IReadOnlyCollection<Guid> Excluded, IReadOnlyCollection<Guid> Preferred, Guid? PreferredGroupId, int Skip, int Take);
+
 public interface IUserDirectory
 {
     Task<UserSummary?> FindAsync(Guid userId, CancellationToken cancellationToken = default);
@@ -21,6 +29,11 @@ public interface IUserDirectory
     /// « Ne pas apparaître dans les recherches ». Au plus <paramref name="take"/> résultats.
     /// </summary>
     Task<IReadOnlyList<UserSummary>> SearchAsync(string text, int take, CancellationToken cancellationToken = default);
+
+    Task<IReadOnlyList<UserSummary>> SearchPeopleAsync(PeopleSearchQuery query, CancellationToken cancellationToken = default);
+
+    /// <summary>Nombre de personnes trouvées, plafonné à <paramref name="cap"/>.</summary>
+    Task<int> CountPeopleAsync(PeopleSearchQuery query, int cap, CancellationToken cancellationToken = default);
 
     /// <summary>Comptes vérifiés, actifs et visibles dans les recherches de ces classes (suggestions de connexions).</summary>
     Task<IReadOnlyList<UserSummary>> ListInGroupsAsync(IReadOnlyCollection<Guid> groupIds, int take, CancellationToken cancellationToken = default);

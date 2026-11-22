@@ -18,5 +18,6 @@
     <ProjectReference Include="..\..\Modules\Announcements\FsmHub.Modules.Announcements\FsmHub.Modules.Announcements.csproj" />
     <ProjectReference Include="..\..\Modules\Communities\FsmHub.Modules.Communities\FsmHub.Modules.Communities.csproj" />
     <ProjectReference Include="..\..\Modules\Network\FsmHub.Modules.Network\FsmHub.Modules.Network.csproj" />
+    <ProjectReference Include="..\..\Modules\Search\FsmHub.Modules.Search\FsmHub.Modules.Search.csproj" />
   </ItemGroup>
 </Project>

@@ -32,6 +32,11 @@ internal sealed class AnnouncementsDbContext(DbContextOptions<AnnouncementsDbCon
             b.Property(a => a.AuthorRole).HasConversion<string>().HasMaxLength(16);
             b.Property(a => a.Title).HasMaxLength(AnnouncementLimits.TitleMax);
             b.Property(a => a.Body).HasMaxLength(AnnouncementLimits.BodyMax);
+            // Recherche globale : titre (A) et texte (B), français sans accents (announcements.f_unaccent).
+            b.Property<NpgsqlTypes.NpgsqlTsVector>("SearchVector").HasComputedColumnSql(
+                "setweight(to_tsvector('french', announcements.f_unaccent(coalesce(title, ''))), 'A') || " +
+                "setweight(to_tsvector('french', announcements.f_unaccent(coalesce(body, ''))), 'B')", stored: true);
+            b.HasIndex("SearchVector").HasMethod("GIN");
             b.Property(a => a.Category).HasConversion<string>().HasMaxLength(32);
             b.Property(a => a.Status).HasConversion<string>().HasMaxLength(16);
             b.HasIndex(a => new { a.Status, a.CreatedAt });

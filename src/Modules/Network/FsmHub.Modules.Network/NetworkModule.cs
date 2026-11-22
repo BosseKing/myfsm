@@ -2,6 +2,7 @@ using FsmHub.Modules.Network.Api;
 using FsmHub.Modules.Network.Application;
 using FsmHub.Modules.Network.Contracts;
 using FsmHub.Modules.Network.Infrastructure;
+using FsmHub.SharedKernel.Search;
 using Microsoft.AspNetCore.Routing;
 using Microsoft.EntityFrameworkCore;
 using Microsoft.Extensions.Configuration;
@@ -28,6 +29,8 @@ public static class NetworkModule
         services.AddScoped<IProfileDirectory, ProfileDirectory>();
         services.AddScoped<IPostingSuspension, PostingSuspension>();
         services.AddScoped<INetworkFeed, NetworkFeed>();
+        services.AddScoped<ISearchProvider, PeopleSearchProvider>();
+        services.AddScoped<ISearchProvider, NetworkPostSearchProvider>();
         return services;
     }
 

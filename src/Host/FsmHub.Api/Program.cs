@@ -8,6 +8,7 @@ using FsmHub.Infrastructure.Security;
 using FsmHub.Modules.Announcements;
 using FsmHub.Modules.Communities;
 using FsmHub.Modules.Network;
+using FsmHub.Modules.Search;
 using FsmHub.Modules.Groups;
 using FsmHub.Modules.Identity;
 using FsmHub.Modules.Resources;
@@ -28,6 +29,7 @@ builder.Services.AddResourcesModule(config);
 builder.Services.AddAnnouncementsModule(config);
 builder.Services.AddCommunitiesModule(config);
 builder.Services.AddNetworkModule(config);
+builder.Services.AddSearchModule(config);
 
 builder.Services.AddAuthentication()
     .AddScheme<AuthenticationSchemeOptions, ApiKeyAuthenticationHandler>(ApiKeyAuthenticationHandler.SchemeName, null);
@@ -65,6 +67,11 @@ builder.Services.AddRateLimiter(o =>
     o.AddPolicy(RateLimitPolicies.Auth, http => RateLimitPartition.GetFixedWindowLimiter(
         http.Connection.RemoteIpAddress?.ToString() ?? "unknown",
         _ => new FixedWindowRateLimiterOptions { PermitLimit = permitLimit, Window = window, QueueLimit = 0 }));
+    // Recherche globale : par compte (anti-aspiration), 60 par minute.
+    var searchLimit = config.GetValue("RateLimiting:Search:PermitLimit", 60);
+    o.AddPolicy(RateLimitPolicies.Search, http => RateLimitPartition.GetFixedWindowLimiter(
+        http.User.FindFirst(AppClaims.UserId)?.Value ?? http.Connection.RemoteIpAddress?.ToString() ?? "unknown",
+        _ => new FixedWindowRateLimiterOptions { PermitLimit = searchLimit, Window = TimeSpan.FromMinutes(1), QueueLimit = 0 }));
     o.OnRejected = async (ctx, ct) =>
     {
         if (ctx.Lease.TryGetMetadata(MetadataName.RetryAfter, out var retryAfter))
@@ -113,6 +120,7 @@ if (config.GetValue("Database:MigrateOnStartup", false))
     await scope.ServiceProvider.MigrateAnnouncementsDatabaseAsync();
     await scope.ServiceProvider.MigrateCommunitiesDatabaseAsync();
     await scope.ServiceProvider.MigrateNetworkDatabaseAsync();
+    await scope.ServiceProvider.MigrateSearchDatabaseAsync();
 }
 
 await using (var scope = app.Services.CreateAsyncScope())
@@ -152,6 +160,7 @@ app.MapResourcesModule();
 app.MapAnnouncementsModule();
 app.MapCommunitiesModule();
 app.MapNetworkModule();
+app.MapSearchModule();
 app.MapHealthChecks("/health").AllowAnonymous();
 
 app.Run();

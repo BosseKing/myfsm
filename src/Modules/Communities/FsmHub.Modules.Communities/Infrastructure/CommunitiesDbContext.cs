@@ -41,6 +41,12 @@ internal sealed class CommunitiesDbContext(DbContextOptions<CommunitiesDbContext
             // Nom de club unique (sans accents ni casse) parmi les clubs en attente, actifs ou suspendus.
             b.HasIndex(c => c.NameKey).IsUnique().HasFilter("kind = 'Club' AND status IN ('EnAttente', 'Actif', 'Suspendu')");
             b.HasIndex(c => new { c.Kind, c.Slug });
+            // Recherche globale : nom sans accents (trigrammes) et nom + description (plein texte, communities.f_unaccent).
+            b.HasIndex(c => c.NameKey, "ix_communities_name_key_trgm").HasMethod("GIN").HasOperators("gin_trgm_ops");
+            b.Property<NpgsqlTypes.NpgsqlTsVector>("SearchVector").HasComputedColumnSql(
+                "setweight(to_tsvector('french', communities.f_unaccent(coalesce(name, ''))), 'A') || " +
+                "setweight(to_tsvector('french', communities.f_unaccent(coalesce(description, ''))), 'B')", stored: true);
+            b.HasIndex("SearchVector").HasMethod("GIN");
             b.HasIndex(c => new { c.Kind, c.Status });
             b.HasIndex(c => c.CreatedBy);
         });

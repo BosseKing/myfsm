@@ -5,6 +5,7 @@ using Microsoft.EntityFrameworkCore;
 using Microsoft.EntityFrameworkCore.Infrastructure;
 using Microsoft.EntityFrameworkCore.Storage.ValueConversion;
 using Npgsql.EntityFrameworkCore.PostgreSQL.Metadata;
+using NpgsqlTypes;
 
 #nullable disable
 
@@ -99,6 +100,12 @@ namespace FsmHub.Modules.Announcements.Infrastructure.Migrations
                         .HasColumnType("integer")
                         .HasColumnName("report_count");
 
+                    b.Property<NpgsqlTsVector>("SearchVector")
+                        .ValueGeneratedOnAddOrUpdate()
+                        .HasColumnType("tsvector")
+                        .HasColumnName("search_vector")
+                        .HasComputedColumnSql("setweight(to_tsvector('french', announcements.f_unaccent(coalesce(title, ''))), 'A') || setweight(to_tsvector('french', announcements.f_unaccent(coalesce(body, ''))), 'B')", true);
+
                     b.Property<string>("Status")
                         .IsRequired()
                         .HasMaxLength(16)
@@ -117,6 +124,11 @@ namespace FsmHub.Modules.Announcements.Infrastructure.Migrations
 
                     b.HasKey("Id")
                         .HasName("pk_announcements");
+
+                    b.HasIndex("SearchVector")
+                        .HasDatabaseName("ix_announcements_search_vector");
+
+                    NpgsqlIndexBuilderExtensions.HasMethod(b.HasIndex("SearchVector"), "GIN");
 
                     b.HasIndex("AuthorId", "CreatedAt")
                         .HasDatabaseName("ix_announcements_author_id_created_at");

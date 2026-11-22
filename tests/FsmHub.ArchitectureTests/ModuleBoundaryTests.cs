@@ -13,6 +13,7 @@ public sealed class ModuleBoundaryTests
     private static readonly Assembly Announcements = typeof(FsmHub.Modules.Announcements.AnnouncementsModule).Assembly;
     private static readonly Assembly Communities = typeof(FsmHub.Modules.Communities.CommunitiesModule).Assembly;
     private static readonly Assembly Network = typeof(FsmHub.Modules.Network.NetworkModule).Assembly;
+    private static readonly Assembly Search = typeof(FsmHub.Modules.Search.SearchModule).Assembly;
 
     public static TheoryData<string, string> Modules => new()
     {
@@ -23,6 +24,7 @@ public sealed class ModuleBoundaryTests
         { "Announcements", "FsmHub.Modules.Announcements" },
         { "Communities", "FsmHub.Modules.Communities" },
         { "Network", "FsmHub.Modules.Network" },
+        { "Search", "FsmHub.Modules.Search" },
     };
 
     private static Assembly AssemblyOf(string module) => module switch
@@ -33,6 +35,7 @@ public sealed class ModuleBoundaryTests
         "Announcements" => Announcements,
         "Communities" => Communities,
         "Network" => Network,
+        "Search" => Search,
         _ => Timetable,
     };
 
@@ -174,6 +177,23 @@ public sealed class AnnouncementsBoundaryTests
     }
 }
 
+public sealed class SearchBoundaryTests
+{
+    /// <summary>La recherche globale n'accède à aucune donnée des modules : seulement ISearchProvider (noyau commun) et les contrats.</summary>
+    [Fact]
+    public void Search_only_uses_providers_and_public_contracts()
+    {
+        var result = Types.InAssembly(typeof(FsmHub.Modules.Search.SearchModule).Assembly)
+            .ShouldNot().HaveDependencyOnAny(
+                "FsmHub.Modules.Identity.Domain", "FsmHub.Modules.Identity.Application", "FsmHub.Modules.Identity.Infrastructure",
+                "FsmHub.Modules.Groups", "FsmHub.Modules.Timetable", "FsmHub.Modules.Resources", "FsmHub.Modules.Announcements",
+                "FsmHub.Modules.Communities", "FsmHub.Modules.Network")
+            .GetResult();
+
+        Assert.True(result.IsSuccessful, "Types en infraction : " + string.Join(", ", result.FailingTypeNames ?? []));
+    }
+}
+
 public sealed class NetworkBoundaryTests
 {
     [Fact]
@@ -243,7 +263,7 @@ public sealed class OpenApiSchemaNameTests
             typeof(FsmHub.Modules.Identity.IdentityModule).Assembly, typeof(FsmHub.Modules.Groups.GroupsModule).Assembly,
             typeof(FsmHub.Modules.Timetable.TimetableModule).Assembly, typeof(FsmHub.Modules.Resources.ResourcesModule).Assembly,
             typeof(FsmHub.Modules.Announcements.AnnouncementsModule).Assembly, typeof(FsmHub.Modules.Communities.CommunitiesModule).Assembly,
-            typeof(FsmHub.Modules.Network.NetworkModule).Assembly,
+            typeof(FsmHub.Modules.Network.NetworkModule).Assembly, typeof(FsmHub.Modules.Search.SearchModule).Assembly,
         };
         var duplicates = assemblies.SelectMany(a => a.GetReferencedAssemblies().Where(r => r.Name!.StartsWith("FsmHub.Modules.", StringComparison.Ordinal))
                 .Select(System.Reflection.Assembly.Load).Append(a))

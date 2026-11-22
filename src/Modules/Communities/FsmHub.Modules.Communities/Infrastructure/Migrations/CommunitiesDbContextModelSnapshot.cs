@@ -5,6 +5,7 @@ using Microsoft.EntityFrameworkCore;
 using Microsoft.EntityFrameworkCore.Infrastructure;
 using Microsoft.EntityFrameworkCore.Storage.ValueConversion;
 using Npgsql.EntityFrameworkCore.PostgreSQL.Metadata;
+using NpgsqlTypes;
 
 #nullable disable
 
@@ -114,6 +115,12 @@ namespace FsmHub.Modules.Communities.Infrastructure.Migrations
                         .HasColumnType("character varying(80)")
                         .HasColumnName("name_key");
 
+                    b.Property<NpgsqlTsVector>("SearchVector")
+                        .ValueGeneratedOnAddOrUpdate()
+                        .HasColumnType("tsvector")
+                        .HasColumnName("search_vector")
+                        .HasComputedColumnSql("setweight(to_tsvector('french', communities.f_unaccent(coalesce(name, ''))), 'A') || setweight(to_tsvector('french', communities.f_unaccent(coalesce(description, ''))), 'B')", true);
+
                     b.Property<string>("Slug")
                         .IsRequired()
                         .HasMaxLength(80)
@@ -159,11 +166,22 @@ namespace FsmHub.Modules.Communities.Infrastructure.Migrations
                         .HasDatabaseName("ix_communities_name_key")
                         .HasFilter("kind = 'Club' AND status IN ('EnAttente', 'Actif', 'Suspendu')");
 
+                    b.HasIndex("SearchVector")
+                        .HasDatabaseName("ix_communities_search_vector");
+
+                    NpgsqlIndexBuilderExtensions.HasMethod(b.HasIndex("SearchVector"), "GIN");
+
                     b.HasIndex("Kind", "Slug")
                         .HasDatabaseName("ix_communities_kind_slug");
 
                     b.HasIndex("Kind", "Status")
                         .HasDatabaseName("ix_communities_kind_status");
+
+                    b.HasIndex(new[] { "NameKey" }, "ix_communities_name_key_trgm")
+                        .HasDatabaseName("ix_communities_name_key1");
+
+                    NpgsqlIndexBuilderExtensions.HasMethod(b.HasIndex(new[] { "NameKey" }, "ix_communities_name_key_trgm"), "GIN");
+                    NpgsqlIndexBuilderExtensions.HasOperators(b.HasIndex(new[] { "NameKey" }, "ix_communities_name_key_trgm"), new[] { "gin_trgm_ops" });
 
                     b.ToTable("communities", "communities");
                 });

@@ -29,9 +29,7 @@ param(
     [string]$ApiUrl = 'http://localhost:8080',
     [string]$MailpitUrl = 'http://localhost:8025',
     [string]$Password = 'Test-1234',
-    [string]$AdminPassword = 'Admin-test-123',
-    # L'API visée envoie ses e-mails dans Mailpit même si .env configure un vrai SMTP (environnement de test).
-    [switch]$SkipSmtpCheck
+    [string]$AdminPassword = 'Admin-test-123'
 )
 
 . (Join-Path $PSScriptRoot '_common.ps1')
@@ -40,12 +38,12 @@ $envFile = Read-DotEnv
 $adminEmail = Get-Setting $envFile 'BOOTSTRAP_ADMIN_EMAIL' 'admin@fsmhub.local'
 $bootstrapPassword = Get-Setting $envFile 'BOOTSTRAP_ADMIN_PASSWORD' 'Admin-dev-123'
 
-# Le seed lit les codes et liens d'invitation dans Mailpit : avec un vrai SMTP (Gmail), les e-mails
-# partiraient vers les adresses fictives des comptes de test et le seed ne pourrait pas les lire.
-$smtpHost = Get-Setting $envFile 'SMTP_HOST' 'mailpit'
-if ($smtpHost -ne 'mailpit' -and -not $SkipSmtpCheck) {
-    throw "SMTP_HOST=$smtpHost dans .env : le seed a besoin de Mailpit. Commentez les lignes SMTP_* de .env, " +
-        "relancez « docker compose up -d », lancez le seed, puis remettez-les."
+# En local, seul Mailpit (ou un serveur SMTP local) est autorisé : le seed crée des comptes aux adresses fictives et lit
+# les codes et liens d'invitation dans Mailpit. Avec un vrai SMTP (Gmail…), des e-mails partiraient vers ces adresses.
+$smtpHost = (Get-Setting $envFile 'SMTP_HOST' 'mailpit').Trim().ToLowerInvariant()
+if (@('mailpit', 'localhost', '127.0.0.1', '::1', 'host.docker.internal') -notcontains $smtpHost) {
+    throw "SMTP_HOST=$smtpHost dans .env : le seed refuse de s'exécuter. En local, seul Mailpit est autorisé (supprimez les lignes " +
+        "SMTP_* de .env, relancez « docker compose up -d », puis le seed). Les e-mails arrivent alors dans http://localhost:8025."
 }
 
 Wait-ApiHealthy $ApiUrl
@@ -615,23 +613,27 @@ else {
     $teacher2Email = 'enseignant2@example.com'
     $known2 = Get-MailIds $MailpitUrl $teacher2Email
     $invite2 = Invoke-Api POST "$ApiUrl/api/admin/users" @{ firstName = 'Hichem'; lastName = 'Trabelsi'; email = $teacher2Email; role = 'Enseignant' } $adminToken
-    if ($invite2.Status -ne 409) {
-        Assert-Status $invite2 201 'Invitation du 2e enseignant'
-        try {
-            $mail2 = Wait-NewMail $MailpitUrl $teacher2Email $known2
-            if ($mail2.Text -match 'token=([^\s]+)') {
-                Assert-Status (Invoke-Api POST "$ApiUrl/api/invitations/accept" @{ token = [Uri]::UnescapeDataString($Matches[1]); password = $Password; confirmPassword = $Password }) 204 'Acceptation (2e enseignant)'
-            }
+    $login2 = Invoke-Api POST "$ApiUrl/api/auth/login" @{ email = $teacher2Email; password = $Password }
+    if ($login2.Status -ne 200) {
+        # Invitation pas encore acceptée (nouvelle, ou envoyée autrefois ailleurs que dans Mailpit) : renvoyée puis acceptée.
+        if ($invite2.Status -eq 409) {
+            $pending = Find-TestUser $teacher2Email
+            Assert-Status (Invoke-Api POST "$ApiUrl/api/admin/users/$($pending.id)/invitation" $null $adminToken) @(200, 201, 202, 204) 'Nouvelle invitation (2e enseignant)'
         }
-        catch { Write-Host '  enseignant2 : invitation partie par le vrai SMTP (pas Mailpit), impossible de l''accepter automatiquement.' }
+        else {
+            Assert-Status $invite2 201 'Invitation du 2e enseignant'
+        }
+
+        $mail2 = Wait-NewMail $MailpitUrl $teacher2Email $known2
+        if ($mail2.Text -notmatch 'token=([^\s]+)') { throw 'Lien d''invitation introuvable dans l''e-mail.' }
+        Assert-Status (Invoke-Api POST "$ApiUrl/api/invitations/accept" @{ token = [Uri]::UnescapeDataString($Matches[1]); password = $Password; confirmPassword = $Password }) 204 'Acceptation (2e enseignant)'
+        $login2 = Invoke-Api POST "$ApiUrl/api/auth/login" @{ email = $teacher2Email; password = $Password }
     }
 
-    # Sans Mailpit (SMTP réel), le 2e enseignant ne peut pas être activé : le cours est créé sans co-enseignant.
-    $login2 = Invoke-Api POST "$ApiUrl/api/auth/login" @{ email = $teacher2Email; password = $Password }
-    $teacher2Token = if ($login2.Status -eq 200) { $login2.Body.accessToken } else { $null }
+    Assert-Status $login2 200 'Connexion du 2e enseignant'
+    $teacher2Token = $login2.Body.accessToken
     $teacherId = Get-MeId $teacherToken
-    $teacher2Id = if ($teacher2Token) { Get-MeId $teacher2Token } else { $null }
-    if (-not $teacher2Token) { Write-Host '  enseignant2@example.com non activé : relancez le seed avec Mailpit (lignes SMTP_* commentées) pour l''avoir comme co-enseignant.' }
+    $teacher2Id = Get-MeId $teacher2Token
     # Phase pilote : seule enseignant@example.com est autorisée à créer des cours (enseignant2 est co-enseignant).
     $null = Invoke-Api PUT "$ApiUrl/api/admin/classroom/pilots/$teacherId" $null $adminToken
     $teacherToken = Get-Token $teacherEmail $Password
@@ -642,6 +644,8 @@ else {
     if ($course) {
         Write-Host '  Cours « Électronique analogique » : déjà créé'
         $courseId = $course.id
+        # État forcé : enseignant2 est co-enseignant (ajout sans effet s'il l'est déjà).
+        if ($course.status -eq 'Actif') { Assert-Status (Invoke-Api POST "$ApiUrl/api/classroom/courses/$courseId/teachers" @{ userId = $teacher2Id } $teacherToken) 200 'Co-enseignant' }
     }
     else {
         $subjects = @((Invoke-Api GET "$ApiUrl/api/classroom/subjects?program=LEEA&level=1" $null $teacherToken).Body)

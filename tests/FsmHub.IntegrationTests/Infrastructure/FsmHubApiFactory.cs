@@ -65,6 +65,23 @@ public abstract class ApiFactoryBase : WebApplicationFactory<Program>, IAsyncLif
 
     public string PostgresConnectionString => _postgres.GetConnectionString();
 
+    /// <summary>
+    /// Garde-fou : les tests ne s'exécutent qu'avec un SMTP local (Mailpit, localhost). Un vrai serveur (Gmail…), venu
+    /// par exemple d'une variable d'environnement Smtp__Host, enverrait des e-mails aux adresses fictives des tests.
+    /// </summary>
+    private void EnsureLocalSmtp()
+    {
+        var host = (Services.GetRequiredService<Microsoft.Extensions.Configuration.IConfiguration>()["Smtp:Host"] ?? string.Empty).Trim().ToLowerInvariant();
+        if (!IsLocalSmtp(host))
+        {
+            throw new InvalidOperationException(
+                $"Smtp:Host = {host} : les tests refusent de s'exécuter avec un SMTP réel. Seul Mailpit (ou localhost) est autorisé en local ; " +
+                "retirez la variable d'environnement Smtp__Host / SMTP_HOST.");
+        }
+    }
+
+    public static bool IsLocalSmtp(string host) => host is "mailpit" or "localhost" or "127.0.0.1" or "::1" or "host.docker.internal";
+
     public async ValueTask InitializeAsync()
     {
         if (UseRedis)
@@ -77,6 +94,7 @@ public abstract class ApiFactoryBase : WebApplicationFactory<Program>, IAsyncLif
             await _postgres.StartAsync();
         }
 
+        EnsureLocalSmtp();
         await CompleteAdminFirstLoginAsync();
 
         if (SeedGroups)

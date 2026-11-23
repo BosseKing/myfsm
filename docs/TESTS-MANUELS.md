@@ -33,8 +33,8 @@ powershell -ExecutionPolicy Bypass -File scripts/seed-test-accounts.ps1   # clas
 Relancer le seed **remet chaque compte de test dans l'état du tableau ci-dessous**, quoi qu'on ait fait pendant les tests :
 réactivé ou suspendu, vérifié ou non, rôle, suspension de publication levée, visible dans les recherches, confidentialité
 par défaut, blocages, demandes et connexions du seed. Il ne peut pas forcer un changement de classe (1 par mois) ni un
-mot de passe modifié : il le signale, et `reset-local.ps1` repart alors de zéro. Base déjà remplie : `-SkipSmtpCheck`
-évite de commenter le SMTP (aucun e-mail n'est envoyé pour des comptes existants).
+mot de passe modifié : il le signale, et `reset-local.ps1` repart alors de zéro. En local, **seul Mailpit** reçoit les
+e-mails (http://localhost:8025) : le seed et les tests refusent de s'exécuter si `.env` configure un autre SMTP.
 
 | Compte | E-mail | Mot de passe |
 |---|---|---|
@@ -525,11 +525,10 @@ pas d'onglet « Salles », pas de liens de salles, et toutes les routes des sall
 
 ## 17. Réseau : profils, connexions, blocage, publications (onglet **Réseau**)
 
-Navigation : barre sur **toute la largeur** (logo et recherche à gauche, onglets à droite), 7 onglets au plus sur ordinateur :
-**Accueil · Emploi du temps (Ma semaine | Salles libres) · Réseau · Cours (si inscrit) · Ressources · Communauté (Clubs |
-Groupes) · Notifications · Moi** ; **Ma classe** (délégué) et **Salles libres** (enseignant) sont dans le menu **Moi**. Sur
-mobile **Accueil · Emploi (Ma semaine | Salles libres) · Réseau · Ressources · Menu** (Mes cours, Clubs, Groupes, Ma classe,
-Paramètres). L'ancienne page Profil s'appelle **Paramètres** (`/parametres`) ; `/profil` ouvre ton profil public.
+Navigation : barre sur **toute la largeur** (logo et recherche à gauche, onglets à droite) : **Accueil · Emploi du temps
+(Ma semaine | Salles libres) · Réseau · Cours (si inscrit) · Ressources · Plus ▾ · Notifications · Moi ▾**. **Plus ▾** ouvre un
+menu déroulant : Salles libres, Clubs, Groupes, Ma classe (délégué), Mes dépôts. Sur mobile **Accueil · Emploi (Ma semaine |
+Salles libres) · Réseau · Ressources · Menu** (Mes cours, Clubs, Groupes, Ma classe, Paramètres). L'ancienne page Profil s'appelle **Paramètres** (`/parametres`) ; `/profil` ouvre ton profil public.
 Seed : `etudiant.verifie` est connectée à `delegue`, `club.responsable` et `etudiant.td2`, a **reçu** une demande de
 `club.redacteur` (avec un petit mot), en a **envoyé** une à `etudiant.mpsd`, et a **bloqué** `etudiant.invite`.
 `club.admin` a choisi « Moi seul » pour sa liste de connexions. 4 publications (2 « Toute la FSM », 2 « Mes connexions »).
@@ -731,7 +730,9 @@ et `enseignant2@example.com` (co-enseignant), deux chapitres de supports et troi
 2. `enseignant@example.com` → **Cours** → ✅ **Nouveau cours** (enseignant pilote). `enseignant2@example.com` (non
    pilote) → ✅ voit le cours dont il est co-enseignant, mais pas de bouton « Nouveau cours ».
 3. Admin → **Classroom** → ✅ liste des enseignants pilotes (ajouter, retirer), **Créer un cours pour un
-   enseignant**, encadré **Stockage** (aussi sur le tableau de bord) : par module, par cours, alerte à 80 %.
+   enseignant**, encadré **Stockage** (aussi sur le tableau de bord) : par module (ressources, vidéos et miniatures des
+   clubs, photos du réseau, avatars et bannières, pièces jointes des annonces, cours et archives ZIP), par cours, alerte à
+   80 %. Les fichiers envoyés avant cette version sont rattrapés au démarrage (taille lue dans le stockage).
 4. Mettre `CLASSROOM_ENABLED=false` puis `docker compose up -d api` → ✅ plus d'onglet Cours, les pages répondent
    « pas encore ouverts », l'admin voit « Le Classroom est désactivé ».
 
@@ -772,14 +773,16 @@ et `enseignant2@example.com` (co-enseignant), deux chapitres de supports et troi
 15. « Projet — Oscillateur » (binôme formé par les étudiants) : ✅ « Mon groupe : Les oscillateurs » (Yasmine +
     délégué), un seul rendu pour les deux ; créer / inviter / accepter / quitter avant le verrouillage.
 16. Confidentialité : un étudiant ne voit **que** sa note ; jamais de classement ; la moyenne seulement si
-    l'enseignant l'affiche (et à partir de 3 notes). Ouvrir l'adresse d'un rendu d'un autre → ✅ introuvable.
+    l'enseignant l'affiche (et à partir de 5 notes publiées). Ouvrir l'adresse d'un rendu d'un autre → ✅ introuvable.
 
 **Correction (enseignant)**
 
 17. Devoir → **Rendus** : tableau (statut, date, version, note ; « a quitté le cours » le cas échéant). Clic sur une
     ligne → versions avec aperçu / téléchargement, note + commentaire → **Enregistrer en brouillon** (invisible pour
     l'étudiant) ou **Enregistrer et publier**. **Publier les notes** publie tous les brouillons (chaque étudiant est
-    notifié). Groupe : « Même note pour tout le groupe », puis ajustable par personne.
+    notifié). Groupe : « Même note pour tout le groupe », puis ajustable par personne. Un rendu noté est fermé pour
+    l'étudiant : **Rouvrir le rendu** (fenêtre de correction) → ✅ la note repasse en brouillon, l'étudiant est prévenu et
+    peut déposer une nouvelle version.
 18. **Tous les rendus (ZIP)** → préparé en arrière-plan → ✅ « Archive prête » (un dossier par étudiant / groupe).
     Paramètres du cours → **Exporter les notes (CSV)** → ✅ s'ouvre dans Excel avec les accents ; un titre de devoir
     commençant par `=` est affiché tel quel (jamais exécuté comme formule).
@@ -807,7 +810,7 @@ empreinte stable, doublons, quota de 20 dépôts, limite de 100 aperçus / tél�
 masquage à 3 signalements, droits des délégués), garde-fou de l'emploi du temps et application forcée, calcul des semaines A/B,
 cours communs à plusieurs classes, délai de 30 jours entre deux changements de classe, réutilisation d'un refresh
 token volé, expiration de session (30 j glissants, 90 j max), synchro nocturne, nouvelle année automatique,
-rattachement des étudiants quand une classe change d'identifiant EduPage, migrations sur une base existante, réseau (50 demandes par jour et 300 en attente, demandes croisées simultanées, noms des schémas OpenAPI uniques), recherche (contenus interdits jamais trouvés en suggestions comme en page complète, plafond de 300 recherches de personnes par heure et signalement à l'administration, 60 recherches par minute, termes absents des journaux, index utilisés et temps de réponse avec 5 000 comptes et 5 000 publications), notifications (chaque événement au bon destinataire, regroupement, blocage, contenu devenu inaccessible, push neutre des groupes secrets, annonce importante envoyée à la fin des heures calmes si toujours visible, plafond de 10 push par heure, abonnement expiré supprimé, service push en panne sans effet sur l'action, conservation 90 jours, fan-out d'une annonce à toute la fac avec 5 000 comptes, job interrompu au milieu d'un lot sans doublon, temps réel fermé au « logout partout », à la suspension et au retrait de la vérification), Classroom (pilote, inscription calculée et changement de classe, code d'accès, retrait, co-enseignant retiré sans accès, rendu à 23:59:59 accepté et à 00:00:00 refusé ou en retard, statuts recalculés quand la date limite change, rendu de groupe conservé quand un membre part, aucune lecture du rendu ou de la note d'un autre même par l'adresse, cours archivé sans rendu, empreinte SHA-256 du fichier stocké, ZIP jamais ouvert, 10 fichiers / 50 Mo par rendu, fichiers des versions intermédiaires supprimés 30 jours après la date limite avec l'accusé de réception intact, CSV avec BOM et formules neutralisées, moyenne à partir de 3 notes, archive ZIP, rappel seulement aux étudiants qui n'ont rien rendu, verrouillage des groupes, plafond de 2 Go par cours et alerte de stockage, feature flag désactivé).
+rattachement des étudiants quand une classe change d'identifiant EduPage, migrations sur une base existante, réseau (50 demandes par jour et 300 en attente, demandes croisées simultanées, noms des schémas OpenAPI uniques), recherche (contenus interdits jamais trouvés en suggestions comme en page complète, plafond de 300 recherches de personnes par heure et signalement à l'administration, 60 recherches par minute, termes absents des journaux, index utilisés et temps de réponse avec 5 000 comptes et 5 000 publications), notifications (chaque événement au bon destinataire, regroupement, blocage, contenu devenu inaccessible, push neutre des groupes secrets, annonce importante envoyée à la fin des heures calmes si toujours visible, plafond de 10 push par heure, abonnement expiré supprimé, service push en panne sans effet sur l'action, conservation 90 jours, fan-out d'une annonce à toute la fac avec 5 000 comptes, job interrompu au milieu d'un lot sans doublon, temps réel fermé au « logout partout », à la suspension et au retrait de la vérification), Classroom (pilote, inscription calculée et changement de classe, code d'accès, retrait, co-enseignant retiré sans accès, rendu à 23:59:59 accepté et à 00:00:00 refusé ou en retard, statuts recalculés quand la date limite change, rendu de groupe conservé quand un membre part, aucune lecture du rendu ou de la note d'un autre même par l'adresse, cours archivé sans rendu, empreinte SHA-256 du fichier stocké, ZIP jamais ouvert, 10 fichiers / 50 Mo par rendu, fichiers des versions intermédiaires supprimés 30 jours après la date limite avec l'accusé de réception intact, CSV avec BOM et formules neutralisées, moyenne à partir de 5 notes, rendu noté fermé puis rouvert par l'enseignant, archive ZIP, rappel seulement aux étudiants qui n'ont rien rendu, verrouillage des groupes, plafond de 2 Go par cours et alerte de stockage, feature flag désactivé).
 
 ## Checklist avant fusion
 

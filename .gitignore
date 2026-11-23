@@ -480,3 +480,6 @@ $RECYCLE.BIN/
 
 # Vim temporary swap files
 *.swp
+
+# Sauvegardes locales de .env (secrets) : jamais versionnées.
+.env.backup*

@@ -455,6 +455,10 @@ public sealed partial class ClassroomTests(ClassroomApiFactory factory) : IAsync
         Assert.Null(aliceView.Grade.Average);
         Assert.Null((await OkAsync<MySubmission>(await Send(HttpMethod.Get, $"/api/classroom/assignments/{a.Summary.Id}/my-submission", bob.AccessToken))).Grade);
         await WaitForNotificationAsync(alice, NotificationKind.GradePublished);
+        // Note publiée : le rendu est clos.
+        Assert.False(aliceView.CanSubmit);
+        await AssertProblemAsync(await Send(HttpMethod.Post, $"/api/classroom/assignments/{a.Summary.Id}/my-submission", alice.AccessToken,
+            new SubmitRequest([(await FileAsync(alice, course.Summary.Id)).Id])), HttpStatusCode.Conflict, "already_graded");
         var raw = await (await Send(HttpMethod.Get, $"/api/classroom/assignments/{a.Summary.Id}/my-submission", alice.AccessToken)).Content.ReadAsStringAsync();
         Assert.DoesNotContain(bob.User.Id.ToString(), raw);
     }

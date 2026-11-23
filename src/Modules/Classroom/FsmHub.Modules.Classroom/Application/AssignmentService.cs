@@ -308,32 +308,38 @@ internal sealed partial class AssignmentService(
         var versions = state.Submission is null ? [] : await VersionsAsync(state.Submission, state.EffectiveDue, ct);
         var grade = await db.Grades.AsNoTracking().FirstOrDefaultAsync(g => g.AssignmentId == id && g.UserId == caller.UserId && g.Status == GradeStatus.Publiee, ct);
         var group = state.GroupId is { } gid ? (await GroupDtosAsync(a, [gid], caller.UserId, ct)).FirstOrDefault() : null;
-        var reason = CannotSubmitReason(course, a, role, state);
-        return new MySubmission(state.Status, state.EffectiveDue, reason is null, reason, state.Submission?.Id, versions,
+        var reason = CannotSubmit(course, a, role, state);
+        return new MySubmission(state.Status, state.EffectiveDue, reason is null, reason?.Message, state.Submission?.Id, versions,
             grade is null ? null : new GradeView(grade.Points, a.MaxPoints, grade.Comment, grade.PublishedAt, await AverageForStudentsAsync(a, ct)),
             group, role == CourseRole.Ancien || course.Status == CourseStatus.Archive);
     }
 
-    private string? CannotSubmitReason(Course course, Assignment a, CourseRole role, StudentState state)
+    /// <summary>Raison (statut HTTP, code, message) pour laquelle l'étudiant ne peut pas déposer ; null s'il peut.</summary>
+    private (int Status, string Code, string Message)? CannotSubmit(Course course, Assignment a, CourseRole role, StudentState state)
     {
         if (role != CourseRole.Etudiant)
         {
-            return "Tu n'es plus inscrit à ce cours.";
+            return (403, "not_enrolled", "Tu n'es plus inscrit à ce cours.");
         }
 
         if (course.Status == CourseStatus.Archive)
         {
-            return "Ce cours est archivé : aucun rendu possible.";
+            return (409, "course_archived", "Ce cours est archivé : aucun rendu possible.");
+        }
+
+        if (state.Status == SubmissionStatus.Note)
+        {
+            return (409, "already_graded", "Ton rendu est noté : il ne peut plus être modifié.");
         }
 
         if (!ClassroomRules.CanSubmit(clock.GetUtcNow(), state.EffectiveDue, a.LatePolicy))
         {
-            return "La date limite est passée : les rendus en retard sont refusés pour ce devoir.";
+            return (409, "deadline_passed", "La date limite est passée : les rendus en retard sont refusés pour ce devoir.");
         }
 
         if (a.Mode == SubmissionMode.Groupe && state.GroupId is null && !CanSubmitAlone(a))
         {
-            return "Forme d'abord ton groupe (ou rejoins-en un) avant la date de verrouillage.";
+            return (409, "no_group", "Forme d'abord ton groupe (ou rejoins-en un) avant la date de verrouillage.");
         }
 
         return null;
@@ -348,12 +354,9 @@ internal sealed partial class AssignmentService(
     {
         var (course, a, role) = await LoadAsync(caller, id, ct);
         var state = (await StudentStatesAsync(caller.UserId, [a], ct))[a.Id];
-        var reason = CannotSubmitReason(course, a, role, state);
-        if (reason is not null)
+        if (CannotSubmit(course, a, role, state) is { } refused)
         {
-            throw new ClassroomException(course.Status == CourseStatus.Archive ? 409 : role == CourseRole.Etudiant ? 409 : 403,
-                course.Status == CourseStatus.Archive ? "course_archived" : role != CourseRole.Etudiant ? "not_enrolled" : state.GroupId is null && a.Mode == SubmissionMode.Groupe && ClassroomRules.CanSubmit(clock.GetUtcNow(), state.EffectiveDue, a.LatePolicy) ? "no_group" : "deadline_passed",
-                reason);
+            throw new ClassroomException(refused.Status, refused.Code, refused.Message);
         }
 
         var fileIds = (request.FileIds ?? []).Distinct().ToList();

@@ -52,8 +52,7 @@ internal sealed partial class WebPushSender(IHttpClientFactory http, IOptions<Pu
             request.Content.Headers.ContentEncoding.Add("aes128gcm");
             request.Headers.TryAddWithoutValidation("TTL", "86400");
             request.Headers.TryAddWithoutValidation("Urgency", "normal");
-            request.Headers.TryAddWithoutValidation("Authorization",
-                $"vapid t={VapidToken(endpoint.GetLeftPart(UriPartial.Authority))}, k={options.Value.VapidPublicKey}");
+            request.Headers.TryAddWithoutValidation("Authorization", AuthorizationHeader(endpoint.GetLeftPart(UriPartial.Authority)));
             using var response = await http.CreateClient(HttpClientName).SendAsync(request, cancellationToken);
             if (response.IsSuccessStatusCode)
             {
@@ -79,6 +78,12 @@ internal sealed partial class WebPushSender(IHttpClientFactory http, IOptions<Pu
     internal static byte[] Encrypt(byte[] plaintext, byte[] userPublicKey, byte[] authSecret)
     {
         using var ephemeral = ECDiffieHellman.Create(ECCurve.NamedCurves.nistP256);
+        return Encrypt(plaintext, userPublicKey, authSecret, ephemeral, RandomNumberGenerator.GetBytes(16));
+    }
+
+    /// <summary>Même calcul avec une clé éphémère et un sel donnés (vecteurs de test de la RFC 8291, annexe A).</summary>
+    internal static byte[] Encrypt(byte[] plaintext, byte[] userPublicKey, byte[] authSecret, ECDiffieHellman ephemeral, byte[] salt)
+    {
         var asPublic = ExportPublic(ephemeral.ExportParameters(false));
         using var user = ECDiffieHellman.Create(new ECParameters
         {
@@ -89,7 +94,6 @@ internal sealed partial class WebPushSender(IHttpClientFactory http, IOptions<Pu
 
         var keyInfo = Concat(Encoding.ASCII.GetBytes("WebPush: info\0"), userPublicKey, asPublic);
         var ikm = HKDF.DeriveKey(HashAlgorithmName.SHA256, ecdhSecret, 32, authSecret, keyInfo);
-        var salt = RandomNumberGenerator.GetBytes(16);
         var prk = HKDF.Extract(HashAlgorithmName.SHA256, ikm, salt);
         var cek = HKDF.Expand(HashAlgorithmName.SHA256, prk, 16, Encoding.ASCII.GetBytes("Content-Encoding: aes128gcm\0"));
         var nonce = HKDF.Expand(HashAlgorithmName.SHA256, prk, 12, Encoding.ASCII.GetBytes("Content-Encoding: nonce\0"));
@@ -112,6 +116,9 @@ internal sealed partial class WebPushSender(IHttpClientFactory http, IOptions<Pu
         asPublic.CopyTo(header, 21);
         return Concat(header, cipher, tag);
     }
+
+    /// <summary>En-tête « Authorization: vapid t=…, k=… » (RFC 8292, section 3).</summary>
+    internal string AuthorizationHeader(string audience) => $"vapid t={VapidToken(audience)}, k={options.Value.VapidPublicKey}";
 
     /// <summary>Jeton VAPID (JWT ES256) : audience = origine du service push, valable 12 h.</summary>
     internal string VapidToken(string audience)

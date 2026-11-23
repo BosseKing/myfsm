@@ -16,6 +16,7 @@
     <ProjectReference Include="..\..\..\BuildingBlocks\FsmHub.Infrastructure\FsmHub.Infrastructure.csproj" />
     <ProjectReference Include="..\FsmHub.Modules.Identity.Contracts\FsmHub.Modules.Identity.Contracts.csproj" />
     <ProjectReference Include="..\..\Groups\FsmHub.Modules.Groups.Contracts\FsmHub.Modules.Groups.Contracts.csproj" />
+    <ProjectReference Include="..\..\Notifications\FsmHub.Modules.Notifications.Contracts\FsmHub.Modules.Notifications.Contracts.csproj" />
   </ItemGroup>
   <ItemGroup>
     <InternalsVisibleTo Include="FsmHub.UnitTests" />

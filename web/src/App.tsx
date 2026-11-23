@@ -16,6 +16,7 @@ import { MemberPage, MyProfileRedirect } from "./network/MemberPage";
 import { NetworkPage } from "./network/NetworkPage";
 import { NetworkPostPage } from "./network/posts";
 import { SearchPage } from "./search/SearchPage";
+import { NotificationsPage, OpenNotificationPage } from "./notifications/NotificationsUI";
 import { RegisterPage } from "./pages/RegisterPage";
 import { VerificationPage } from "./pages/VerificationPage";
 import { ResourcesHomePage, SubjectPage } from "./resources/BrowsePages";
@@ -83,6 +84,8 @@ const router = createBrowserRouter([
           { path: "/membres/:handle", element: <MemberPage /> },
           { path: "/reseau", element: <NetworkPage /> },
           { path: "/recherche", element: <SearchPage /> },
+          { path: "/notifications", element: <NotificationsPage /> },
+          { path: "/notifications/:id", element: <OpenNotificationPage /> },
           { path: "/reseau/publications/:id", element: <NetworkPostPage /> },
           { path: "/ressources", element: <ResourcesHomePage /> },
           { path: "/ressources/matiere/:subject", element: <SubjectPage /> },

@@ -17,6 +17,7 @@ internal sealed partial class AnnouncementService(
     IFileUrlLimiter urlLimiter,
     IGroupLookup groups,
     IUserDirectory users,
+    AnnouncementNotifications notifications,
     TimeProvider clock,
     ILogger<AnnouncementService> logger)
 {
@@ -268,6 +269,8 @@ internal sealed partial class AnnouncementService(
         await AttachFilesAsync(caller, a, request.FileIds ?? [], ct);
         await db.SaveChangesAsync(ct);
         LogPublished(a.Id, caller.UserId, a.Targets.Count);
+        // Destinataires résolus en arrière-plan, par lots : la publication répond tout de suite.
+        await notifications.PublishedAsync(a, targets.Select(t => t.Spec).ToList(), ct);
         return await GetAsync(caller, a.Id, ct);
     }
 
@@ -366,6 +369,7 @@ internal sealed partial class AnnouncementService(
         db.Reports.Add(NewReport(ReportedContent.Annonce, id, caller, request));
         a.ReportCount++;
         await db.SaveChangesAsync(ct);
+        await notifications.AnnouncementQueueAsync(ct);
     }
 
     public async Task<IReadOnlyList<ReportedAnnouncementItem>> ReportedAsync(Caller caller, CancellationToken ct)
@@ -405,6 +409,7 @@ internal sealed partial class AnnouncementService(
         await DeactivateReportsAsync(ReportedContent.Annonce, id, ct);
         await db.SaveChangesAsync(ct);
         LogRemoved(id, caller.UserId);
+        await notifications.RemovedAsync(a.AuthorId, "annonce", request.Note, ct);
         return await GetAsync(caller, id, ct);
     }
 

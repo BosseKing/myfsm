@@ -9,6 +9,7 @@ using FsmHub.Modules.Announcements;
 using FsmHub.Modules.Communities;
 using FsmHub.Modules.Network;
 using FsmHub.Modules.Search;
+using FsmHub.Modules.Notifications;
 using FsmHub.Modules.Groups;
 using FsmHub.Modules.Identity;
 using FsmHub.Modules.Resources;
@@ -30,6 +31,7 @@ builder.Services.AddAnnouncementsModule(config);
 builder.Services.AddCommunitiesModule(config);
 builder.Services.AddNetworkModule(config);
 builder.Services.AddSearchModule(config);
+builder.Services.AddNotificationsModule(config);
 
 builder.Services.AddAuthentication()
     .AddScheme<AuthenticationSchemeOptions, ApiKeyAuthenticationHandler>(ApiKeyAuthenticationHandler.SchemeName, null);
@@ -121,6 +123,7 @@ if (config.GetValue("Database:MigrateOnStartup", false))
     await scope.ServiceProvider.MigrateCommunitiesDatabaseAsync();
     await scope.ServiceProvider.MigrateNetworkDatabaseAsync();
     await scope.ServiceProvider.MigrateSearchDatabaseAsync();
+    await scope.ServiceProvider.MigrateNotificationsDatabaseAsync();
 }
 
 await using (var scope = app.Services.CreateAsyncScope())
@@ -161,9 +164,22 @@ app.MapAnnouncementsModule();
 app.MapCommunitiesModule();
 app.MapNetworkModule();
 app.MapSearchModule();
+app.MapNotificationsModule();
 app.MapHealthChecks("/health").AllowAnonymous();
+
+// Réglages publics de l'interface, lus aussi par les pages publiques (aucun secret).
+// Logo de la faculté : désactivé par défaut (Branding__FsmEnabled=true seulement avec l'accord de la faculté).
+app.MapGet("/api/app/config", (IConfiguration config) => TypedResults.Ok(new AppConfig(config.GetValue("Branding:FsmEnabled", false))))
+    .AllowAnonymous()
+    .WithTags("App")
+    .WithName("GetAppConfig")
+    .WithSummary("Réglages publics de l'interface (logo de la faculté).");
 
 app.Run();
 
 /// <summary>Exposé pour WebApplicationFactory (tests d'intégration).</summary>
 public partial class Program;
+
+/// <summary>Réglages publics de l'interface.</summary>
+/// <param name="FsmBranding">Logo de la Faculté des Sciences de Monastir affiché (accord de la faculté obtenu).</param>
+public sealed record AppConfig(bool FsmBranding);

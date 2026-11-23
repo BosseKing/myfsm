@@ -21,6 +21,7 @@ internal sealed partial class ResourceService(
     ISubjectCatalog subjects,
     IGroupLookup groups,
     IUserDirectory users,
+    FsmHub.Modules.Notifications.Contracts.INotifier notifier,
     TimeProvider clock,
     ILogger<ResourceService> logger)
 {
@@ -411,6 +412,12 @@ internal sealed partial class ResourceService(
         }
 
         await db.SaveChangesAsync(ct);
+        if (r.Status == ResourceStatus.Masquee && r.ReportCount == ResourceLimits.ReportsToHide)
+        {
+            await ResourceNotifications.HiddenAsync(notifier, r, ct);
+        }
+
+        await ResourceNotifications.QueueAsync(notifier, r.Program, r.Level, ct);
     }
 
     public async Task<IReadOnlyList<ModerationItem>> ModerationQueueAsync(CallerProfile caller, CancellationToken ct)
@@ -468,6 +475,7 @@ internal sealed partial class ResourceService(
         await db.SaveChangesAsync(ct);
         await ReleaseFileAsync(r.FileId, ct);
         LogRemoved(id, caller.UserId, request.Reason);
+        await ResourceNotifications.RemovedAsync(notifier, r, request.Note, ct);
         return await GetAsync(caller, id, ct);
     }
 

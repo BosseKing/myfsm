@@ -91,6 +91,11 @@ d'onglets en bas (Accueil, Emploi du temps, Ressources, Clubs, Profil) ; sur ord
    horizontal.
 3. Sur les pages Connexion / Inscription, cliquer sur le logo → ✅ retour à l'accueil.
 4. Une fois connecté, ouvrir /accueil → ✅ bouton **Mon espace** à la place de Connexion / Inscription.
+5. **Logo de la faculté** (`FSM_BRANDING_ENABLED`, `false` par défaut) : désactivé → ✅ aucun logo de la FSM nulle
+   part, seulement myFsm, et la mention « Projet étudiant, non officiel » sur l'accueil (en haut et en pied de page),
+   la connexion et l'inscription. Mettre `FSM_BRANDING_ENABLED=true` dans `.env` puis `docker compose up -d api` →
+   ✅ le logo de la faculté apparaît à ces endroits et en bas des menus « Moi » et **Menu** (mobile). À n'activer
+   qu'avec l'accord de la faculté.
 
 ## 1. Admin initial (base remise à zéro, sans seed)
 
@@ -639,6 +644,77 @@ pourrait pas ouvrir ailleurs. Le texte recherché n'est jamais écrit dans les j
     Admin → **Comptes** → ✅ encadré « Recherches de personnes plafonnées · 30 derniers jours » (compte, heures,
     dernière fois ; jamais les termes). Ce plafond est vérifié par les tests automatiques.
 
+## 19. Notifications (cloche de l'en-tête, page **Notifications** sur mobile)
+
+Les notifications sont créées en arrière-plan : comptez une à deux secondes après l'action. Aucune n'est envoyée par
+e-mail. Le seed remet `etudiant.verifie` dans un état connu : réglages par défaut, rien de coupé, une notification
+« … et 2 autres ont aimé ta publication » non lue.
+
+**Cloche et centre de notifications**
+
+1. `etudiant.verifie@example.com` → ✅ cloche **Notifications** dans l'en-tête avec une pastille rouge (nombre de non
+   lues). Ordinateur : clic → panneau sous la cloche ; mobile : la cloche (en haut) ouvre la page `/notifications`.
+2. ✅ « [dernière personne] et 2 autres ont aimé ta publication » : **une seule** notification pour les 3 J'aime (photo de
+   la dernière personne), puis le commentaire du délégué et la demande de connexion de club.redacteur. Les non lues
+   sont sur fond teinté avec un point violet.
+3. Clic sur une notification → ✅ le contenu s'ouvre (publication, profil, club…) et la notification passe en lue ;
+   la pastille diminue. **Non lues** : n'affiche que les non lues. **Tout marquer comme lu** → pastille à 0.
+4. ⋯ d'une notification → **Retirer cette notification** → ✅ elle disparaît.
+5. **Temps réel** : deux navigateurs. Dans le second, `club.redacteur` aime une publication de `etudiant.verifie`
+   (Réseau) → ✅ dans le premier, la pastille augmente sans recharger la page (sinon, au plus 60 s plus tard).
+6. **Jamais pour sa propre action** : `etudiant.verifie` aime sa propre publication → ✅ aucune notification.
+
+**Chaque événement, au bon destinataire**
+
+7. Réseau : demande de connexion (destinataire), acceptation (demandeur), J'aime regroupés, commentaire (auteur de la
+   publication), réponse (auteur du commentaire).
+8. Clubs : `club.responsable` publie dans le Club Robotique → ✅ abonnés et membres notifiés (pas l'auteur) ;
+   « Je suis membre » puis confirmation / refus → ✅ le membre est notifié ; changement de rôle → ✅ « Tu es
+   maintenant … » ; demande de création de club validée ou refusée par l'admin → ✅ avec le motif du refus.
+9. Événement de club avec « Ça m'intéresse » → ✅ rappel « … commence dans 1 heure » une heure avant (événement
+   supprimé : plus de rappel ; date modifiée : rappel décalé).
+10. Groupes : invitation (`etudiant.invite`), demande pour rejoindre (✅ les administrateurs du groupe sont notifiés),
+    demande acceptée, nouvelle publication (✅ membres seulement, pas les invités).
+11. Annonces : une annonce ciblée sur LEEA1ATD1TP1 → ✅ notifie `etudiant.verifie`, pas `etudiant.mpsd` ; commentaire
+    sur une annonce → ✅ son auteur est notifié.
+12. Modération : 3 signalements d'une publication → ✅ l'auteur reçoit « … masqué après plusieurs signalements », et
+    l'admin **une** notification « N nouveaux éléments à modérer (réseau) » (regroupée, remise à zéro une fois lue) ;
+    retrait avec motif → ✅ l'auteur voit le motif ; suspension de publication → ✅ notifiée avec la raison.
+13. Compte : `delegue` valide un camarade (Ma classe) → ✅ « Ton compte a été vérifié par … » ; l'admin le passe
+    délégué → ✅ « Tu es maintenant délégué de ta classe ».
+
+**Blocage et contenu devenu inaccessible**
+
+14. `etudiant.verifie` bloque un compte qui l'a notifiée → ✅ ses notifications disparaissent, et ce compte ne la
+    notifie plus (même via une publication de club).
+15. Une publication supprimée, masquée ou un groupe quitté → ✅ la notification affiche « Contenu indisponible », en
+    italique, sans aucun extrait ; clic → « Ce contenu n'est plus disponible ».
+
+**Réglages** (Paramètres → **Notifications**, ou ⚙ dans le panneau)
+
+16. Par catégorie : **Push et appli / Dans l'appli / Désactivé**. ✅ « Compte » et « Modération » n'ont pas
+    « Désactivé » (toujours dans l'appli). Désactiver « Clubs et groupes » → plus aucune publication de club notifiée.
+17. ⋯ d'un club, d'un groupe, d'une publication du réseau ou d'une publication de club → **Couper les notifications**
+    → ✅ plus rien pour ce contenu ; la liste « Notifications coupées » des Paramètres permet de **Réactiver**.
+18. Heures calmes : case à cocher et horaires (22:00 → 07:00 par défaut, heure de Tunis).
+
+**Push sur téléphone** (nécessite des clés VAPID dans `.env` : `scripts/generate-vapid-keys.ps1`, puis relancer
+l'API ; en local, Chrome accepte `http://localhost`, un téléphone exige HTTPS)
+
+19. Bandeau « Ne rate pas l'essentiel » dans la liste → **Activer** → ✅ écran d'explication d'abord (ce qui sera
+    envoyé, heures calmes, groupes secrets), **puis seulement** la demande d'autorisation du navigateur.
+    « × » : le bandeau ne revient plus sur cet appareil (Paramètres → Activer reste possible).
+20. iPhone dans Safari (pas installé) → ✅ « Sur iPhone : installe d'abord myFsm » avec les étapes Partager → Sur
+    l'écran d'accueil.
+21. Push activé, application fermée : demande de connexion reçue → ✅ notification du système ; clic → myFsm s'ouvre
+    sur le profil et la notification est lue. Publication dans un **groupe secret** → ✅ texte neutre « Nouvelle
+    publication dans un de tes groupes », jamais le nom du groupe ni le contenu.
+22. Paramètres → « Appareils qui reçoivent le push » : ✅ « Cet appareil », date du dernier envoi, **Retirer** ;
+    **Se déconnecter** → ✅ l'appareil ne reçoit plus les push du compte.
+23. **Déconnexion de partout** (Paramètres → Sécurité) dans un autre navigateur → ✅ le temps réel du premier
+    navigateur est coupé immédiatement (puis la session se ferme à la requête suivante). Idem quand l'admin
+    suspend le compte ou retire la vérification.
+
 ## Couvert uniquement par les tests automatiques
 
 `dotnet test` (Docker requis) : clubs et groupes (nom unique sans accents ni casse, passation obligatoire avant de
@@ -654,10 +730,10 @@ empreinte stable, doublons, quota de 20 dépôts, limite de 100 aperçus / tél�
 masquage à 3 signalements, droits des délégués), garde-fou de l'emploi du temps et application forcée, calcul des semaines A/B,
 cours communs à plusieurs classes, délai de 30 jours entre deux changements de classe, réutilisation d'un refresh
 token volé, expiration de session (30 j glissants, 90 j max), synchro nocturne, nouvelle année automatique,
-rattachement des étudiants quand une classe change d'identifiant EduPage, migrations sur une base existante, réseau (50 demandes par jour et 300 en attente, demandes croisées simultanées, noms des schémas OpenAPI uniques), recherche (contenus interdits jamais trouvés en suggestions comme en page complète, plafond de 300 recherches de personnes par heure et signalement à l'administration, 60 recherches par minute, termes absents des journaux, index utilisés et temps de réponse avec 5 000 comptes et 5 000 publications).
+rattachement des étudiants quand une classe change d'identifiant EduPage, migrations sur une base existante, réseau (50 demandes par jour et 300 en attente, demandes croisées simultanées, noms des schémas OpenAPI uniques), recherche (contenus interdits jamais trouvés en suggestions comme en page complète, plafond de 300 recherches de personnes par heure et signalement à l'administration, 60 recherches par minute, termes absents des journaux, index utilisés et temps de réponse avec 5 000 comptes et 5 000 publications), notifications (chaque événement au bon destinataire, regroupement, blocage, contenu devenu inaccessible, push neutre des groupes secrets, annonce importante envoyée à la fin des heures calmes si toujours visible, plafond de 10 push par heure, abonnement expiré supprimé, service push en panne sans effet sur l'action, conservation 90 jours, fan-out d'une annonce à toute la fac avec 5 000 comptes, job interrompu au milieu d'un lot sans doublon, temps réel fermé au « logout partout », à la suspension et au retrait de la vérification).
 
 ## Checklist avant fusion
 
 - [ ] `docker compose up -d --build` sans erreur, http://localhost:3000 s'ouvre
-- [ ] Sections 0 à 9, 11 à 18 : comportements ✅ constatés
+- [ ] Sections 0 à 9, 11 à 19 : comportements ✅ constatés
 - [ ] `dotnet test` vert ; `npm test` et `npm run build` (dans `web/`) sans erreur

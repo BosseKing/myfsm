@@ -13,6 +13,7 @@ internal sealed class NetworkModerationService(
     People people,
     NetworkPostService posts,
     ProfileService profiles,
+    NetworkNotifications notifications,
     TimeProvider clock)
 {
     public async Task<IReadOnlyList<NetworkReportedItem>> QueueAsync(NetworkCaller caller, CancellationToken ct)
@@ -111,6 +112,14 @@ internal sealed class NetworkModerationService(
         await CloseReportsAsync(type, id, ct);
         posts.Log(caller, NetworkAction.Retrait, type, id, targetUser, Note(decision));
         await db.SaveChangesAsync(ct);
+        await notifications.RemovedAsync(targetUser, type switch
+        {
+            NetworkReportTarget.Publication => "publication",
+            NetworkReportTarget.Commentaire => "commentaire",
+            NetworkReportTarget.Photo => "photo de profil",
+            NetworkReportTarget.Banniere => "bannière",
+            _ => "profil (bio, compétences et liens)",
+        }, Note(decision), ct);
     }
 
     /// <summary>Remettre (contenu masqué automatiquement) ou classer les signalements sans suite.</summary>
@@ -182,6 +191,7 @@ internal sealed class NetworkModerationService(
         posts.Log(caller, NetworkAction.SuspensionPublication, null, null, userId,
             $"Jusqu'au {request.Until.ToOffset(TimeSpan.FromHours(1)):dd/MM/yyyy HH:mm} : {request.Reason.Trim()}");
         await db.SaveChangesAsync(ct);
+        await notifications.SuspendedAsync(userId, profile.PostingSuspendedUntil!.Value, profile.PostingSuspensionReason, ct);
         return new PostingSuspensionDto(userId, $"{user.FirstName} {user.LastName}", profile.PostingSuspendedUntil.Value, profile.PostingSuspensionReason);
     }
 

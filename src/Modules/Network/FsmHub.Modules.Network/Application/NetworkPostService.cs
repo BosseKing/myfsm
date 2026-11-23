@@ -18,6 +18,7 @@ internal sealed class NetworkPostService(
     IDocumentProcessor processor,
     IFileStorage storage,
     IHourlyQuota quota,
+    NetworkNotifications notifications,
     TimeProvider clock,
     ILogger<NetworkPostService> logger)
 {
@@ -205,6 +206,7 @@ internal sealed class NetworkPostService(
         }
 
         var existing = await db.Likes.FirstOrDefaultAsync(l => l.PostId == id && l.UserId == caller.UserId, ct);
+        var added = like && existing is null;
         if (like && existing is null)
         {
             db.Likes.Add(new PostLike { PostId = id, UserId = caller.UserId, CreatedAt = clock.GetUtcNow() });
@@ -226,6 +228,13 @@ internal sealed class NetworkPostService(
 
         var count = await db.Likes.CountAsync(l => l.PostId == id, ct);
         await db.Posts.Where(p => p.Id == id).ExecuteUpdateAsync(s => s.SetProperty(p => p.LikeCount, count), ct);
+        if (added)
+        {
+            // Regroupés : « X et 4 autres ont aimé… », avec le nombre réel de J'aime (hors auteur).
+            var likers = await db.Likes.CountAsync(l => l.PostId == id && l.UserId != post.AuthorId, ct);
+            await notifications.LikedAsync(caller.UserId, id, post.AuthorId, likers, ct);
+        }
+
         return new LikeState(count, like);
     }
 
@@ -282,6 +291,7 @@ internal sealed class NetworkPostService(
             throw new NetworkException(400, "invalid_comment", $"Le commentaire fait entre 1 et {NetworkLimits.CommentMax} caractères.");
         }
 
+        Guid? parentAuthor = null;
         if (request.ParentId is { } parentId)
         {
             var parent = await db.Comments.AsNoTracking().FirstOrDefaultAsync(c => c.Id == parentId && c.PostId == postId, ct);
@@ -289,6 +299,8 @@ internal sealed class NetworkPostService(
             {
                 throw new NetworkException(400, "invalid_parent", "Impossible de répondre à ce commentaire.");
             }
+
+            parentAuthor = parent.AuthorId;
         }
 
         if (!await quota.TryAcquireAsync("network-comments", caller.UserId, NetworkLimits.CommentsPerHour))
@@ -310,6 +322,15 @@ internal sealed class NetworkPostService(
         db.Comments.Add(comment);
         await db.SaveChangesAsync(ct);
         await RecountCommentsAsync(postId, ct);
+        if (parentAuthor is { } pa && request.ParentId is { } replied)
+        {
+            await notifications.RepliedAsync(caller.UserId, postId, replied, pa, ct);
+        }
+
+        if (parentAuthor != post.AuthorId)
+        {
+            await notifications.CommentedAsync(caller.UserId, postId, post.AuthorId, ct);
+        }
         return (await CommentsAsync(caller, postId, ct)).First(c => c.Id == comment.Id);
     }
 
@@ -359,6 +380,11 @@ internal sealed class NetworkPostService(
         }
 
         await db.SaveChangesAsync(ct);
+        await notifications.QueueAsync(ct);
+        if (post.Status == NetworkPostStatus.Masquee && post.ReportCount == ModerationRules.ReportsToHide)
+        {
+            await notifications.HiddenAsync(post.AuthorId, "publication", $"/reseau/publications/{post.Id}", ct);
+        }
     }
 
     public async Task ReportCommentAsync(NetworkCaller caller, Guid commentId, NetworkReportRequest request, CancellationToken ct)
@@ -390,6 +416,11 @@ internal sealed class NetworkPostService(
 
         await db.SaveChangesAsync(ct);
         await RecountCommentsAsync(comment.PostId, ct);
+        await notifications.QueueAsync(ct);
+        if (comment.Status == NetworkCommentStatus.Masque && comment.ReportCount == ModerationRules.ReportsToHide)
+        {
+            await notifications.HiddenAsync(comment.AuthorId, "commentaire", $"/reseau/publications/{comment.PostId}#commentaires", ct);
+        }
     }
 
     private async Task<bool> AddReportAsync(NetworkCaller caller, NetworkReportTarget type, Guid id, Guid targetUser, NetworkReportRequest request, CancellationToken ct)
@@ -452,6 +483,20 @@ internal sealed class NetworkPostService(
     /// Publication lisible par l'appelant, sinon 404 (sans dire pourquoi) : bloqué, auteur suspendu, « Mes connexions »
     /// sans connexion, masquée (sauf auteur et administration), retirée ou supprimée.
     /// </summary>
+    /// <summary>Notifications : la publication est-elle encore lisible par ce compte ?</summary>
+    internal async Task<bool> CanReadAsync(NetworkCaller caller, Guid id, CancellationToken ct)
+    {
+        try
+        {
+            var (post, _) = await ReadableAsync(caller, id, ct);
+            return post.Status == NetworkPostStatus.Visible || post.AuthorId == caller.UserId;
+        }
+        catch (NetworkException)
+        {
+            return false;
+        }
+    }
+
     private async Task<(Post Post, HashSet<Guid> Hidden)> ReadableAsync(NetworkCaller caller, Guid id, CancellationToken ct, bool tracked = false)
     {
         var query = tracked ? db.Posts.Include(p => p.Images) : db.Posts.AsNoTracking().Include(p => p.Images);

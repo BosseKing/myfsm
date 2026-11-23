@@ -148,6 +148,7 @@ internal sealed partial class VideoProcessingService(
 
             await db.SaveChangesAsync(ct);
             await ReleasePostAsync(db, media.Id, PostStatus.Visible, ct);
+            await NotifyReleasedAsync(scope.ServiceProvider, db, media.Id, ct);
             await storage.DeleteAsync(rawKey, ct); // original supprimé après une recompression réussie
             LogReady(media.Id, media.RawSizeBytes, size);
         }
@@ -174,6 +175,21 @@ internal sealed partial class VideoProcessingService(
     private static Task ReleasePostAsync(CommunitiesDbContext db, Guid mediaId, PostStatus status, CancellationToken ct) =>
         db.Posts.Where(p => p.Status == PostStatus.EnTraitement && db.Media.Any(m => m.Id == mediaId && m.PostId == p.Id))
             .ExecuteUpdateAsync(s => s.SetProperty(p => p.Status, status), ct);
+
+    /// <summary>Publication avec vidéo enfin visible : notifications (abonnés, membres) et rappel d'événement.</summary>
+    private async Task NotifyReleasedAsync(IServiceProvider services, CommunitiesDbContext db, Guid mediaId, CancellationToken ct)
+    {
+        var post = await db.Posts.AsNoTracking().FirstOrDefaultAsync(p => p.Status == PostStatus.Visible && db.Media.Any(m => m.Id == mediaId && m.PostId == p.Id), ct);
+        if (post is null)
+        {
+            return;
+        }
+
+        var c = await db.Communities.AsNoTracking().FirstAsync(x => x.Id == post.CommunityId, ct);
+        var notifications = services.GetRequiredService<FsmHub.Modules.Communities.Application.CommunityNotifications>();
+        await notifications.NewPostAsync(c, post, ct);
+        await notifications.ScheduleReminderAsync(c, post, clock.GetUtcNow(), ct);
+    }
 
     private static async Task FailAsync(CommunitiesDbContext db, PostMedia media, string message, CancellationToken ct)
     {

@@ -13,6 +13,7 @@ import { Alert, ErrorAlert } from "../components/ui";
 import { formatDate, roleLabels, UNIVERSITY_DOMAIN, verificationLabels } from "../format";
 import { confirmAction } from "../components/Feedback";
 import { BlockedAccounts, NetworkPrivacy } from "../network/SettingsSections";
+import { NotificationSettingsSection } from "../notifications/NotificationsUI";
 
 /**
  * Profil façon réseau social : en-tête (bannière neutre, initiales, nom, classe, statut), puis des cartes de
@@ -85,6 +86,7 @@ export function ProfilePage() {
           </section>
         )}
 
+        {!user.mustChangePassword && !user.mustReselectGroup && <NotificationSettingsSection />}
         {(!student || user.isVerified) && <MyClubs />}
         {(!student || user.isVerified) && <SearchVisibility hidden={user.hideFromSearch ?? false} />}
         {(!student || user.isVerified) && <BlockedAccounts />}

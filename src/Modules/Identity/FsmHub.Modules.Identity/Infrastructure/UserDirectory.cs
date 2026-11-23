@@ -6,7 +6,7 @@ using Microsoft.EntityFrameworkCore;
 
 namespace FsmHub.Modules.Identity.Infrastructure;
 
-internal sealed class UserDirectory(IdentityDbContext db) : IUserDirectory
+internal sealed class UserDirectory(IdentityDbContext db, FsmHub.Modules.Groups.Contracts.IGroupLookup groups) : IUserDirectory
 {
     public Task<UserSummary?> FindAsync(Guid userId, CancellationToken cancellationToken = default) =>
         db.Users.AsNoTracking()
@@ -79,6 +79,39 @@ internal sealed class UserDirectory(IdentityDbContext db) : IUserDirectory
                      OR identity.f_unaccent(lower(u.first_name || ' ' || u.last_name)) LIKE {like})
               LIMIT {cap}) AS found
             """).SingleAsync(cancellationToken);
+    }
+
+    public async Task<IReadOnlyList<Guid>> PageMemberIdsAsync(IReadOnlyCollection<Guid>? groupIds, bool includeTeachers, Guid? after, int take, CancellationToken cancellationToken = default)
+    {
+        // Ordre et curseur dans PostgreSQL (l'ordre des uuid n'est pas celui de Guid.CompareTo en .NET).
+        var cursor = after ?? Guid.Empty;
+        var hasCursor = after is not null;
+        var classes = groupIds?.ToArray() ?? [];
+        var allClasses = groupIds is null;
+        return await db.Database.SqlQuery<Guid>($"""
+            SELECT u.id AS "Value" FROM identity.users u
+            WHERE u.status = 'Active' AND u.verified_at IS NOT NULL
+              AND (({allClasses} AND (u.role IN ('Etudiant', 'Delegue') OR ({includeTeachers} AND u.role = 'Enseignant')))
+                   OR (NOT {allClasses} AND u.role IN ('Etudiant', 'Delegue') AND u.group_id = ANY({classes})))
+              AND (NOT {hasCursor} OR u.id > {cursor})
+            ORDER BY u.id
+            LIMIT {take}
+            """).ToListAsync(cancellationToken);
+    }
+
+    public async Task<IReadOnlyList<Guid>> ModeratorIdsAsync(string? program, int? level, CancellationToken cancellationToken = default)
+    {
+        var admins = await db.Users.AsNoTracking().Where(u => u.Status == UserStatus.Active && u.Role == UserRole.Admin).Select(u => u.Id).ToListAsync(cancellationToken);
+        if (program is null || level is null)
+        {
+            return admins;
+        }
+
+        var classIds = (await groups.ListSelectableAsync(cancellationToken)).Where(g => g.Program == program && g.Level == level).Select(g => g.Id).ToList();
+        var delegates = await db.Users.AsNoTracking()
+            .Where(u => u.Status == UserStatus.Active && u.Role == UserRole.Delegue && u.VerifiedAt != null && u.GroupId != null && classIds.Contains(u.GroupId.Value))
+            .Select(u => u.Id).ToListAsync(cancellationToken);
+        return [.. admins, .. delegates];
     }
 
     private sealed record PersonRow(Guid Id, string FirstName, string LastName, string Role, Guid? GroupId, DateTimeOffset? VerifiedAt);

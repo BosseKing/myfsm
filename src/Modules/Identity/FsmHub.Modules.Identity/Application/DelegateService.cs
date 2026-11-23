@@ -9,7 +9,7 @@ namespace FsmHub.Modules.Identity.Application;
 /// Actions d'un délégué. La classe est TOUJOURS lue en base à partir de l'identité du délégué
 /// (jamais d'un paramètre de requête ni du JWT, qui peut dater de 15 min).
 /// </summary>
-internal sealed class DelegateService(IIdentityDbContext db, TimeProvider clock)
+internal sealed class DelegateService(IIdentityDbContext db, FsmHub.Modules.Notifications.Contracts.INotifier notifier, TimeProvider clock)
 {
     public async Task<IReadOnlyList<ClassmateResponse>> ListClassmatesAsync(Guid delegateId, bool? verified, CancellationToken cancellationToken)
     {
@@ -51,6 +51,7 @@ internal sealed class DelegateService(IIdentityDbContext db, TimeProvider clock)
         }
 
         await db.SaveChangesAsync(cancellationToken);
+        await AccountNotifications.VerifiedAsync(notifier, student.Id, delegateId, cancellationToken);
         return student.ToClassmate();
     }
 

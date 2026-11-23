@@ -9,10 +9,13 @@ import { Icon, type IconName } from "./Icon";
 import { Menu } from "./Menu";
 import { PersonAvatar } from "./Social";
 import { ThemeSwitch } from "./ThemeSwitch";
+import { FacultyMark, useFsmBranding } from "./branding";
 import { useRoomsEnabled } from "../timetable/rooms";
 import { useMediaSession } from "../network/media";
 import { HeaderSearch } from "../search/SearchBox";
 import { useMyProfile, useNetworkSummary } from "../network/network";
+import { AdminNotificationsLink, NotificationBell } from "../notifications/NotificationsUI";
+import { useNotificationsRealtime } from "../notifications/notifications";
 
 /**
  * Pages connectées : une interface par rôle.
@@ -45,6 +48,7 @@ function MemberShell() {
   const roomsEnabled = useRoomsEnabled();
   const network = useNetworkSummary();
   useMediaSession();
+  useNotificationsRealtime(!incomplete);
   const inRooms = location.pathname.startsWith("/salles");
   useScrollToHash();
 
@@ -74,6 +78,7 @@ function MemberShell() {
               <MobileMenu isDelegate={isDelegate} rooms={isTeacher && roomsEnabled} />
             </nav>
           )}
+          {!incomplete && <NotificationBell />}
           <MeMenu />
         </div>
       </header>
@@ -100,6 +105,7 @@ function useScrollToHash() {
 function MobileMenu({ isDelegate, rooms }: { isDelegate: boolean; rooms: boolean }) {
   const location = useLocation();
   const [open, setOpen] = useState(false);
+  const fsm = useFsmBranding();
   useEffect(() => setOpen(false), [location.pathname]);
   useEffect(() => {
     if (!open) return;
@@ -129,6 +135,7 @@ function MobileMenu({ isDelegate, rooms }: { isDelegate: boolean; rooms: boolean
             {links.map(([to, icon, label]) => (
               <NavLink key={to} to={to} role="menuitem" className="mobile-sheet-item"><Icon name={icon} size={20} /> {label}</NavLink>
             ))}
+            {fsm && <div className="mobile-sheet-faculty"><FacultyMark size={28} /></div>}
           </div>
         </>,
         document.body,
@@ -146,6 +153,7 @@ function MeMenu() {
   const subtitle = user.group?.fullName ?? roleLabels[user.role];
   const me = useMyProfile();
   const avatar = me.data?.avatarSmallUrl;
+  const fsm = useFsmBranding();
   return (
     <Menu label="Mon compte" className="me-menu"
       trigger={<><PersonAvatar name={name} url={avatar} size={32} /><span className="me-label">Moi <Icon name="chevronDown" size={14} /></span></>}
@@ -156,6 +164,7 @@ function MeMenu() {
             <span><strong>{name}</strong><span className="muted small">{subtitle}</span></span>
           </Link>
           <div className="menu-theme"><span className="muted small">Apparence</span><ThemeSwitch compact /></div>
+          {fsm && <div className="menu-faculty"><FacultyMark size={24} /></div>}
         </>
       }
       items={[
@@ -190,6 +199,7 @@ function AdminShell() {
   const location = useLocation();
   const [open, setOpen] = useState(false);
   useMediaSession();
+  useNotificationsRealtime(true);
   useEffect(() => setOpen(false), [location.pathname]);
   const current = ADMIN_NAV.find(([to]) => (to === "/admin" ? location.pathname === "/admin" : location.pathname.startsWith(to)));
 
@@ -209,6 +219,7 @@ function AdminShell() {
           {ADMIN_NAV.map(([to, icon, label]) => (
             <NavLink key={to} to={to} end={to === "/admin"}><Icon name={icon} size={18} /> {label}</NavLink>
           ))}
+          <NavLink to="/notifications"><AdminNotificationsLink /></NavLink>
           <span className="admin-nav-sep" />
           <NavLink to="/annonces/nouvelle"><Icon name="plus" size={18} /> Publier une annonce</NavLink>
           <NavLink to="/parametres"><Icon name="user" size={18} /> {user.firstName} {user.lastName}</NavLink>
@@ -258,12 +269,13 @@ export function AuthLayout({ children, subtitle }: { children: ReactNode; subtit
             <li><Icon name="sparkles" size={20} /> Les annonces, les clubs et les groupes</li>
           </ul>
         </div>
-        <p className="auth-foot">{subtitle ?? "Faculté des Sciences de Monastir"}</p>
+        <p className="auth-foot">{subtitle && <span className="auth-foot-sub">{subtitle}</span>}<FacultyMark size={32} /></p>
       </aside>
       <div className="auth-side">
         <div className="auth-brand">
           <Link to="/accueil" aria-label="Accueil myFsm"><img src="/icon.svg" alt="" /><strong>myFsm</strong></Link>
-          <span>{subtitle ?? "Faculté des Sciences de Monastir"}</span>
+          {subtitle && <span>{subtitle}</span>}
+          <FacultyMark size={24} />
         </div>
         <div className="auth-card">{children}</div>
       </div>

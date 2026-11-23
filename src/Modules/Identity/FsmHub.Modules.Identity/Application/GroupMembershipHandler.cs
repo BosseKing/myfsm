@@ -9,13 +9,16 @@ namespace FsmHub.Modules.Identity.Application;
 /// <summary>Répercute sur les étudiants les synchronisations de classes faites par le module Groups.</summary>
 internal sealed partial class GroupMembershipHandler(
     IIdentityDbContext db,
+    FsmHub.Modules.Notifications.Contracts.INotifier notifier,
     TimeProvider clock,
     ILogger<GroupMembershipHandler> logger) : IGroupMembershipHandler
 {
     public async Task<int> StartNewAcademicYearAsync(int previousYear, int newYear, CancellationToken cancellationToken = default)
     {
-        var count = await db.FlagAllStudentsForReselectionAsync(clock.GetUtcNow(), cancellationToken);
+        var now = clock.GetUtcNow();
+        var count = await db.FlagAllStudentsForReselectionAsync(now, cancellationToken);
         LogNewAcademicYear(previousYear, newYear, count);
+        await AccountNotifications.MustReselectAsync(notifier, db, now, cancellationToken);
         return count;
     }
 
@@ -61,6 +64,11 @@ internal sealed partial class GroupMembershipHandler(
             {
                 LogFlagged(count, removed.Name, removed.GroupId);
             }
+        }
+
+        if (flagged > 0)
+        {
+            await AccountNotifications.MustReselectAsync(notifier, db, now, cancellationToken);
         }
 
         return new GroupMembershipOutcome(reassigned, flagged);

@@ -3,6 +3,7 @@ import { useNavigate } from "react-router";
 import { api, call } from "../api/client";
 import { sessionStore, type AuthResponse } from "./session";
 import { clearAllRecent } from "../search/search";
+import { disablePush } from "../notifications/notifications";
 
 /** Nouvelle paire de tokens renvoyée par l'API (connexion, vérification, changement de classe…). */
 export function useApplyAuth() {
@@ -13,7 +14,8 @@ export function useLogout() {
   const queryClient = useQueryClient();
   const navigate = useNavigate();
   return useMutation({
-    mutationFn: () => call(api.POST("/api/auth/logout")),
+    // Cet appareil ne reçoit plus les push du compte (avant la déconnexion : la requête a besoin du jeton).
+    mutationFn: async () => { await disablePush().catch(() => undefined); return call(api.POST("/api/auth/logout")); },
     onSettled: () => {
       clearAllRecent(); // recherches récentes : effacées à la déconnexion
       sessionStore.clear();
@@ -27,7 +29,7 @@ export function useLogoutAll() {
   const queryClient = useQueryClient();
   const navigate = useNavigate();
   return useMutation({
-    mutationFn: () => call(api.POST("/api/auth/logout-all")),
+    mutationFn: async () => { await disablePush().catch(() => undefined); return call(api.POST("/api/auth/logout-all")); },
     onSuccess: () => {
       clearAllRecent();
       sessionStore.clear();

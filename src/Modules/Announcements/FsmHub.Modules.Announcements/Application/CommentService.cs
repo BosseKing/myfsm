@@ -18,6 +18,7 @@ internal sealed partial class CommentService(
     IBlockList blocks,
     IProfileDirectory profiles,
     IPostingSuspension suspensions,
+    AnnouncementNotifications notifications,
     TimeProvider clock,
     ILogger<CommentService> logger)
 {
@@ -105,6 +106,16 @@ internal sealed partial class CommentService(
         a.CommentCount++;
         a.LastCommentAt = now;
         await db.SaveChangesAsync(ct);
+        var parentAuthor = parentId is { } pid ? await db.Comments.Where(x => x.Id == pid).Select(x => (Guid?)x.AuthorId).FirstOrDefaultAsync(ct) : null;
+        if (parentAuthor is { } pa && parentId is { } replied)
+        {
+            await notifications.RepliedAsync(a, replied, pa, caller.UserId, ct);
+        }
+
+        if (parentAuthor != a.AuthorId)
+        {
+            await notifications.CommentedAsync(a, caller.UserId, ct);
+        }
         var card = (await profiles.CardsAsync(caller.UserId, [caller.UserId], ct)).GetValueOrDefault(caller.UserId);
         return ToDto(comment, a, caller, reportedByMe: false, card);
     }
@@ -172,6 +183,12 @@ internal sealed partial class CommentService(
         }
 
         await db.SaveChangesAsync(ct);
+        if (c.Status == CommentStatus.Masque && c.ReportCount == ModerationRules.ReportsToHide)
+        {
+            await notifications.HiddenAsync(c.AuthorId, c.AnnouncementId, ct);
+        }
+
+        await notifications.CommentQueueAsync(c.AuthorProgram, c.AuthorLevel, ct);
     }
 
     public async Task<IReadOnlyList<ReportedCommentItem>> QueueAsync(Caller caller, CancellationToken ct)
@@ -222,6 +239,7 @@ internal sealed partial class CommentService(
         await announcements.LogAsync(caller, ReportedContent.Commentaire, commentId, ModerationActionType.Retrait, request, ct);
         await announcements.DeactivateReportsAsync(ReportedContent.Commentaire, commentId, ct);
         await db.SaveChangesAsync(ct);
+        await notifications.RemovedAsync(c.AuthorId, "commentaire", request.Note, ct);
     }
 
     public async Task RestoreAsync(Caller caller, Guid commentId, ContentModerationRequest request, CancellationToken ct)

@@ -21,6 +21,7 @@ internal sealed partial class PostService(
     IBlockList blocks,
     IProfileDirectory profiles,
     IPostingSuspension suspensions,
+    CommunityNotifications notifications,
     VideoQueueSignal videoQueue,
     TimeProvider clock,
     ILogger<PostService> logger)
@@ -214,6 +215,12 @@ internal sealed partial class PostService(
         db.Posts.Add(post);
         await db.SaveChangesAsync(ct);
         await SyncWithVideoAsync(post, ct);
+        if (post.Status == PostStatus.Visible)
+        {
+            await notifications.NewPostAsync(c, post, ct); // vidéo : à la fin de la recompression
+        }
+
+        await notifications.ScheduleReminderAsync(c, post, now, ct);
         return (await DtosAsync(caller, c, me, [post], DateTimeOffset.MaxValue, ct))[0];
     }
 
@@ -252,6 +259,7 @@ internal sealed partial class PostService(
         post.EditedAt = clock.GetUtcNow();
         post.UpdatedAt = post.EditedAt.Value;
         await db.SaveChangesAsync(ct);
+        await notifications.ScheduleReminderAsync(c, post, post.UpdatedAt, ct); // événement déplacé : rappel recalculé
         return (await DtosAsync(caller, c, me, [post], DateTimeOffset.MaxValue, ct))[0];
     }
 
@@ -274,6 +282,7 @@ internal sealed partial class PostService(
         post.Status = PostStatus.Supprimee;
         post.UpdatedAt = clock.GetUtcNow();
         await db.SaveChangesAsync(ct);
+        await notifications.CancelReminderAsync(post.Id, ct);
     }
 
     /// <summary>« Ça m'intéresse » sur un événement (idempotent).</summary>
@@ -362,6 +371,16 @@ internal sealed partial class PostService(
         db.Comments.Add(comment);
         post.CommentCount++;
         await db.SaveChangesAsync(ct);
+        var parentAuthor = parentId is { } pid ? await db.Comments.Where(x => x.Id == pid).Select(x => (Guid?)x.AuthorId).FirstOrDefaultAsync(ct) : null;
+        if (parentAuthor is { } pa && parentId is { } replied)
+        {
+            await notifications.RepliedAsync(c, post, replied, pa, caller.UserId, ct);
+        }
+
+        if (parentAuthor != post.AuthorId)
+        {
+            await notifications.CommentedAsync(c, post, caller.UserId, ct);
+        }
         var myCard = (await profiles.CardsAsync(caller.UserId, [caller.UserId], ct)).GetValueOrDefault(caller.UserId);
         return CommentDto(comment, caller, post, me is not null && CommunityPolicy.CanManage(me.Role), false, myCard);
     }
@@ -455,6 +474,18 @@ internal sealed partial class PostService(
         }
 
         await db.SaveChangesAsync(ct);
+        if (count == ModerationRules.ReportsToHide)
+        {
+            await notifications.HiddenAsync(type == ReportTarget.Commentaire ? comment!.AuthorId : post.AuthorId,
+                type == ReportTarget.Commentaire ? "commentaire" : "publication", ct);
+            if (type == ReportTarget.Publication)
+            {
+                await notifications.CancelReminderAsync(post.Id, ct);
+            }
+        }
+
+        // File de modération : publication de club → administration ; le reste → administrateurs du club / groupe.
+        await (c.IsClub && type == ReportTarget.Publication ? notifications.PlatformQueueAsync(ct) : notifications.CommunityQueueAsync(c, ct));
     }
 
     /// <summary>
@@ -480,6 +511,7 @@ internal sealed partial class PostService(
         foreach (var r in reports.Where(r => r.EscalatedAt is null)) r.EscalatedAt = now;
         communities.Log(c.Id, targetId, caller, CommunityAction.Escalade, "Transmis à l'administration");
         await db.SaveChangesAsync(ct);
+        await notifications.PlatformQueueAsync(ct);
     }
 
     /// <summary>
@@ -540,6 +572,16 @@ internal sealed partial class PostService(
             string.Join(" — ", new[] { request.Reason?.ToString(), CommunityService.Trim(request.Note, 500) }.Where(s => s is not null)));
         await DeactivateReportsAsync(type, targetId, ct);
         await db.SaveChangesAsync(ct);
+        if (remove)
+        {
+            await notifications.RemovedAsync(type == ReportTarget.Commentaire ? comment!.AuthorId : post.AuthorId,
+                type == ReportTarget.Commentaire ? "commentaire" : "publication", CommunityService.Trim(request.Note, 500), ct);
+        }
+
+        if (type == ReportTarget.Publication)
+        {
+            await notifications.ScheduleReminderAsync(c, post, clock.GetUtcNow(), ct); // retiré : annulé ; remis : reprogrammé
+        }
     }
 
     // ======================= Fil =======================
@@ -690,6 +732,20 @@ internal sealed partial class PostService(
         {
             c.VideoUsedBytes = Math.Max(0, c.VideoUsedBytes - video.SizeBytes);
             video.Attached = false;
+        }
+    }
+
+    /// <summary>Notifications : la publication est-elle encore lisible (et visible) pour ce compte ?</summary>
+    internal async Task<bool> CanReadAsync(CommunityCaller caller, Guid postId, CancellationToken ct)
+    {
+        try
+        {
+            var (post, _, _) = await LoadReadableAsync(caller, postId, ct);
+            return post.Status == PostStatus.Visible || post.AuthorId == caller.UserId;
+        }
+        catch (CommunityException)
+        {
+            return false;
         }
     }
 

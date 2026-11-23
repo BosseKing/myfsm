@@ -9,6 +9,7 @@ import { Icon, type IconName } from "./Icon";
 import { Menu } from "./Menu";
 import { PersonAvatar } from "./Social";
 import { ThemeSwitch } from "./ThemeSwitch";
+import { FacultyMark, useFsmBranding } from "./branding";
 import { useRoomsEnabled } from "../timetable/rooms";
 import { useMediaSession } from "../network/media";
 import { HeaderSearch } from "../search/SearchBox";
@@ -104,6 +105,7 @@ function useScrollToHash() {
 function MobileMenu({ isDelegate, rooms }: { isDelegate: boolean; rooms: boolean }) {
   const location = useLocation();
   const [open, setOpen] = useState(false);
+  const fsm = useFsmBranding();
   useEffect(() => setOpen(false), [location.pathname]);
   useEffect(() => {
     if (!open) return;
@@ -133,22 +135,12 @@ function MobileMenu({ isDelegate, rooms }: { isDelegate: boolean; rooms: boolean
             {links.map(([to, icon, label]) => (
               <NavLink key={to} to={to} role="menuitem" className="mobile-sheet-item"><Icon name={icon} size={20} /> {label}</NavLink>
             ))}
-            <div className="mobile-sheet-faculty"><FacultyMark size={28} /></div>
+            {fsm && <div className="mobile-sheet-faculty"><FacultyMark size={28} /></div>}
           </div>
         </>,
         document.body,
       )}
     </>
-  );
-}
-
-/** Logo de la Faculté des Sciences de Monastir, à côté de la marque myFsm (jamais à sa place). */
-export function FacultyMark({ size = 28, label = true }: { size?: number; label?: boolean }) {
-  return (
-    <span className="faculty-mark">
-      <img src="/fsm-logo.webp" alt={label ? "" : "Faculté des Sciences de Monastir"} width={size} height={size} />
-      {label && <span>Faculté des Sciences de Monastir</span>}
-    </span>
   );
 }
 
@@ -161,6 +153,7 @@ function MeMenu() {
   const subtitle = user.group?.fullName ?? roleLabels[user.role];
   const me = useMyProfile();
   const avatar = me.data?.avatarSmallUrl;
+  const fsm = useFsmBranding();
   return (
     <Menu label="Mon compte" className="me-menu"
       trigger={<><PersonAvatar name={name} url={avatar} size={32} /><span className="me-label">Moi <Icon name="chevronDown" size={14} /></span></>}
@@ -171,7 +164,7 @@ function MeMenu() {
             <span><strong>{name}</strong><span className="muted small">{subtitle}</span></span>
           </Link>
           <div className="menu-theme"><span className="muted small">Apparence</span><ThemeSwitch compact /></div>
-          <div className="menu-faculty"><FacultyMark size={24} /></div>
+          {fsm && <div className="menu-faculty"><FacultyMark size={24} /></div>}
         </>
       }
       items={[
@@ -276,12 +269,13 @@ export function AuthLayout({ children, subtitle }: { children: ReactNode; subtit
             <li><Icon name="sparkles" size={20} /> Les annonces, les clubs et les groupes</li>
           </ul>
         </div>
-        <p className="auth-foot">{subtitle ? subtitle : <FacultyMark size={32} />}</p>
+        <p className="auth-foot">{subtitle && <span className="auth-foot-sub">{subtitle}</span>}<FacultyMark size={32} /></p>
       </aside>
       <div className="auth-side">
         <div className="auth-brand">
           <Link to="/accueil" aria-label="Accueil myFsm"><img src="/icon.svg" alt="" /><strong>myFsm</strong></Link>
-          {subtitle ? <span>{subtitle}</span> : <FacultyMark size={24} />}
+          {subtitle && <span>{subtitle}</span>}
+          <FacultyMark size={24} />
         </div>
         <div className="auth-card">{children}</div>
       </div>

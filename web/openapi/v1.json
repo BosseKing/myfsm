@@ -256,6 +256,27 @@
         ]
       }
     },
+    "/api/app/config": {
+      "get": {
+        "tags": [
+          "App"
+        ],
+        "summary": "Réglages publics de l'interface (logo de la faculté).",
+        "operationId": "GetAppConfig",
+        "responses": {
+          "200": {
+            "description": "OK",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/AppConfig"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
     "/api/groups/tree": {
       "get": {
         "tags": [
@@ -15201,6 +15222,19 @@
         },
         "description": "Annonce dans une liste (fil, mes annonces). IsPinned : épinglée en ce moment. IsNew : arrivée depuis la\r\ndernière visite du fil (jamais pour mes propres annonces)."
       },
+      "AppConfig": {
+        "required": [
+          "fsmBranding"
+        ],
+        "type": "object",
+        "properties": {
+          "fsmBranding": {
+            "type": "boolean",
+            "description": "Logo de la Faculté des Sciences de Monastir affiché (accord de la faculté obtenu)."
+          }
+        },
+        "description": "Réglages publics de l'interface."
+      },
       "AttachmentDto": {
         "required": [
           "id",
@@ -21759,6 +21793,9 @@
     },
     {
       "name": "Search"
+    },
+    {
+      "name": "App"
     },
     {
       "name": "Groups"

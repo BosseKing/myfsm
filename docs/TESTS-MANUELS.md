@@ -91,6 +91,11 @@ d'onglets en bas (Accueil, Emploi du temps, Ressources, Clubs, Profil) ; sur ord
    horizontal.
 3. Sur les pages Connexion / Inscription, cliquer sur le logo → ✅ retour à l'accueil.
 4. Une fois connecté, ouvrir /accueil → ✅ bouton **Mon espace** à la place de Connexion / Inscription.
+5. **Logo de la faculté** (`FSM_BRANDING_ENABLED`, `false` par défaut) : désactivé → ✅ aucun logo de la FSM nulle
+   part, seulement myFsm, et la mention « Projet étudiant, non officiel » sur l'accueil (en haut et en pied de page),
+   la connexion et l'inscription. Mettre `FSM_BRANDING_ENABLED=true` dans `.env` puis `docker compose up -d api` →
+   ✅ le logo de la faculté apparaît à ces endroits et en bas des menus « Moi » et **Menu** (mobile). À n'activer
+   qu'avec l'accord de la faculté.
 
 ## 1. Admin initial (base remise à zéro, sans seed)
 

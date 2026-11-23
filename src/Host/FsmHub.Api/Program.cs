@@ -167,7 +167,19 @@ app.MapSearchModule();
 app.MapNotificationsModule();
 app.MapHealthChecks("/health").AllowAnonymous();
 
+// Réglages publics de l'interface, lus aussi par les pages publiques (aucun secret).
+// Logo de la faculté : désactivé par défaut (Branding__FsmEnabled=true seulement avec l'accord de la faculté).
+app.MapGet("/api/app/config", (IConfiguration config) => TypedResults.Ok(new AppConfig(config.GetValue("Branding:FsmEnabled", false))))
+    .AllowAnonymous()
+    .WithTags("App")
+    .WithName("GetAppConfig")
+    .WithSummary("Réglages publics de l'interface (logo de la faculté).");
+
 app.Run();
 
 /// <summary>Exposé pour WebApplicationFactory (tests d'intégration).</summary>
 public partial class Program;
+
+/// <summary>Réglages publics de l'interface.</summary>
+/// <param name="FsmBranding">Logo de la Faculté des Sciences de Monastir affiché (accord de la faculté obtenu).</param>
+public sealed record AppConfig(bool FsmBranding);

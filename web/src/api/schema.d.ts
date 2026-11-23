@@ -140,6 +140,23 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/app/config": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Réglages publics de l'interface (logo de la faculté). */
+        get: operations["GetAppConfig"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/groups/tree": {
         parameters: {
             query?: never;
@@ -3293,6 +3310,11 @@ export interface components {
             /** Format: date-time */
             lastCommentAt?: null | string;
         };
+        /** @description Réglages publics de l'interface. */
+        AppConfig: {
+            /** @description Logo de la Faculté des Sciences de Monastir affiché (accord de la faculté obtenu). */
+            fsmBranding: boolean;
+        };
         AttachmentDto: {
             /** Format: uuid */
             id: string;
@@ -5363,6 +5385,26 @@ export interface operations {
                 };
                 content: {
                     "application/json": components["schemas"]["PeopleLimitDto"][];
+                };
+            };
+        };
+    };
+    GetAppConfig: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["AppConfig"];
                 };
             };
         };

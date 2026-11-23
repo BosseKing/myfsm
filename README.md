@@ -206,6 +206,7 @@ obligatoires sont validées au démarrage (l'API refuse de démarrer si elles ma
 | `EduPage__Sync__Attempts` / `__RetryDelaySeconds` | non | défaut 3 essais espacés de 600 s |
 | `Push__VapidPublicKey` / `Push__VapidPrivateKey` | pour le push | clés VAPID (`VAPID_*` dans `.env`), générées **une seule fois** par `scripts/generate-vapid-keys.ps1` ; vides : push désactivé |
 | `Push__VapidSubject` | pour le push | contact donné aux services push, ex : `mailto:contact@fsmhub.tn` |
+| `Branding__FsmEnabled` | non | logo de la Faculté des Sciences de Monastir (`FSM_BRANDING_ENABLED`, défaut `false` : seulement myFsm et la mention « Projet étudiant, non officiel ») ; à activer seulement avec l'accord de la faculté |
 | `Notifications__BatchSize` | non | destinataires traités par lot (une transaction par lot), défaut 500 |
 
 ## Endpoints
@@ -421,6 +422,6 @@ fonctionnent.
       `Push__VapidSubject` = adresse de contact réelle.
 - [ ] `Cors__AllowedOrigins__0` et `Frontend__BaseUrl` sur le domaine HTTPS de prod (le push exige HTTPS).
 - [ ] Migrations appliquées depuis un script relu (`dotnet ef migrations script --idempotent`).
-- [ ] `OpenApi__Enabled=false`, `Timetable__RoomOccupancy__Enabled=false` (en attente de l'accord de la faculté).
+- [ ] `OpenApi__Enabled=false`, `Timetable__RoomOccupancy__Enabled=false` et `Branding__FsmEnabled=false` (en attente de l'accord de la faculté).
 - [ ] Premier admin créé (Bootstrap), puis `Bootstrap__AdminPassword` retiré de la configuration.
 - [ ] Proxy : WebSocket autorisé sur `/hubs/` (voir `web/nginx.conf`), sans journaliser les query strings.

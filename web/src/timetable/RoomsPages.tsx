@@ -16,14 +16,14 @@ import {
 } from "./rooms";
 import { addDays, formatDayMonth, formatLongDay, formatWeekday, formatWeekRange } from "./timetable";
 
-/** Sous-onglets de l'onglet Emploi du temps : sur mobile seulement (sur ordinateur, « Salles » est un onglet à part). */
+/** Sous-onglets de l'onglet Emploi du temps : Ma semaine | Salles libres (mobile et ordinateur). */
 export function TimetableTabs() {
   const user = useMe();
   if (user.role === "Enseignant") return null; // pas d’emploi du temps de classe : « Salles » est dans le menu
   return (
     <nav className="sub-tabs tt-subtabs" aria-label="Emploi du temps">
       <NavLink to="/emploi-du-temps" end>Ma semaine</NavLink>
-      <NavLink to="/salles">Salles</NavLink>
+      <NavLink to="/salles">Salles libres</NavLink>
     </nav>
   );
 }

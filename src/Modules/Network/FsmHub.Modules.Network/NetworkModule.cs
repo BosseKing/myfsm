@@ -20,6 +20,9 @@ public static class NetworkModule
             ?? throw new InvalidOperationException("ConnectionStrings:Postgres manquant.")));
         services.AddScoped<INetworkDb>(sp => sp.GetRequiredService<NetworkDbContext>());
         services.AddScoped<People>();
+        services.AddScoped<FsmHub.SharedKernel.Abstractions.IStorageUsage, NetworkStorageUsage>();
+        services.AddSingleton<NetworkStorageBackfill>();
+        services.AddHostedService(sp => sp.GetRequiredService<NetworkStorageBackfill>());
         services.AddScoped<NetworkNotifications>();
         services.AddScoped<FsmHub.Modules.Notifications.Contracts.INotificationSourceProvider, NetworkNotificationSources>();
         services.AddScoped<RelationService>();

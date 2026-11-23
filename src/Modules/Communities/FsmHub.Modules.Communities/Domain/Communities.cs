@@ -252,6 +252,9 @@ public sealed class PostMedia
     public string? RawKey { get; set; }
 
     public string? ThumbnailKey { get; set; }
+
+    /// <summary>Octets de la miniature ; null : à relire dans le stockage (rattrapage).</summary>
+    public long? ThumbnailBytes { get; set; }
     public string ContentType { get; set; } = string.Empty;
 
     /// <summary>Taille finale (vidéo : après recompression), comptée dans le quota du club.</summary>

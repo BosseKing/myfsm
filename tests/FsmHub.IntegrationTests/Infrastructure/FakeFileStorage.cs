@@ -24,6 +24,9 @@ public sealed class FakeFileStorage : IFileStorage
         return Task.CompletedTask;
     }
 
+    public Task<long?> SizeAsync(string key, CancellationToken cancellationToken = default) =>
+        Task.FromResult(Objects.TryGetValue(key, out var bytes) ? (long?)bytes.LongLength : null);
+
     public Task<string> GetPresignedDownloadUrlAsync(string key, TimeSpan validity, string? downloadFileName = null, bool inline = false, string? contentType = null) =>
         Task.FromResult($"https://storage.test/{key}?expires={(int)validity.TotalSeconds}&{(inline ? "inline" : "attachment=" + Uri.EscapeDataString(downloadFileName ?? ""))}");
 }

@@ -201,9 +201,11 @@ internal sealed class ProfileService(
         var sizes = banner
             ? new[] { (NetworkLimits.BannerSmall, NetworkLimits.BannerSmall / 3), (NetworkLimits.BannerLarge, NetworkLimits.BannerLarge / 3) }
             : [(NetworkLimits.AvatarSmall, NetworkLimits.AvatarSmall), (NetworkLimits.AvatarLarge, NetworkLimits.AvatarLarge)];
+        long bytes = 0;
         foreach (var (w, h) in sizes)
         {
             var image = processor.ToWebp(data, w, h);
+            bytes += image.Content.LongLength;
             var path = banner ? MediaPaths.Banner(caller.UserId, version, w) : MediaPaths.Avatar(caller.UserId, version, w);
             await storage.UploadAsync(MediaPaths.Key(path), new MemoryStream(image.Content), "image/webp", ct);
         }
@@ -213,10 +215,12 @@ internal sealed class ProfileService(
         if (banner)
         {
             profile.BannerVersion = version;
+            profile.BannerBytes = bytes;
         }
         else
         {
             profile.AvatarVersion = version;
+            profile.AvatarBytes = bytes;
         }
 
         profile.UpdatedAt = now;
@@ -251,10 +255,12 @@ internal sealed class ProfileService(
         if (banner)
         {
             profile.BannerVersion = null;
+            profile.BannerBytes = null;
         }
         else
         {
             profile.AvatarVersion = null;
+            profile.AvatarBytes = null;
         }
     }
 

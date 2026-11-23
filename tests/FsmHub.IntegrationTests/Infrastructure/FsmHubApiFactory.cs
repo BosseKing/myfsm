@@ -65,6 +65,23 @@ public abstract class ApiFactoryBase : WebApplicationFactory<Program>, IAsyncLif
 
     public string PostgresConnectionString => _postgres.GetConnectionString();
 
+    /// <summary>
+    /// Garde-fou : les tests ne s'exécutent qu'avec un SMTP local (Mailpit, localhost). Un vrai serveur (Gmail…), venu
+    /// par exemple d'une variable d'environnement Smtp__Host, enverrait des e-mails aux adresses fictives des tests.
+    /// </summary>
+    private void EnsureLocalSmtp()
+    {
+        var host = (Services.GetRequiredService<Microsoft.Extensions.Configuration.IConfiguration>()["Smtp:Host"] ?? string.Empty).Trim().ToLowerInvariant();
+        if (!IsLocalSmtp(host))
+        {
+            throw new InvalidOperationException(
+                $"Smtp:Host = {host} : les tests refusent de s'exécuter avec un SMTP réel. Seul Mailpit (ou localhost) est autorisé en local ; " +
+                "retirez la variable d'environnement Smtp__Host / SMTP_HOST.");
+        }
+    }
+
+    public static bool IsLocalSmtp(string host) => host is "mailpit" or "localhost" or "127.0.0.1" or "::1" or "host.docker.internal";
+
     public async ValueTask InitializeAsync()
     {
         if (UseRedis)
@@ -77,6 +94,7 @@ public abstract class ApiFactoryBase : WebApplicationFactory<Program>, IAsyncLif
             await _postgres.StartAsync();
         }
 
+        EnsureLocalSmtp();
         await CompleteAdminFirstLoginAsync();
 
         if (SeedGroups)
@@ -152,6 +170,7 @@ public abstract class ApiFactoryBase : WebApplicationFactory<Program>, IAsyncLif
         builder.UseSetting("Bootstrap:AdminEmail", AdminEmail);
         builder.UseSetting("Bootstrap:AdminPassword", BootstrapAdminPassword);
         builder.UseSetting("EduPage:Sync:Enabled", "false");
+        builder.UseSetting("Classroom:Enabled", "true"); // désactivé dans RoomOccupancyApiFactory (test du feature flag)
         builder.UseSetting("EduPage:Sync:FetchWhenMissing", "false"); // les tests pilotent eux-mêmes les synchros
         // Tous les clients de test partagent la même « IP » : on neutralise les limites par IP
         // (le blocage par e-mail reste actif et testé).
@@ -230,7 +249,7 @@ public sealed class RoomOccupancyApiFactory : ApiFactoryBase
     protected override bool SeedGroups => false;
 
     protected override IReadOnlyDictionary<string, string> ExtraSettings { get; } =
-        new Dictionary<string, string> { ["Timetable:RoomOccupancy:Enabled"] = "true" };
+        new Dictionary<string, string> { ["Timetable:RoomOccupancy:Enabled"] = "true", ["Classroom:Enabled"] = "false" };
 }
 
 [CollectionDefinition(Name)]
@@ -252,4 +271,16 @@ public sealed class CatchUpApiFactory : ApiFactoryBase
 public sealed class CatchUpCollection : ICollectionFixture<CatchUpApiFactory>
 {
     public const string Name = "catch-up";
+}
+
+/// <summary>Classroom : base à part (synchro EduPage pour le catalogue des matières, sans toucher aux classes des autres tests).</summary>
+public sealed class ClassroomApiFactory : ApiFactoryBase
+{
+    protected override bool SeedGroups => false;
+}
+
+[CollectionDefinition(Name)]
+public sealed class ClassroomCollection : ICollectionFixture<ClassroomApiFactory>
+{
+    public const string Name = "classroom";
 }

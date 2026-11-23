@@ -77,7 +77,13 @@ public sealed class Profile
     /// <summary>Version de la photo (horodatage) : dans l'adresse, donc une nouvelle photo change d'adresse (cache navigateur).</summary>
     public long? AvatarVersion { get; set; }
 
+    /// <summary>Octets stockés pour la photo (toutes tailles) ; null : à relire dans le stockage (rattrapage).</summary>
+    public long? AvatarBytes { get; set; }
+
     public long? BannerVersion { get; set; }
+
+    /// <summary>Octets stockés pour la bannière (toutes tailles) ; null : à relire dans le stockage (rattrapage).</summary>
+    public long? BannerBytes { get; set; }
     public RequestPolicy RequestPolicy { get; set; }
     public ConnectionsVisibility ConnectionsVisibility { get; set; }
     public DateTimeOffset? PostingSuspendedUntil { get; set; }
@@ -144,6 +150,10 @@ public sealed class PostImage
     public int Position { get; set; }
     public int Width { get; set; }
     public int Height { get; set; }
+
+    /// <summary>Octets stockés (deux tailles WebP) ; null : à relire dans le stockage (rattrapage).</summary>
+    public long? SizeBytes { get; set; }
+
     public DateTimeOffset CreatedAt { get; set; }
 }
 

@@ -44,6 +44,18 @@ internal sealed class S3FileStorage(IOptions<StorageOptions> options) : IFileSto
     public async Task DeleteAsync(string key, CancellationToken cancellationToken = default) =>
         await _client.Value.DeleteObjectAsync(Bucket, key, cancellationToken);
 
+    public async Task<long?> SizeAsync(string key, CancellationToken cancellationToken = default)
+    {
+        try
+        {
+            return (await _client.Value.GetObjectMetadataAsync(Bucket, key, cancellationToken)).ContentLength;
+        }
+        catch (AmazonS3Exception ex) when (ex.StatusCode == System.Net.HttpStatusCode.NotFound)
+        {
+            return null;
+        }
+    }
+
     public Task<string> GetPresignedDownloadUrlAsync(string key, TimeSpan validity, string? downloadFileName = null, bool inline = false, string? contentType = null)
     {
         var request = new GetPreSignedUrlRequest

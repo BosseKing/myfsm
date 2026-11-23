@@ -1,4 +1,5 @@
 import "../network/network.css";
+import { DueSoonCard } from "../classroom/CoursesPages";
 import { useInfiniteQuery, useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { useEffect, useRef, useState } from "react";
 import { Link, useLocation, useSearchParams } from "react-router";
@@ -45,6 +46,7 @@ export function FeedPage() {
 
         <aside className="home-right" aria-label="Aujourd'hui">
           {student && <TodayCard />}
+          {student && <DueSoonCard />}
           <FreeRoomsCard />
           {user.role === "Delegue" && user.isVerified && <DelegateCard />}
           {verified && <Suggestions compact />}

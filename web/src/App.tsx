@@ -17,6 +17,10 @@ import { NetworkPage } from "./network/NetworkPage";
 import { NetworkPostPage } from "./network/posts";
 import { SearchPage } from "./search/SearchPage";
 import { NotificationsPage, OpenNotificationPage } from "./notifications/NotificationsUI";
+import { CourseFormPage, CoursesPage, ToDoPage } from "./classroom/CoursesPages";
+import { CoursePage } from "./classroom/CoursePage";
+import { AssignmentFormPage, AssignmentPage } from "./classroom/AssignmentPage";
+import { AdminClassroomPage } from "./classroom/AdminClassroom";
 import { RegisterPage } from "./pages/RegisterPage";
 import { VerificationPage } from "./pages/VerificationPage";
 import { ResourcesHomePage, SubjectPage } from "./resources/BrowsePages";
@@ -86,6 +90,14 @@ const router = createBrowserRouter([
           { path: "/recherche", element: <SearchPage /> },
           { path: "/notifications", element: <NotificationsPage /> },
           { path: "/notifications/:id", element: <OpenNotificationPage /> },
+          { path: "/cours", element: <CoursesPage /> },
+          { path: "/cours/nouveau", element: <CourseFormPage /> },
+          { path: "/cours/a-rendre", element: <ToDoPage /> },
+          { path: "/cours/:id", element: <CoursePage /> },
+          { path: "/cours/:id/modifier", element: <CourseFormPage /> },
+          { path: "/cours/:id/devoirs/nouveau", element: <AssignmentFormPage /> },
+          { path: "/cours/:id/devoirs/:aid", element: <AssignmentPage /> },
+          { path: "/cours/:id/devoirs/:aid/modifier", element: <AssignmentFormPage /> },
           { path: "/reseau/publications/:id", element: <NetworkPostPage /> },
           { path: "/ressources", element: <ResourcesHomePage /> },
           { path: "/ressources/matiere/:subject", element: <SubjectPage /> },
@@ -113,6 +125,8 @@ const router = createBrowserRouter([
               { path: "/admin/invitations", element: <AdminInvitePage /> },
               { path: "/admin/synchro", element: <AdminSyncPage /> },
               { path: "/admin/salles", element: <AdminRoomsPage /> },
+              { path: "/admin/classroom", element: <AdminClassroomPage /> },
+              { path: "/admin/classroom/nouveau-cours", element: <CourseFormPage admin /> },
               { path: "/admin/jours-sans-cours", element: <AdminClosuresPage /> },
             ],
           },

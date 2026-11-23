@@ -17,4 +17,13 @@ public sealed class AppConfigTests(FsmHubApiFactory factory)
         var config = await response.Content.ReadFromJsonAsync<AppConfig>(Json.Options);
         Assert.False(config!.FsmBranding);
     }
+
+    [Theory]
+    [InlineData("mailpit", true)]
+    [InlineData("localhost", true)]
+    [InlineData("127.0.0.1", true)]
+    [InlineData("smtp.gmail.com", false)]
+    [InlineData("smtp.office365.com", false)]
+    public void Tests_only_run_with_a_local_smtp(string host, bool allowed) =>
+        Assert.Equal(allowed, ApiFactoryBase.IsLocalSmtp(host));
 }

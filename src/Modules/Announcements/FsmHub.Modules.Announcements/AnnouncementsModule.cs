@@ -24,6 +24,7 @@ public static class AnnouncementsModule
         services.AddScoped<FsmHub.Modules.Notifications.Contracts.INotificationSourceProvider, AnnouncementNotificationSources>();
         services.AddScoped<FsmHub.SharedKernel.Search.ISearchProvider, AnnouncementSearchProvider>();
         services.AddHostedService<PendingAttachmentCleanupService>();
+        services.AddScoped<FsmHub.SharedKernel.Abstractions.IStorageUsage, AnnouncementStorageUsage>();
         return services;
     }
 

@@ -1,4 +1,5 @@
 import "./admin.css";
+import { StorageCard } from "../../classroom/AdminClassroom";
 import { useQuery } from "@tanstack/react-query";
 import type { ReactNode } from "react";
 import { Link } from "react-router";
@@ -114,6 +115,7 @@ export function AdminDashboardPage() {
           </dl>
         </Panel>
       </div>
+      <div className="admin-storage"><StorageCard /></div>
     </main>
   );
 }

@@ -2,7 +2,6 @@ namespace FsmHub.SharedKernel.Abstractions;
 
 /// <summary>
 /// Stockage de fichiers S3-compatible (MinIO en local, Cloudflare R2 en production).
-/// Prévu pour les modules Ressources / Classroom ; pas encore utilisé.
 /// </summary>
 public interface IFileStorage
 {
@@ -11,6 +10,9 @@ public interface IFileStorage
     Task<Stream> OpenReadAsync(string key, CancellationToken cancellationToken = default);
 
     Task DeleteAsync(string key, CancellationToken cancellationToken = default);
+
+    /// <summary>Taille de l'objet stocké (octets), null s'il n'existe pas : rattrapage du décompte de l'espace utilisé.</summary>
+    Task<long?> SizeAsync(string key, CancellationToken cancellationToken = default);
 
     /// <summary>
     /// URL signée temporaire, lisible directement par le navigateur (jamais d'URL publique permanente).

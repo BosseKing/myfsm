@@ -13,6 +13,12 @@ public enum NotificationCategory
     Rappels,
     Moderation,
     Compte,
+
+    /// <summary>Cours : nouveau devoir, note publiée, commentaire de l'enseignant, prolongation (push par défaut).</summary>
+    CoursDevoirs,
+
+    /// <summary>Cours : nouveaux supports et annonces du flux (dans l'appli par défaut).</summary>
+    CoursContenu,
 }
 
 public enum NotificationKind
@@ -50,11 +56,26 @@ public enum NotificationKind
     ContentRemoved,
     PostingSuspended,
     ModerationQueue,
+    StorageAlert,
 
     // Compte
     AccountVerified,
     RoleChanged,
     MustReselectGroup,
+
+    // Cours (Classroom)
+    AssignmentNew,
+    AssignmentReminder,
+    GradePublished,
+    SubmissionComment,
+    SubmissionReopened,
+    ExtensionGranted,
+    CourseMaterial,
+    CoursePost,
+    CoursePostCommented,
+    CourseJoinRequest,
+    CourseGroupsLocked,
+    CourseAdded,
 }
 
 /// <summary>Qui reçoit : résolu en arrière-plan, par lots (jamais dans la requête d'origine).</summary>
@@ -83,6 +104,12 @@ public enum AudienceKind
 
     /// <summary>Modérateurs : administration, plus les délégués vérifiés de Program / Level si renseignés.</summary>
     Moderators,
+
+    /// <summary>Cours Ids[0] : étudiants inscrits (calculé au moment de l'envoi).</summary>
+    CourseStudents,
+
+    /// <summary>Devoir Ids[0] : étudiants inscrits qui n'ont encore rien rendu (rappel 24 h avant la date limite).</summary>
+    AssignmentPending,
 }
 
 public sealed record Audience(AudienceKind Kind, IReadOnlyList<Guid> Ids, string? Program = null, int? Level = null)
@@ -143,6 +170,12 @@ public interface INotificationSourceProvider
     string Module { get; }
 
     Task<IReadOnlySet<string>> AccessibleAsync(Guid viewerId, IReadOnlyCollection<NotificationSource> sources, CancellationToken cancellationToken = default);
+}
+
+/// <summary>Audiences des cours (module Classroom), parcourues par identifiant de compte croissant.</summary>
+public interface ICourseAudience
+{
+    Task<IReadOnlyList<Guid>> PageAsync(AudienceKind kind, Guid id, Guid? after, int take, CancellationToken cancellationToken = default);
 }
 
 /// <summary>Audiences des clubs et groupes (module Communities), parcourues par identifiant de compte croissant.</summary>

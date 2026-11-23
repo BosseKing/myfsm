@@ -127,6 +127,7 @@ internal sealed partial class VideoProcessingService(
             var rawKey = media.RawKey!;
             media.StorageKey = videoKey;
             media.ThumbnailKey = thumbKey;
+            media.ThumbnailBytes = new FileInfo(result.ThumbnailPath).Length;
             media.ContentType = "video/mp4";
             media.SizeBytes = size;
             media.Width = result.Width;

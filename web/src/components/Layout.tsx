@@ -16,6 +16,7 @@ import { HeaderSearch } from "../search/SearchBox";
 import { useMyProfile, useNetworkSummary } from "../network/network";
 import { AdminNotificationsLink, NotificationBell } from "../notifications/NotificationsUI";
 import { useNotificationsRealtime } from "../notifications/notifications";
+import { useClassroomMe } from "../classroom/classroom";
 
 /**
  * Pages connectées : une interface par rôle.
@@ -33,7 +34,8 @@ export function AppLayout() {
 
 /**
  * En-tête façon réseau social.
- * - Ordinateur : Accueil · Emploi du temps · Réseau · Salles · Ressources · Clubs · Groupes · (Ma classe) · Moi ▾.
+ * - Ordinateur (barre sur toute la largeur) : Accueil · Emploi du temps (Ma semaine | Salles libres) · Réseau · Cours · Ressources ·
+ *   Plus ▾ (Salles libres, Clubs, Groupes, Ma classe, Mes dépôts) · Notifications · Moi ▾.
  * - Mobile, 5 onglets en bas : Accueil · Emploi du temps (sous-onglets Ma semaine | Salles) · Réseau · Ressources · Menu
  *   (Clubs, Groupes, Ma classe, Paramètres). Les salles libres restent ainsi à un geste.
  */
@@ -47,6 +49,7 @@ function MemberShell() {
   const count = location.pathname === "/" ? 0 : unread.data?.count ?? 0;
   const roomsEnabled = useRoomsEnabled();
   const network = useNetworkSummary();
+  const classroom = useClassroomMe(!incomplete).data?.showNav ?? false;
   useMediaSession();
   useNotificationsRealtime(!incomplete);
   const inRooms = location.pathname.startsWith("/salles");
@@ -68,14 +71,12 @@ function MemberShell() {
               <NavItem to="/" icon="home" end count={count}>Accueil</NavItem>
               {isTeacher
                 ? <NavItem to="/annonces/mes-annonces" icon="feed" active={location.pathname.startsWith("/annonces")}>Annonces</NavItem>
-                : <NavItem to="/emploi-du-temps" icon="calendar" className={inRooms ? "is-mobile-active" : undefined}><span className="label-long">Emploi du temps</span><span className="label-short">Emploi</span></NavItem>}
+                : <NavItem to="/emploi-du-temps" icon="calendar" active={inRooms}><span className="label-long">Emploi du temps</span><span className="label-short">Emploi</span></NavItem>}
               <NavItem to="/reseau" icon="group" count={network.data?.receivedRequests ?? 0} active={/^\/(reseau|membres)/.test(location.pathname)}>Réseau</NavItem>
-              {roomsEnabled && <NavItem to="/salles" icon="door" className="nav-desktop-only">Salles</NavItem>}
+              {classroom && <NavItem to="/cours" icon="columns" className="nav-desktop-only">Cours</NavItem>}
               <NavItem to="/ressources" icon="book">Ressources</NavItem>
-              <NavItem to="/clubs" icon="ribbon" className="nav-desktop-only">Clubs</NavItem>
-              <NavItem to="/groupes" icon="users" className="nav-desktop-only">Groupes</NavItem>
-              {isDelegate && <NavItem to="/delegue" icon="users" className="nav-desktop-only">Ma classe</NavItem>}
-              <MobileMenu isDelegate={isDelegate} rooms={isTeacher && roomsEnabled} />
+              <MoreMenu isDelegate={isDelegate} rooms={roomsEnabled} student={!isTeacher} />
+              <MobileMenu isDelegate={isDelegate} rooms={isTeacher && roomsEnabled} courses={classroom} />
             </nav>
           )}
           {!incomplete && <NotificationBell />}
@@ -102,7 +103,7 @@ function useScrollToHash() {
 }
 
 /** Onglet « Menu » (mobile) : feuille avec les pages qui n'ont pas d'onglet. */
-function MobileMenu({ isDelegate, rooms }: { isDelegate: boolean; rooms: boolean }) {
+function MobileMenu({ isDelegate, rooms, courses }: { isDelegate: boolean; rooms: boolean; courses: boolean }) {
   const location = useLocation();
   const [open, setOpen] = useState(false);
   const fsm = useFsmBranding();
@@ -114,6 +115,7 @@ function MobileMenu({ isDelegate, rooms }: { isDelegate: boolean; rooms: boolean
     return () => document.removeEventListener("keydown", onKey);
   }, [open]);
   const links: [string, IconName, string][] = [
+    ...(courses ? [["/cours", "columns", "Mes cours"] as [string, IconName, string]] : []),
     ["/clubs", "ribbon", "Clubs"],
     ["/groupes", "users", "Groupes"],
     ...(rooms ? [["/salles", "door", "Salles libres"] as [string, IconName, string]] : []),
@@ -141,6 +143,26 @@ function MobileMenu({ isDelegate, rooms }: { isDelegate: boolean; rooms: boolean
         document.body,
       )}
     </>
+  );
+}
+
+/**
+ * « Plus ▾ » (ordinateur) : les pages sans onglet, dans un menu déroulant (Salles libres, Clubs, Groupes, Ma classe,
+ * Mes dépôts). Sur mobile, elles sont dans la feuille « Menu ».
+ */
+function MoreMenu({ isDelegate, rooms, student }: { isDelegate: boolean; rooms: boolean; student: boolean }) {
+  const location = useLocation();
+  const active = /^\/(salles|clubs|groupes|publications|delegue|ressources\/mes-depots)/.test(location.pathname);
+  return (
+    <Menu label="Plus de pages" className={`more-menu nav-desktop-only${active ? " active" : ""}`}
+      trigger={<><span className="nav-icon"><Icon name="columns" size={22} /></span><span className="more-label">Plus <Icon name="chevronDown" size={14} /></span></>}
+      items={[
+        rooms && { label: "Salles libres", icon: "door", to: "/salles" },
+        { label: "Clubs", icon: "ribbon", to: "/clubs" },
+        { label: "Groupes", icon: "users", to: "/groupes" },
+        isDelegate && { label: "Ma classe", icon: "users", to: "/delegue" },
+        student && { label: "Mes dépôts", icon: "book", to: "/ressources/mes-depots" },
+      ]} />
   );
 }
 
@@ -190,6 +212,7 @@ const ADMIN_NAV: [string, IconName, string][] = [
   ["/admin/synchro", "sync", "Synchro EduPage"],
   ["/admin/jours-sans-cours", "calendar", "Jours sans cours"],
   ["/admin/salles", "pin", "Salles"],
+  ["/admin/classroom", "columns", "Classroom"],
 ];
 
 /** Espace d'administration : menu latéral sur ordinateur, menu déroulant sur mobile, pages denses et sobres. */

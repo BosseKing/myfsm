@@ -22,6 +22,8 @@ export const CATEGORY_LABELS: Record<NotificationCategory, [string, string]> = {
   Rappels: ["Rappels d'événements", "1 heure avant un événement marqué « Ça m'intéresse »."],
   Moderation: ["Modération", "Contenu masqué ou retiré, suspension de publication, éléments à modérer."],
   Compte: ["Compte", "Vérification du compte, changement de rôle, classe à rechoisir."],
+  CoursDevoirs: ["Devoirs et notes", "Nouveau devoir, note publiée, commentaire de l'enseignant sur ton rendu, prolongation."],
+  CoursContenu: ["Supports et annonces des cours", "Nouveaux supports, annonces du flux d'un cours, demandes d'inscription par code."],
 };
 
 export const MODE_LABELS: Record<DeliveryMode, string> = { Push: "Push et appli", Appli: "Dans l'appli", Desactive: "Désactivé" };
@@ -29,6 +31,9 @@ export const MODE_LABELS: Record<DeliveryMode, string> = { Push: "Push et appli"
 /** Pictogramme quand la notification n'a pas d'auteur (annonce, rappel, modération…). */
 export function kindIcon(kind: NotificationKind): IconName {
   if (kind === "Announcement" || kind.startsWith("AnnouncementComment")) return "feed";
+  if (kind === "AssignmentReminder") return "clock";
+  if (kind === "StorageAlert") return "alert";
+  if (kind.startsWith("Assignment") || kind.startsWith("Course") || kind === "GradePublished" || kind === "SubmissionComment" || kind === "ExtensionGranted") return "columns";
   if (kind === "EventReminder" || kind === "ClubEvent") return "clock";
   if (kind === "ContentHidden" || kind === "ContentRemoved" || kind === "PostingSuspended" || kind === "ModerationQueue") return "flag";
   if (kind === "AccountVerified" || kind === "RoleChanged" || kind === "MustReselectGroup") return "shield";

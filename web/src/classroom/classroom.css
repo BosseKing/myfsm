@@ -1,0 +1,148 @@
+/* ======================= Classroom (tokens du design system uniquement) ======================= */
+
+.cl-head { display: flex; flex-wrap: wrap; align-items: flex-end; justify-content: space-between; gap: var(--space-3); margin-bottom: var(--space-4); }
+.cl-head p { margin-top: var(--space-1); }
+.cl-section { margin-top: var(--space-6); }
+.cl-section h2 { margin-bottom: var(--space-2); font-size: var(--text-lg); }
+.cl-note { display: flex; align-items: flex-start; gap: var(--space-2); margin-bottom: var(--space-3); padding: var(--space-3); border-radius: var(--radius); background: var(--color-bg-subtle); color: var(--color-text-secondary); font-size: var(--text-sm); }
+.cl-note svg { flex: none; margin-top: 2px; }
+.cl-sub { margin: var(--space-3) 0 var(--space-1); font-family: var(--font); font-size: var(--text-sm); font-weight: var(--weight-semibold); color: var(--color-text-secondary); letter-spacing: 0; }
+.cl-join-link { margin-bottom: var(--space-3); }
+.cl-join-link .btn-link { display: inline-flex; align-items: center; gap: var(--space-1); }
+.cl-join { display: flex; flex-direction: column; gap: var(--space-3); margin-bottom: var(--space-4); }
+.cl-join input { max-width: 220px; letter-spacing: .15em; text-transform: uppercase; }
+
+/* ---------- Cartes de cours ---------- */
+.cl-grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(250px, 1fr)); gap: var(--space-4); }
+.cl-course { position: relative; display: flex; flex-direction: column; gap: var(--space-1); padding: var(--space-5) var(--space-4) var(--space-4); overflow: hidden; color: var(--color-text); }
+.cl-course:hover { text-decoration: none; box-shadow: 0 0 0 2px var(--color-accent-soft), var(--shadow); }
+.cl-course-band { position: absolute; inset: 0 0 auto 0; height: 6px; background: var(--color-accent); }
+.cl-course.is-archived .cl-course-band { background: var(--color-border); }
+.cl-course-subject { color: var(--color-accent); font-size: 12px; font-weight: var(--weight-bold); letter-spacing: .04em; text-transform: uppercase; }
+.cl-course-title { font-family: var(--font-display); font-size: var(--text-lg); line-height: 1.2; }
+.cl-course-meta { color: var(--color-text-secondary); font-size: var(--text-sm); }
+.cl-course-foot { display: flex; flex-wrap: wrap; gap: var(--space-1); margin-top: auto; padding-top: var(--space-2); }
+
+/* ---------- En-tête d'un cours / d'un devoir ---------- */
+.cl-cover { position: relative; overflow: hidden; margin-bottom: var(--space-4); padding-top: var(--space-6); }
+.cl-cover-band { position: absolute; inset: 0 0 auto 0; height: 8px; background: var(--color-accent); }
+.cl-cover h1 { margin: var(--space-1) 0; }
+.cl-description { margin-top: var(--space-3); }
+.cl-assignment-head { display: flex; flex-direction: column; gap: var(--space-2); margin-bottom: var(--space-4); }
+.cl-assignment-head h1 { margin: 0; }
+.cl-due-line { display: flex; flex-wrap: wrap; align-items: center; gap: var(--space-2); }
+.cl-due-line svg { color: var(--color-accent); }
+
+/* ---------- Listes ---------- */
+.cl-list { list-style: none; margin: 0; padding: var(--space-2); }
+.cl-list > li + li { border-top: 1px solid var(--color-border); }
+.cl-assignment { display: flex; align-items: center; gap: var(--space-3); padding: var(--space-3) var(--space-2); border-radius: var(--radius-sm); color: var(--color-text); }
+.cl-assignment:hover { background: var(--color-bg-subtle); text-decoration: none; }
+.cl-assignment-main { display: flex; flex-direction: column; gap: 2px; flex: 1; min-width: 0; }
+.cl-assignment-aside { flex: none; text-align: right; }
+.cl-group-row { display: flex; align-items: center; justify-content: space-between; gap: var(--space-3); padding: var(--space-3) var(--space-2); }
+.cl-options { list-style: none; margin: 0; padding: 0; display: flex; flex-direction: column; gap: var(--space-1); }
+.cl-picked { display: flex; align-items: center; gap: var(--space-2); }
+.cl-inline-form { display: flex; flex-wrap: wrap; align-items: center; gap: var(--space-2); }
+.cl-inline-form input, .cl-inline-form select { flex: 1 1 220px; min-width: 0; }
+
+/* ---------- Fichiers ---------- */
+.cl-files { list-style: none; margin: 0; padding: 0; display: flex; flex-direction: column; gap: var(--space-2); }
+.cl-file { display: flex; flex-wrap: wrap; align-items: flex-start; gap: var(--space-3); padding: var(--space-2) var(--space-3); border-radius: var(--radius-sm); background: var(--color-bg-subtle); }
+.cl-file-icon { width: 36px; height: 36px; background: var(--color-surface); }
+.cl-file-main { display: flex; flex-direction: column; gap: 2px; flex: 1; min-width: 0; }
+.cl-file-name { overflow-wrap: anywhere; font-weight: var(--weight-semibold); font-size: var(--text-sm); }
+.cl-file-meta { color: var(--color-text-secondary); font-size: 12px; }
+.cl-not-kept { color: var(--sun-ink); font-style: italic; }
+.cl-hash { display: block; flex-basis: 100%; padding-left: calc(36px + var(--space-3)); overflow-wrap: anywhere; color: var(--color-text-secondary); font-size: 11px; line-height: 1.4; }
+.cl-file-actions { display: flex; gap: var(--space-1); flex: none; }
+.cl-file-actions .icon-btn { width: 36px; height: 36px; }
+.cl-uploader { display: flex; flex-direction: column; align-items: flex-start; gap: var(--space-2); }
+
+/* ---------- Flux ---------- */
+.cl-compose { display: flex; flex-direction: column; gap: var(--space-3); }
+.cl-post { display: flex; flex-direction: column; gap: var(--space-3); }
+.cl-post-head { display: flex; flex-wrap: wrap; align-items: center; gap: var(--space-2); }
+.cl-post-head > span:first-child { flex: 1; min-width: 0; }
+.cl-comments { display: flex; flex-direction: column; gap: var(--space-2); padding-top: var(--space-3); border-top: 1px solid var(--color-border); }
+.cl-thread { list-style: none; }
+
+/* ---------- Supports ---------- */
+.cl-chapter { display: flex; flex-direction: column; gap: var(--space-3); }
+.cl-chapter-head { display: flex; align-items: center; justify-content: space-between; gap: var(--space-2); }
+.cl-chapter-head h2 { font-size: var(--text-lg); }
+.cl-materials { list-style: none; margin: 0; padding: 0; display: flex; flex-direction: column; gap: var(--space-3); }
+.cl-material { display: flex; flex-direction: column; gap: var(--space-2); padding-left: var(--space-3); border-left: 3px solid var(--color-accent-soft); }
+.cl-material-head { display: flex; align-items: center; gap: var(--space-2); }
+.cl-material-head strong { flex: 1; min-width: 0; }
+.cl-material-head svg { color: var(--color-accent); flex: none; }
+.cl-material-head .icon-btn { width: 32px; height: 32px; }
+.cl-link { overflow-wrap: anywhere; font-size: var(--text-sm); }
+.cl-material-form { padding: var(--space-3); border-radius: var(--radius); background: var(--color-bg-subtle); }
+
+/* ---------- Devoir : étudiant ---------- */
+.cl-columns { display: grid; gap: var(--space-4); align-items: start; }
+@media (min-width: 900px) { .cl-columns { grid-template-columns: minmax(0, 1.3fr) minmax(0, 1fr); } }
+.cl-submit, .cl-receipt, .cl-grade, .cl-groups, .cl-statement { display: flex; flex-direction: column; gap: var(--space-3); }
+.cl-submit h2, .cl-receipt h2, .cl-grade h2, .cl-groups h2, .cl-statement h2 { display: flex; align-items: center; gap: var(--space-2); font-size: var(--text-lg); }
+.cl-grade-value { font-size: var(--text-xl); }
+.cl-grade-value strong { font-family: var(--font-display); font-size: var(--text-2xl); color: var(--color-accent); }
+.cl-grade-comment { margin: 0; padding: var(--space-3); border-left: 3px solid var(--color-accent); border-radius: 0 var(--radius-sm) var(--radius-sm) 0; background: var(--color-bg-subtle); white-space: pre-wrap; }
+.cl-versions { list-style: none; margin: 0; padding: 0; display: flex; flex-direction: column; gap: var(--space-3); }
+.cl-versions > li { display: flex; flex-direction: column; gap: var(--space-2); padding: var(--space-3); border: 1px solid var(--color-border); border-radius: var(--radius); }
+.cl-versions > li.is-current { border-color: var(--color-accent); box-shadow: 0 0 0 1px var(--color-accent-soft); }
+.cl-version-head { display: flex; flex-wrap: wrap; align-items: center; gap: var(--space-2); }
+.cl-invitation { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: var(--space-2); padding: var(--space-3); border-radius: var(--radius-sm); background: var(--color-accent-subtle); }
+.cl-danger-link { align-self: flex-start; color: var(--color-danger); }
+
+/* ---------- Devoir : enseignant ---------- */
+.cl-toolbar { display: flex; flex-wrap: wrap; align-items: center; gap: var(--space-2) var(--space-4); }
+.cl-toolbar-actions { display: flex; flex-wrap: wrap; gap: var(--space-2); margin-left: auto; }
+.cl-table-wrap { padding: 0; overflow-x: auto; }
+.cl-table { width: 100%; border-collapse: collapse; font-size: var(--text-sm); }
+.cl-table th { padding: var(--space-3); border-bottom: 1px solid var(--color-border); color: var(--color-text-secondary); font-size: 12px; font-weight: var(--weight-semibold); text-align: left; white-space: nowrap; }
+.cl-table td { padding: var(--space-3); border-bottom: 1px solid var(--color-border); vertical-align: middle; }
+.cl-table tbody tr { cursor: pointer; }
+.cl-table tbody tr:hover { background: var(--color-bg-subtle); }
+.cl-table tbody tr.is-left { color: var(--color-text-secondary); }
+.cl-table .num { text-align: right; }
+.cl-table td .badge + .badge { margin-left: var(--space-1); }
+.cl-cell-sub { display: block; margin-top: 2px; }
+.cl-table td.num span { display: block; }
+.cl-draft { color: var(--color-text-secondary); font-style: italic; }
+.cl-panel { width: min(560px, 100%); }
+.cl-grade-form { min-width: 0; display: flex; flex-direction: column; gap: var(--space-2); padding: var(--space-3); border: 1px solid var(--color-border); border-radius: var(--radius); }
+.cl-grade-form legend { display: flex; align-items: center; gap: var(--space-2); padding: 0 var(--space-1); font-weight: var(--weight-semibold); }
+.cl-points input { max-width: 120px; }
+.cl-subform { padding: var(--space-3); border-radius: var(--radius); background: var(--color-bg-subtle); }
+
+/* ---------- Classes, code, stockage ---------- */
+.cl-classes { display: flex; flex-direction: column; gap: var(--space-2); margin: 0; padding: 0; border: 0; }
+.cl-classes legend { margin-bottom: var(--space-2); font-size: var(--text-sm); font-weight: var(--weight-semibold); }
+.cl-class-grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(170px, 1fr)); gap: var(--space-1) var(--space-3); }
+.cl-people-group + .cl-people-group { margin-top: var(--space-2); }
+.cl-code { display: flex; flex-wrap: wrap; align-items: center; gap: var(--space-2); }
+.cl-code code { padding: var(--space-2) var(--space-3); border-radius: var(--radius-sm); background: var(--color-bg-subtle); font-size: var(--text-lg); font-weight: var(--weight-bold); letter-spacing: .2em; }
+.cl-meter { height: 10px; overflow: hidden; border-radius: var(--radius-pill); background: var(--color-bg-subtle); }
+.cl-meter span { display: block; height: 100%; border-radius: inherit; background: var(--color-accent); }
+.cl-meter span.is-alert { background: var(--color-danger); }
+
+/* ---------- Accueil : « À rendre bientôt » ---------- */
+.cl-due-list { list-style: none; margin: 0; padding: 0; display: flex; flex-direction: column; gap: var(--space-2); }
+.cl-due-list a { display: flex; flex-direction: column; gap: 2px; padding: var(--space-2); border-radius: var(--radius-sm); color: var(--color-text); }
+.cl-due-list a:hover { background: var(--color-bg-subtle); text-decoration: none; }
+
+.page.page-narrow-form { max-width: 720px; }
+
+@media (max-width: 719px) {
+  .cl-toolbar-actions { margin-left: 0; }
+  .cl-table th:nth-child(3), .cl-table td:nth-child(3) { display: none; }
+}
+.admin-storage { margin-top: var(--space-4); }
+
+/* En-tête : onglets un peu plus serrés quand l'onglet « Cours » s'ajoute (la recherche garde sa place). */
+@media (min-width: 980px) and (max-width: 1439px) {
+  .app-header .main-nav a { min-width: 66px; padding: 0 var(--space-1); }
+  .app-header .nb-trigger, .me-menu .menu-trigger { min-width: 66px; }
+}
+.cl-grade-form textarea, .cl-grade-form input { width: 100%; }

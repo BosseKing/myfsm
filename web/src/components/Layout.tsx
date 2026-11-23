@@ -16,6 +16,7 @@ import { HeaderSearch } from "../search/SearchBox";
 import { useMyProfile, useNetworkSummary } from "../network/network";
 import { AdminNotificationsLink, NotificationBell } from "../notifications/NotificationsUI";
 import { useNotificationsRealtime } from "../notifications/notifications";
+import { useClassroomMe } from "../classroom/classroom";
 
 /**
  * Pages connectées : une interface par rôle.
@@ -47,6 +48,7 @@ function MemberShell() {
   const count = location.pathname === "/" ? 0 : unread.data?.count ?? 0;
   const roomsEnabled = useRoomsEnabled();
   const network = useNetworkSummary();
+  const classroom = useClassroomMe(!incomplete).data?.showNav ?? false;
   useMediaSession();
   useNotificationsRealtime(!incomplete);
   const inRooms = location.pathname.startsWith("/salles");
@@ -72,10 +74,11 @@ function MemberShell() {
               <NavItem to="/reseau" icon="group" count={network.data?.receivedRequests ?? 0} active={/^\/(reseau|membres)/.test(location.pathname)}>Réseau</NavItem>
               {roomsEnabled && <NavItem to="/salles" icon="door" className="nav-desktop-only">Salles</NavItem>}
               <NavItem to="/ressources" icon="book">Ressources</NavItem>
+              {classroom && <NavItem to="/cours" icon="columns" className="nav-desktop-only">Cours</NavItem>}
               <NavItem to="/clubs" icon="ribbon" className="nav-desktop-only">Clubs</NavItem>
               <NavItem to="/groupes" icon="users" className="nav-desktop-only">Groupes</NavItem>
               {isDelegate && <NavItem to="/delegue" icon="users" className="nav-desktop-only">Ma classe</NavItem>}
-              <MobileMenu isDelegate={isDelegate} rooms={isTeacher && roomsEnabled} />
+              <MobileMenu isDelegate={isDelegate} rooms={isTeacher && roomsEnabled} courses={classroom} />
             </nav>
           )}
           {!incomplete && <NotificationBell />}
@@ -102,7 +105,7 @@ function useScrollToHash() {
 }
 
 /** Onglet « Menu » (mobile) : feuille avec les pages qui n'ont pas d'onglet. */
-function MobileMenu({ isDelegate, rooms }: { isDelegate: boolean; rooms: boolean }) {
+function MobileMenu({ isDelegate, rooms, courses }: { isDelegate: boolean; rooms: boolean; courses: boolean }) {
   const location = useLocation();
   const [open, setOpen] = useState(false);
   const fsm = useFsmBranding();
@@ -114,6 +117,7 @@ function MobileMenu({ isDelegate, rooms }: { isDelegate: boolean; rooms: boolean
     return () => document.removeEventListener("keydown", onKey);
   }, [open]);
   const links: [string, IconName, string][] = [
+    ...(courses ? [["/cours", "columns", "Mes cours"] as [string, IconName, string]] : []),
     ["/clubs", "ribbon", "Clubs"],
     ["/groupes", "users", "Groupes"],
     ...(rooms ? [["/salles", "door", "Salles libres"] as [string, IconName, string]] : []),
@@ -190,6 +194,7 @@ const ADMIN_NAV: [string, IconName, string][] = [
   ["/admin/synchro", "sync", "Synchro EduPage"],
   ["/admin/jours-sans-cours", "calendar", "Jours sans cours"],
   ["/admin/salles", "pin", "Salles"],
+  ["/admin/classroom", "columns", "Classroom"],
 ];
 
 /** Espace d'administration : menu latéral sur ordinateur, menu déroulant sur mobile, pages denses et sobres. */

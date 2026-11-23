@@ -593,6 +593,134 @@ $s = Invoke-Api POST "$ApiUrl/api/admin/users/$($ids.suspendu)/suspend" $null $a
 if (@(204, 409) -notcontains $s.Status) { Assert-Status $s 204 'Suspension du compte de test' }
 Write-Host '  etudiant.suspendu@example.com : suspendu (connexion refusée, absent des listes de membres)'
 
+# ---------- 8 quater. Classroom (si CLASSROOM_ENABLED=true) ----------
+# Cours « Électronique analogique » (LEEA1ATD1TP1 + TP2) : 2 enseignants, supports, un devoir individuel, un devoir
+# en binôme, des rendus à l'heure et en retard, des notes en brouillon et publiées, une demande par code d'accès.
+$classroom = Invoke-Api GET "$ApiUrl/api/classroom/me" $null $teacherToken
+if (-not $classroom.Body.enabled) {
+    Write-Host 'Classroom : désactivé (CLASSROOM_ENABLED=false) : cours non créés.'
+}
+else {
+    Write-Host 'Classroom...'
+    function Get-MeId([string]$Token) { (Invoke-Api GET "$ApiUrl/api/auth/me" $null $Token).Body.id }
+    function New-SeedPdf([string]$Text) { [Text.Encoding]::ASCII.GetBytes("%PDF-1.4`n% myFsm seed : $Text`n1 0 obj << /Type /Page >> endobj`n%%EOF") }
+    function Send-CourseFile([string]$CourseId, [string]$Purpose, [string]$Name, [string]$Token) {
+        $up = Invoke-Upload -Url "$ApiUrl/api/classroom/courses/$CourseId/files?purpose=$Purpose" -Files @(@{ Name = $Name; Bytes = (New-SeedPdf $Name) }) -Token $Token
+        Assert-Status $up 200 "Envoi de $Name"
+        return $up.Body.id
+    }
+    function Tunis([datetime]$Date, [string]$Time = '23:59:59') { $Date.ToString('yyyy-MM-dd') + 'T' + $Time }
+
+    # Deuxième enseignant (co-enseignant), invité comme le premier.
+    $teacher2Email = 'enseignant2@example.com'
+    $known2 = Get-MailIds $MailpitUrl $teacher2Email
+    $invite2 = Invoke-Api POST "$ApiUrl/api/admin/users" @{ firstName = 'Hichem'; lastName = 'Trabelsi'; email = $teacher2Email; role = 'Enseignant' } $adminToken
+    if ($invite2.Status -ne 409) {
+        Assert-Status $invite2 201 'Invitation du 2e enseignant'
+        try {
+            $mail2 = Wait-NewMail $MailpitUrl $teacher2Email $known2
+            if ($mail2.Text -match 'token=([^\s]+)') {
+                Assert-Status (Invoke-Api POST "$ApiUrl/api/invitations/accept" @{ token = [Uri]::UnescapeDataString($Matches[1]); password = $Password; confirmPassword = $Password }) 204 'Acceptation (2e enseignant)'
+            }
+        }
+        catch { Write-Host '  enseignant2 : invitation partie par le vrai SMTP (pas Mailpit), impossible de l''accepter automatiquement.' }
+    }
+
+    # Sans Mailpit (SMTP réel), le 2e enseignant ne peut pas être activé : le cours est créé sans co-enseignant.
+    $login2 = Invoke-Api POST "$ApiUrl/api/auth/login" @{ email = $teacher2Email; password = $Password }
+    $teacher2Token = if ($login2.Status -eq 200) { $login2.Body.accessToken } else { $null }
+    $teacherId = Get-MeId $teacherToken
+    $teacher2Id = if ($teacher2Token) { Get-MeId $teacher2Token } else { $null }
+    if (-not $teacher2Token) { Write-Host '  enseignant2@example.com non activé : relancez le seed avec Mailpit (lignes SMTP_* commentées) pour l''avoir comme co-enseignant.' }
+    # Phase pilote : seule enseignant@example.com est autorisée à créer des cours (enseignant2 est co-enseignant).
+    $null = Invoke-Api PUT "$ApiUrl/api/admin/classroom/pilots/$teacherId" $null $adminToken
+    $teacherToken = Get-Token $teacherEmail $Password
+
+    $tok['club.admin'] = Get-Token 'club.admin@example.com' $Password
+    $mine = Invoke-Api GET "$ApiUrl/api/classroom/courses" $null $teacherToken
+    $course = @(@($mine.Body.active) + @($mine.Body.archived)) | Where-Object { $_.title -eq 'Électronique analogique' } | Select-Object -First 1
+    if ($course) {
+        Write-Host '  Cours « Électronique analogique » : déjà créé'
+        $courseId = $course.id
+    }
+    else {
+        $subjects = @((Invoke-Api GET "$ApiUrl/api/classroom/subjects?program=LEEA&level=1" $null $teacherToken).Body)
+        if ($subjects.Count -eq 0) { throw 'Aucune matière LEEA 1 dans l''emploi du temps : relancez le seed une fois l''emploi du temps récupéré.' }
+        $subject = ($subjects | Where-Object { $_.name -match 'lectron' } | Select-Object -First 1)
+        if (-not $subject) { $subject = $subjects[0] }
+        $created = Invoke-Api POST "$ApiUrl/api/classroom/courses" @{
+            title = 'Électronique analogique'; description = "Diodes, transistors et amplificateurs. **TP notés** chaque quinzaine, un projet en binôme en fin de semestre."
+            subjectKey = $subject.key; program = 'LEEA'; level = 1; semester = 'S1'; classIds = @($groupIds['LEEA1ATD1TP1'], $groupIds['LEEA1ATD1TP2'])
+        } $teacherToken
+        Assert-Status $created 200 'Création du cours'
+        $courseId = $created.Body.summary.id
+        if ($teacher2Id) { Assert-Status (Invoke-Api POST "$ApiUrl/api/classroom/courses/$courseId/teachers" @{ userId = $teacher2Id } $teacherToken) 200 'Co-enseignant' }
+
+        # Flux : une annonce, un commentaire.
+        $post = Invoke-Api POST "$ApiUrl/api/classroom/courses/$courseId/posts" @{ body = "Bienvenue ! Le premier TP a lieu **jeudi à 10 h** en salle 102. Pensez à imprimer l'énoncé." } $teacherToken
+        Assert-Status $post 200 'Annonce du cours'
+        $null = Invoke-Api POST "$ApiUrl/api/classroom/posts/$($post.Body.id)/comments" @{ body = 'Faut-il apporter une calculatrice ?'; parentId = $null } $tok['etudiant.verifie']
+
+        # Supports : deux chapitres (fichier, lien, texte).
+        $chapters = (Invoke-Api POST "$ApiUrl/api/classroom/courses/$courseId/chapters" @{ title = 'Chapitre 1 — Les diodes' } $teacherToken).Body
+        $chapters = (Invoke-Api POST "$ApiUrl/api/classroom/courses/$courseId/chapters" @{ title = 'Chapitre 2 — Le transistor bipolaire' } $teacherToken).Body
+        $c1 = $chapters[0].id; $c2 = $chapters[1].id
+        $f1 = Send-CourseFile $courseId 'Support' 'cours-diodes.pdf' $teacherToken
+        $null = Invoke-Api POST "$ApiUrl/api/classroom/courses/$courseId/materials" @{ chapterId = $c1; kind = 'Fichier'; title = 'Cours : la diode à jonction'; body = $null; url = $null; fileId = $f1 } $teacherToken
+        $null = Invoke-Api POST "$ApiUrl/api/classroom/courses/$courseId/materials" @{ chapterId = $c1; kind = 'Lien'; title = 'Simulateur de circuits en ligne'; body = 'Pour vérifier vos montages avant le TP.'; url = 'https://www.falstad.com/circuit/'; fileId = $null } $teacherToken
+        $null = Invoke-Api POST "$ApiUrl/api/classroom/courses/$courseId/materials" @{ chapterId = $c1; kind = 'Texte'; title = 'À retenir'; body = "- Seuil d'une diode silicium : **0,6 V**`n- Toujours une résistance en série avec une LED"; url = $null; fileId = $null } $teacherToken
+        $author2 = if ($teacher2Token) { $teacher2Token } else { $teacherToken }
+        $f2 = Send-CourseFile $courseId 'Support' 'td-transistor.pdf' $author2
+        $null = Invoke-Api POST "$ApiUrl/api/classroom/courses/$courseId/materials" @{ chapterId = $c2; kind = 'Fichier'; title = 'TD 2 : polarisation du transistor'; body = $null; url = $null; fileId = $f2 } $author2
+
+        # Devoir passé, retards acceptés : un rendu en retard (delegue), note publiée.
+        $statement = 'Rédigez le **compte rendu** du TP (mesures, courbes, conclusion). Un PDF ou des photos de vos feuilles.'
+        $a0 = (Invoke-Api POST "$ApiUrl/api/classroom/courses/$courseId/assignments" @{
+            title = 'TP 0 — Mesures au multimètre'; statement = $statement; due = (Tunis (Get-Date).AddDays(-1)); maxPoints = 20; mode = 'Individuel'
+            groupMin = $null; groupMax = $null; formation = $null; groupsLock = $null; latePolicy = 'AcceptesEnRetard'; showAverage = $false; attachmentIds = @()
+        } $teacherToken).Body.summary.id
+        $lateFile = Send-CourseFile $courseId 'Rendu' 'tp0-compte-rendu.pdf' $tok['delegue']
+        Assert-Status (Invoke-Api POST "$ApiUrl/api/classroom/assignments/$a0/my-submission" @{ fileIds = @($lateFile) } $tok['delegue']) 200 'Rendu en retard'
+        $delegueId = Get-MeId $tok['delegue']
+        $null = Invoke-Api PUT "$ApiUrl/api/classroom/assignments/$a0/grades/$delegueId" @{ points = 13.5; comment = 'Mesures correctes, conclusion trop courte. Rendu en retard.' } $teacherToken
+        $null = Invoke-Api POST "$ApiUrl/api/classroom/assignments/$a0/grades/publish" @{ userIds = @($delegueId) } $teacherToken
+
+        # Devoir individuel à venir : rendus à l'heure (2 versions pour etudiant.verifie), une note en brouillon.
+        $att = Send-CourseFile $courseId 'PieceJointe' 'enonce-tp1.pdf' $teacherToken
+        $a1 = (Invoke-Api POST "$ApiUrl/api/classroom/courses/$courseId/assignments" @{
+            title = 'TP 1 — Redressement simple alternance'; statement = $statement; due = (Tunis (Get-Date).AddDays(5)); maxPoints = 20; mode = 'Individuel'
+            groupMin = $null; groupMax = $null; formation = $null; groupsLock = $null; latePolicy = 'Refuses'; showAverage = $false; attachmentIds = @($att)
+        } $teacherToken).Body.summary.id
+        $v1 = Send-CourseFile $courseId 'Rendu' 'tp1-brouillon.pdf' $tok['etudiant.verifie']
+        $null = Invoke-Api POST "$ApiUrl/api/classroom/assignments/$a1/my-submission" @{ fileIds = @($v1) } $tok['etudiant.verifie']
+        $v2 = Send-CourseFile $courseId 'Rendu' 'tp1-compte-rendu.pdf' $tok['etudiant.verifie']
+        $null = Invoke-Api POST "$ApiUrl/api/classroom/assignments/$a1/my-submission" @{ fileIds = @($v2) } $tok['etudiant.verifie']
+        $other = Send-CourseFile $courseId 'Rendu' 'tp1-youssef.pdf' $tok['club.admin']
+        $null = Invoke-Api POST "$ApiUrl/api/classroom/assignments/$a1/my-submission" @{ fileIds = @($other) } $tok['club.admin']
+        $null = Invoke-Api PUT "$ApiUrl/api/classroom/assignments/$a1/grades/$verifiedId" @{ points = 16; comment = 'Très bon compte rendu.' } $teacherToken
+
+        # Projet en binôme formé par les étudiants (verrouillage dans 3 jours) : etudiant.verifie + delegue, rendu à l'heure.
+        $a2 = (Invoke-Api POST "$ApiUrl/api/classroom/courses/$courseId/assignments" @{
+            title = 'Projet — Oscillateur à pont de Wien'; statement = 'Concevoir, simuler puis réaliser l''oscillateur. Rendre le rapport (PDF) et les fichiers de simulation (ZIP).'
+            due = (Tunis (Get-Date).AddDays(10)); maxPoints = 20; mode = 'Groupe'; groupMin = 2; groupMax = 2; formation = 'Etudiants'
+            groupsLock = (Tunis (Get-Date).AddDays(3) '18:00:00'); latePolicy = 'AcceptesEnRetard'; showAverage = $true; attachmentIds = @()
+        } $teacherToken).Body.summary.id
+        $groups = Invoke-Api POST "$ApiUrl/api/classroom/assignments/$a2/groups" @{ name = 'Les oscillateurs'; memberIds = $null } $tok['etudiant.verifie']
+        $gid = (@($groups.Body.groups) | Where-Object { $_.mine } | Select-Object -First 1).id
+        $null = Invoke-Api POST "$ApiUrl/api/classroom/assignments/$a2/groups/$gid/invite" @{ userIds = @($delegueId) } $tok['etudiant.verifie']
+        $null = Invoke-Api POST "$ApiUrl/api/classroom/assignments/$a2/groups/$gid/accept" $null $tok['delegue']
+        $p = Send-CourseFile $courseId 'Rendu' 'rapport-oscillateur.pdf' $tok['etudiant.verifie']
+        $null = Invoke-Api POST "$ApiUrl/api/classroom/assignments/$a2/my-submission" @{ fileIds = @($p) } $tok['etudiant.verifie']
+
+        # Exception : etudiant.td2 (autre classe) demande à rejoindre avec le code d'accès.
+        $code = (Invoke-Api GET "$ApiUrl/api/classroom/courses/$courseId" $null $teacherToken).Body.accessCode
+        $null = Invoke-Api POST "$ApiUrl/api/classroom/join" @{ code = $code } $tok['etudiant.td2']
+        Write-Host "  Cours « Électronique analogique » créé (code d'accès $code)"
+    }
+
+    Write-Host '  enseignant@example.com (pilote, propriétaire) et enseignant2@example.com (co-enseignant) ; 3 devoirs, 4 rendus (dont 1 en retard), 1 note publiée, 1 en brouillon, 1 demande par code (etudiant.td2)'
+}
+
 # ---------- 9. Salles libres et jours sans cours ----------
 # Jours sans cours : hors flag (ils s'appliquent aussi à l'emploi du temps des classes).
 $closures = Invoke-Api GET "$ApiUrl/api/admin/timetable/closures" $null $adminToken
@@ -634,7 +762,8 @@ Write-Host ''
 Write-Host 'Comptes de test prêts :'
 [pscustomobject[]]@(
     [pscustomobject]@{ Compte = 'Admin (espace administration)';            Email = $adminEmail;                         MotDePasse = $AdminPassword }
-    [pscustomobject]@{ Compte = 'Enseignant (tableau de bord)';            Email = $teacherEmail;                       MotDePasse = $Password }
+    [pscustomobject]@{ Compte = 'Enseignant pilote (cours)';               Email = $teacherEmail;                       MotDePasse = $Password }
+    [pscustomobject]@{ Compte = 'Co-enseignant (Classroom)';               Email = 'enseignant2@example.com';          MotDePasse = $Password }
     [pscustomobject]@{ Compte = 'Délégué LEEA1ATD1TP1 (groupe secret)';    Email = 'delegue@example.com';               MotDePasse = $Password }
     [pscustomobject]@{ Compte = 'Délégué MPSD1-pinfo';                     Email = 'delegue2@example.com';              MotDePasse = $Password }
     [pscustomobject]@{ Compte = 'Étudiant vérifié TD1 (groupe visible)';   Email = 'etudiant.verifie@example.com';      MotDePasse = $Password }

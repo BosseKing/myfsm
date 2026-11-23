@@ -207,6 +207,8 @@ obligatoires sont validées au démarrage (l'API refuse de démarrer si elles ma
 | `Push__VapidPublicKey` / `Push__VapidPrivateKey` | pour le push | clés VAPID (`VAPID_*` dans `.env`), générées **une seule fois** par `scripts/generate-vapid-keys.ps1` ; vides : push désactivé |
 | `Push__VapidSubject` | pour le push | contact donné aux services push, ex : `mailto:contact@fsmhub.tn` |
 | `Branding__FsmEnabled` | non | logo de la Faculté des Sciences de Monastir (`FSM_BRANDING_ENABLED`, défaut `false` : seulement myFsm et la mention « Projet étudiant, non officiel ») ; à activer seulement avec l'accord de la faculté |
+| `Classroom__Enabled` | non | Classroom (`CLASSROOM_ENABLED`, défaut `false` : routes en 404 `feature_disabled`) |
+| `Classroom__StorageQuotaGb` | non | stockage total pour l'alerte à 80 % (`STORAGE_QUOTA_GB`, défaut 10) |
 | `Notifications__BatchSize` | non | destinataires traités par lot (une transaction par lot), défaut 500 |
 
 ## Endpoints
@@ -413,6 +415,35 @@ fonctionnent.
 | GET / POST | `/api/push/subscriptions` | Appareils abonnés / abonner cet appareil |
 | POST | `/api/push/subscriptions/remove` · DELETE `/api/push/subscriptions/{id}` | Désabonner |
 
+## Classroom (feature flag, pilote)
+
+Module `Classroom` (schéma `classroom`), activé par `CLASSROOM_ENABLED` (`Classroom__Enabled`, **désactivé par défaut**) :
+toutes les routes `/api/classroom/*` répondent alors `404 feature_disabled` (sauf `/api/classroom/me`, qui indique au
+frontend s'il doit afficher l'onglet « Cours »).
+
+- **Pilote** : seuls les enseignants autorisés par l'administration créent des cours (Admin → Classroom) ; l'admin peut
+  créer un cours pour un enseignant. Co-enseignants : comptes Enseignant uniquement.
+- **Inscription calculée, jamais copiée** : étudiants vérifiés des classes du cours, plus les demandes par code d'accès
+  acceptées, moins les étudiants retirés. Un changement de classe agit tout seul ; l'ancien cours reste lisible
+  (« Anciens cours » : ses rendus et ses notes seulement). Une classe recréée par EduPage est suivie par les cours.
+- **Statuts calculés** (à rendre, rendu, rendu en retard, non rendu, noté) avec la date limite applicable (prolongation
+  comprise) : une date limite modifiée recalcule tout. Date limite saisie en heure de Tunis ; rendu à l'heure si
+  l'horodatage du serveur, tronqué à la seconde, ne dépasse pas la date limite (23:59:59,9 à l'heure, 00:00:00 en retard).
+- **Rendus** : PDF, photos assemblées en PDF, DOCX, PPTX, ZIP (jamais ouvert ni décompressé), 25 Mo par fichier, 10
+  fichiers et 50 Mo par version. Chaque dépôt crée une version (jamais modifiée) : accusé de réception avec date,
+  heure, nom, taille et SHA-256 de chaque fichier stocké. 30 jours après la date limite, les fichiers des versions
+  intermédiaires sont supprimés (la version courante et la dernière version à l'heure restent) ; les métadonnées
+  restent pour toujours (« fichier non conservé »).
+- **Notes** : brouillon puis publiées (une par une ou toutes) ; une par étudiant, copiée pour un groupe puis ajustable.
+  Un étudiant ne voit que sa note ; moyenne seulement si l'enseignant l'affiche et à partir de 3 notes. Export CSV
+  (« ; », UTF-8 avec BOM, cellules commençant par = + - @ préfixées d'une apostrophe), archive ZIP des rendus
+  préparée en arrière-plan (gardée 24 h).
+- **Stockage** : plafond de 2 Go par cours ; `GET /api/admin/storage` additionne ressources, vidéos des clubs et cours ;
+  alerte de l'administration à 80 % de `STORAGE_QUOTA_GB` (défaut 10 Go, l'offre gratuite de R2) ou du plafond d'un cours.
+- **Notifications** : catégories « Devoirs et notes » (push par défaut) et « Supports et annonces des cours » (dans
+  l'appli) ; rappel 24 h avant la date limite aux seuls étudiants qui n'ont rien rendu (pendant les heures calmes, il
+  part à la fin de celles-ci, 07:00 par défaut).
+
 ## Check-list de mise en production
 
 - [ ] Secrets générés pour la prod et stockés hors du dépôt : `JWT_SIGNING_KEY`, `CODE_HASH_KEY`,
@@ -422,6 +453,6 @@ fonctionnent.
       `Push__VapidSubject` = adresse de contact réelle.
 - [ ] `Cors__AllowedOrigins__0` et `Frontend__BaseUrl` sur le domaine HTTPS de prod (le push exige HTTPS).
 - [ ] Migrations appliquées depuis un script relu (`dotnet ef migrations script --idempotent`).
-- [ ] `OpenApi__Enabled=false`, `Timetable__RoomOccupancy__Enabled=false` et `Branding__FsmEnabled=false` (en attente de l'accord de la faculté).
+- [ ] `OpenApi__Enabled=false`, `Timetable__RoomOccupancy__Enabled=false` et `Branding__FsmEnabled=false` (en attente de l'accord de la faculté) ; `Classroom__Enabled` seulement pour le pilote, `STORAGE_QUOTA_GB` réglé sur l'offre R2.
 - [ ] Premier admin créé (Bootstrap), puis `Bootstrap__AdminPassword` retiré de la configuration.
 - [ ] Proxy : WebSocket autorisé sur `/hubs/` (voir `web/nginx.conf`), sans journaliser les query strings.

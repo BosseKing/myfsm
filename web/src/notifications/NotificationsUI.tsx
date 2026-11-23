@@ -251,7 +251,7 @@ export function PushExplainer({ onClose }: { onClose: () => void }) {
 
 // ---------- Paramètres → Notifications ----------
 
-const ORDER: NotificationCategory[] = ["DemandesConnexion", "Commentaires", "Invitations", "ActiviteReseau", "ClubsGroupes", "Annonces", "AnnoncesImportantes", "Rappels", "Moderation", "Compte"];
+const ORDER: NotificationCategory[] = ["DemandesConnexion", "Commentaires", "Invitations", "ActiviteReseau", "CoursDevoirs", "CoursContenu", "ClubsGroupes", "Annonces", "AnnoncesImportantes", "Rappels", "Moderation", "Compte"];
 
 export function NotificationSettingsSection() {
   const queryClient = useQueryClient();

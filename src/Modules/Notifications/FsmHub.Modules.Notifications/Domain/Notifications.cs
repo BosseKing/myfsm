@@ -136,7 +136,7 @@ public static class NotificationRules
         NotificationKind.GroupInvitation => NotificationCategory.Invitations,
         NotificationKind.EventReminder or NotificationKind.AssignmentReminder => NotificationCategory.Rappels,
         NotificationKind.AssignmentNew or NotificationKind.GradePublished or NotificationKind.SubmissionComment
-            or NotificationKind.ExtensionGranted => NotificationCategory.CoursDevoirs,
+            or NotificationKind.SubmissionReopened or NotificationKind.ExtensionGranted => NotificationCategory.CoursDevoirs,
         NotificationKind.CourseMaterial or NotificationKind.CoursePost or NotificationKind.CourseJoinRequest
             or NotificationKind.CourseGroupsLocked or NotificationKind.CourseAdded => NotificationCategory.CoursContenu,
         NotificationKind.CoursePostCommented => NotificationCategory.Commentaires,

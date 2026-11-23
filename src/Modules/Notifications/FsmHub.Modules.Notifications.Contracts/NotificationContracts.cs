@@ -68,6 +68,7 @@ public enum NotificationKind
     AssignmentReminder,
     GradePublished,
     SubmissionComment,
+    SubmissionReopened,
     ExtensionGranted,
     CourseMaterial,
     CoursePost,

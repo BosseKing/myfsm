@@ -298,6 +298,9 @@ internal static class ClassroomEndpoints
         g.MapPost("/assignments/{id:guid}/grades/publish", async (ClaimsPrincipal u, ClassroomAccess a, AssignmentService s, Guid id, PublishGradesRequest r, CancellationToken ct) =>
                 TypedResults.Ok(await s.PublishAsync(await Caller(u, a, ct), id, r, ct)))
             .WithName("PublishGrades").WithSummary("Publie les notes en brouillon (toutes, ou userIds).");
+        g.MapPost("/assignments/{id:guid}/reopen", async (ClaimsPrincipal u, ClassroomAccess a, AssignmentService s, Guid id, ReopenRequest r, CancellationToken ct) =>
+                TypedResults.Ok(await s.ReopenAsync(await Caller(u, a, ct), id, r, ct)))
+            .WithName("ReopenSubmission").WithSummary("Rouvrir un rendu noté (étudiant ou groupe) : la note repasse en brouillon, l'étudiant est prévenu.");
         g.MapPost("/assignments/{id:guid}/extensions", async (ClaimsPrincipal u, ClassroomAccess a, AssignmentService s, Guid id, ExtensionRequest r, CancellationToken ct) =>
                 TypedResults.Ok(await s.ExtendAsync(await Caller(u, a, ct), id, r, ct)))
             .WithName("GrantExtension");

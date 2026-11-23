@@ -140,6 +140,7 @@ internal static class NotificationTexts
             NotificationKind.AssignmentReminder => $"Rappel : « {P("title")} » ({P("course")}) est à rendre avant le {P("due")}",
             NotificationKind.GradePublished => $"Ta note pour « {P("title")} » ({P("course")}) est disponible",
             NotificationKind.SubmissionComment => $"{a} a commenté ton rendu « {P("title")} » ({P("course")})",
+            NotificationKind.SubmissionReopened => $"{a} a rouvert ton rendu « {P("title")} » ({P("course")}) : tu peux déposer une nouvelle version",
             NotificationKind.ExtensionGranted => $"Prolongation pour « {P("title")} » ({P("course")}) : à rendre le {P("due")}",
             NotificationKind.CourseMaterial => $"Nouveau support dans {P("course")} : {P("title")}",
             NotificationKind.CoursePost => $"{a} a publié dans {P("course")}" + Quote(P("excerpt")),

@@ -210,6 +210,9 @@ public sealed record PublishGradesRequest(IReadOnlyList<Guid>? UserIds);
 
 public sealed record PublishResult(int Published);
 
+// UserId ou GroupId : rendu à rouvrir (la note publiée repasse en brouillon).
+public sealed record ReopenRequest(Guid? UserId, Guid? GroupId);
+
 public sealed record ExportDto(Guid Id, ExportStatus Status, int FileCount, long SizeBytes, string? Url, DateTimeOffset ExpiresAt, string? Error);
 
 public sealed record StorageArea(string Area, long Bytes);

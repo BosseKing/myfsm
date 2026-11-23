@@ -3795,6 +3795,23 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/classroom/assignments/{id}/reopen": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** Rouvrir un rendu noté (étudiant ou groupe) : la note repasse en brouillon, l'étudiant est prévenu. */
+        post: operations["ReopenSubmission"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/classroom/assignments/{id}/extensions": {
         parameters: {
             query?: never;
@@ -5430,7 +5447,7 @@ export interface components {
             actorCount: number;
         };
         /** @enum {unknown} */
-        NotificationKind: "ConnectionRequest" | "ConnectionAccepted" | "PostLiked" | "PostCommented" | "CommentReplied" | "MembershipConfirmed" | "MembershipRefused" | "CommunityRoleChanged" | "ClubRequestApproved" | "ClubRequestRefused" | "ClubPost" | "ClubEvent" | "EventReminder" | "GroupInvitation" | "GroupRequestAccepted" | "GroupJoinRequest" | "GroupPost" | "CommunityPostCommented" | "CommunityCommentReplied" | "Announcement" | "AnnouncementCommented" | "AnnouncementCommentReplied" | "ContentHidden" | "ContentRemoved" | "PostingSuspended" | "ModerationQueue" | "StorageAlert" | "AccountVerified" | "RoleChanged" | "MustReselectGroup" | "AssignmentNew" | "AssignmentReminder" | "GradePublished" | "SubmissionComment" | "ExtensionGranted" | "CourseMaterial" | "CoursePost" | "CoursePostCommented" | "CourseJoinRequest" | "CourseGroupsLocked" | "CourseAdded";
+        NotificationKind: "ConnectionRequest" | "ConnectionAccepted" | "PostLiked" | "PostCommented" | "CommentReplied" | "MembershipConfirmed" | "MembershipRefused" | "CommunityRoleChanged" | "ClubRequestApproved" | "ClubRequestRefused" | "ClubPost" | "ClubEvent" | "EventReminder" | "GroupInvitation" | "GroupRequestAccepted" | "GroupJoinRequest" | "GroupPost" | "CommunityPostCommented" | "CommunityCommentReplied" | "Announcement" | "AnnouncementCommented" | "AnnouncementCommentReplied" | "ContentHidden" | "ContentRemoved" | "PostingSuspended" | "ModerationQueue" | "StorageAlert" | "AccountVerified" | "RoleChanged" | "MustReselectGroup" | "AssignmentNew" | "AssignmentReminder" | "GradePublished" | "SubmissionComment" | "SubmissionReopened" | "ExtensionGranted" | "CourseMaterial" | "CoursePost" | "CoursePostCommented" | "CourseJoinRequest" | "CourseGroupsLocked" | "CourseAdded";
         NotificationPage: {
             items: components["schemas"]["NotificationDto"][];
             /** Format: date-time */
@@ -5733,6 +5750,12 @@ export interface components {
          * @enum {unknown}
          */
         Relation: "Moi" | "Aucune" | "Connecte" | "DemandeEnvoyee" | "DemandeRecue";
+        ReopenRequest: {
+            /** Format: uuid */
+            userId: null | string;
+            /** Format: uuid */
+            groupId: null | string;
+        };
         ReportedAnnouncementItem: {
             announcement: components["schemas"]["AnnouncementSummary"];
             /** Format: int32 */
@@ -20623,6 +20646,68 @@ export interface operations {
                 };
                 content: {
                     "application/json": components["schemas"]["PublishResult"];
+                };
+            };
+            /** @description Bad Request */
+            400: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ProblemDetails"];
+                };
+            };
+            /** @description Forbidden */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ProblemDetails"];
+                };
+            };
+            /** @description Not Found */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ProblemDetails"];
+                };
+            };
+            /** @description Conflict */
+            409: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ProblemDetails"];
+                };
+            };
+        };
+    };
+    ReopenSubmission: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                id: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["ReopenRequest"];
+            };
+        };
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["SubmissionTable"];
                 };
             };
             /** @description Bad Request */

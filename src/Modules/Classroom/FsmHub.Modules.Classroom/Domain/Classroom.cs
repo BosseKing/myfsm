@@ -414,8 +414,8 @@ public static class ClassroomRules
     public const int CommentMax = 1000;
     public const int GradeCommentMax = 2000;
 
-    /// <summary>Moyenne montrée aux étudiants seulement à partir de 3 notes publiées (sinon on devinerait les notes).</summary>
-    public const int MinGradesForAverage = 3;
+    /// <summary>Moyenne montrée aux étudiants seulement à partir de 5 notes publiées (sinon on devinerait les notes).</summary>
+    public const int MinGradesForAverage = 5;
 
     public static readonly TimeSpan IntermediateFilesKept = TimeSpan.FromDays(30);
     public static readonly TimeSpan ReminderBefore = TimeSpan.FromHours(24);

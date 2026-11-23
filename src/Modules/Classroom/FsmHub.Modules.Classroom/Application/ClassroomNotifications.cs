@@ -76,6 +76,10 @@ internal static class ClassroomNotifications
         n.PublishAsync(new NotificationEvent(NotificationKind.SubmissionComment, Audience.User(studentId), actorId,
             AssignmentSource(a.Id), AssignmentPath(c.Id, a.Id), $"gcomment:{a.Id:N}", Params(c, a.Title)), ct);
 
+    public static Task SubmissionReopenedAsync(INotifier n, Course c, Assignment a, IReadOnlyList<Guid> studentIds, Guid actorId, CancellationToken ct) =>
+        n.PublishAsync(new NotificationEvent(NotificationKind.SubmissionReopened, Audience.Users(studentIds), actorId,
+            AssignmentSource(a.Id), AssignmentPath(c.Id, a.Id), $"reopen:{a.Id:N}", Params(c, a.Title)), ct);
+
     public static Task ExtensionGrantedAsync(INotifier n, Course c, Assignment a, IReadOnlyList<Guid> studentIds, DateTimeOffset due, Guid actorId, CancellationToken ct) =>
         n.PublishAsync(new NotificationEvent(NotificationKind.ExtensionGranted, Audience.Users(studentIds), actorId,
             AssignmentSource(a.Id), AssignmentPath(c.Id, a.Id), $"ext:{a.Id:N}", Params(c, a.Title, due)), ct);

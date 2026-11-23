@@ -33,7 +33,7 @@ export function kindIcon(kind: NotificationKind): IconName {
   if (kind === "Announcement" || kind.startsWith("AnnouncementComment")) return "feed";
   if (kind === "AssignmentReminder") return "clock";
   if (kind === "StorageAlert") return "alert";
-  if (kind.startsWith("Assignment") || kind.startsWith("Course") || kind === "GradePublished" || kind === "SubmissionComment" || kind === "ExtensionGranted") return "columns";
+  if (kind.startsWith("Assignment") || kind.startsWith("Course") || kind === "GradePublished" || kind === "SubmissionComment" || kind === "SubmissionReopened" || kind === "ExtensionGranted") return "columns";
   if (kind === "EventReminder" || kind === "ClubEvent") return "clock";
   if (kind === "ContentHidden" || kind === "ContentRemoved" || kind === "PostingSuspended" || kind === "ModerationQueue") return "flag";
   if (kind === "AccountVerified" || kind === "RoleChanged" || kind === "MustReselectGroup") return "shield";

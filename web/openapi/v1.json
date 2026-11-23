@@ -18758,6 +18758,93 @@
         ]
       }
     },
+    "/api/classroom/assignments/{id}/reopen": {
+      "post": {
+        "tags": [
+          "Classroom"
+        ],
+        "summary": "Rouvrir un rendu noté (étudiant ou groupe) : la note repasse en brouillon, l'étudiant est prévenu.",
+        "operationId": "ReopenSubmission",
+        "parameters": [
+          {
+            "name": "id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid"
+            }
+          }
+        ],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/ReopenRequest"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "400": {
+            "description": "Bad Request",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "Forbidden",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "Not Found",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            }
+          },
+          "409": {
+            "description": "Conflict",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            }
+          },
+          "200": {
+            "description": "OK",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/SubmissionTable"
+                }
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "Bearer": [ ]
+          }
+        ]
+      }
+    },
     "/api/classroom/assignments/{id}/extensions": {
       "post": {
         "tags": [
@@ -25169,6 +25256,7 @@
           "AssignmentReminder",
           "GradePublished",
           "SubmissionComment",
+          "SubmissionReopened",
           "ExtensionGranted",
           "CourseMaterial",
           "CoursePost",
@@ -26281,6 +26369,29 @@
           "DemandeRecue"
         ],
         "description": "Relation entre le lecteur et un profil."
+      },
+      "ReopenRequest": {
+        "required": [
+          "userId",
+          "groupId"
+        ],
+        "type": "object",
+        "properties": {
+          "userId": {
+            "type": [
+              "null",
+              "string"
+            ],
+            "format": "uuid"
+          },
+          "groupId": {
+            "type": [
+              "null",
+              "string"
+            ],
+            "format": "uuid"
+          }
+        }
       },
       "ReportedAnnouncementItem": {
         "required": [

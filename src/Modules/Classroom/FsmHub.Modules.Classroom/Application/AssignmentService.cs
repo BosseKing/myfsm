@@ -657,7 +657,44 @@ internal sealed partial class AssignmentService(
         return new PublishResult(drafts.Count);
     }
 
-    /// <summary>Moyenne des notes publiées : seulement si l'enseignant l'affiche, et à partir de 3 notes (jamais de classement).</summary>
+    /// <summary>
+    /// Rouvrir un rendu noté (étudiant ou groupe) : la note publiée repasse en brouillon, l'étudiant peut de nouveau
+    /// déposer (selon la date limite et le réglage des retards) et il est prévenu.
+    /// </summary>
+    public async Task<SubmissionTable> ReopenAsync(Caller caller, Guid id, ReopenRequest request, CancellationToken ct)
+    {
+        var (course, a, role) = await LoadAsync(caller, id, ct);
+        RequireTeacherRole(role);
+        RequireActive(course);
+        if ((request.UserId is null) == (request.GroupId is null))
+        {
+            throw new ClassroomException(400, "invalid_target", "Choisis un étudiant ou un groupe.");
+        }
+
+        var userIds = request.GroupId is { } gid
+            ? await db.GroupMembers.Where(m => m.GroupId == gid && m.AssignmentId == id && m.Status == GroupMemberStatus.Membre).Select(m => m.UserId).ToListAsync(ct)
+            : [request.UserId!.Value];
+        var grades = await db.Grades.Where(g => g.AssignmentId == id && userIds.Contains(g.UserId) && g.Status == GradeStatus.Publiee).ToListAsync(ct);
+        if (grades.Count == 0)
+        {
+            throw new ClassroomException(409, "not_graded", "Ce rendu n'a pas de note publiée : il est déjà ouvert.");
+        }
+
+        var now = clock.GetUtcNow();
+        foreach (var g in grades)
+        {
+            g.Status = GradeStatus.Brouillon;
+            g.PublishedAt = null;
+            g.UpdatedAt = now;
+        }
+
+        await db.SaveChangesAsync(ct);
+        await ClassroomNotifications.SubmissionReopenedAsync(notifier, course, a, grades.Select(g => g.UserId).ToList(), caller.UserId, ct);
+        LogReopened(id, string.Join(", ", grades.Select(g => g.UserId)), caller.UserId);
+        return await TableAsync(caller, id, ct);
+    }
+
+    /// <summary>Moyenne des notes publiées : seulement si l'enseignant l'affiche, et à partir de 5 notes (jamais de classement).</summary>
     private async Task<decimal?> AverageForStudentsAsync(Assignment a, CancellationToken ct)
     {
         if (!a.ShowAverage)
@@ -1190,6 +1227,9 @@ internal sealed partial class AssignmentService(
 
     [LoggerMessage(Level = LogLevel.Information, Message = "Rendu {SubmissionId} (devoir {AssignmentId}) : version {Number} déposée par {UserId}, en retard = {Late}.")]
     private partial void LogSubmitted(Guid assignmentId, Guid submissionId, int number, Guid userId, bool late);
+
+    [LoggerMessage(Level = LogLevel.Information, Message = "Devoir {AssignmentId} : rendu rouvert ({Students}) par {UserId}.")]
+    private partial void LogReopened(Guid assignmentId, string students, Guid userId);
 
     [LoggerMessage(Level = LogLevel.Information, Message = "Devoir {AssignmentId} : {Count} note(s) publiée(s) par {UserId}.")]
     private partial void LogPublished(Guid assignmentId, int count, Guid userId);

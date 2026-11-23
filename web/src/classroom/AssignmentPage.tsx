@@ -349,6 +349,11 @@ function GradePanel({ a, row, onClose }: { a: AssignmentDetail; row: SubmissionR
     },
     onSuccess: (_, publishNow) => { toast(publishNow ? "Note publiée : l'étudiant est prévenu." : "Note enregistrée en brouillon (invisible pour l'étudiant)."); void queryClient.invalidateQueries({ queryKey: ["classroom"] }); onClose(); },
   });
+  const reopen = useMutation({
+    mutationFn: () => call(api.POST("/api/classroom/assignments/{id}/reopen", { params: { path: { id: a.summary.id } }, body: { userId: row.groupId ? null : row.userId ?? null, groupId: row.groupId ?? null } })),
+    onSuccess: () => { toast("Rendu rouvert : la note repasse en brouillon, l'étudiant est prévenu."); void queryClient.invalidateQueries({ queryKey: ["classroom"] }); onClose(); },
+  });
+  const published = row.grades.some((g) => g.status === "Publiee");
   const sameForAll = () => {
     const first = values[row.grades[0]!.userId]!;
     setValues(Object.fromEntries(row.grades.map((g) => [g.userId, { ...first }])));
@@ -372,6 +377,15 @@ function GradePanel({ a, row, onClose }: { a: AssignmentDetail; row: SubmissionR
             ))}
           </ol>
         )}
+        {published && a.canEdit && (
+          <p className="cl-reopen">
+            <span className="muted small">Rendu noté : l'étudiant ne peut plus déposer.</span>
+            <Button size="small" variant="secondary" loading={reopen.isPending}
+              onClick={() => void confirmAction({ title: "Rouvrir ce rendu ?", message: "La note repasse en brouillon (invisible pour l'étudiant), qui pourra déposer une nouvelle version. Il est prévenu." }).then((ok) => { if (ok) reopen.mutate(); })}>
+              Rouvrir le rendu
+            </Button>
+          </p>
+        )}
         {row.grades.length > 1 && a.canEdit && <button type="button" className="btn-link small" onClick={sameForAll}>Même note pour tout le groupe</button>}
         {row.grades.map((g) => (
           <fieldset key={g.userId} className="cl-grade-form" disabled={!a.canEdit}>
@@ -384,7 +398,7 @@ function GradePanel({ a, row, onClose }: { a: AssignmentDetail; row: SubmissionR
             </label>
           </fieldset>
         ))}
-        <ErrorAlert error={save.error} />
+        <ErrorAlert error={save.error ?? reopen.error} />
       </div>
     </Modal>
   );
@@ -581,7 +595,7 @@ function AssignmentForm({ courseId, a }: { courseId: string; a?: AssignmentDetai
             {formation === "Etudiants" && <label className="field"><span>Verrouillage des groupes (heure de Tunis)</span><input type="datetime-local" value={groupsLock} onChange={(e) => setGroupsLock(e.target.value)} required /></label>}
           </div>
         )}
-        <label className="choice"><input type="checkbox" checked={showAverage} onChange={(e) => setShowAverage(e.target.checked)} /> Montrer la moyenne aux étudiants (à partir de 3 notes publiées ; jamais de classement)</label>
+        <label className="choice"><input type="checkbox" checked={showAverage} onChange={(e) => setShowAverage(e.target.checked)} /> Montrer la moyenne aux étudiants (à partir de 5 notes publiées ; jamais de classement)</label>
         <ErrorAlert error={save.error ?? remove.error} />
         <div className="actions">
           <Button type="submit" loading={save.isPending} disabled={!title.trim() || !due}>{a ? "Enregistrer" : "Publier le devoir"}</Button>

@@ -546,3 +546,16 @@ details ul { margin: var(--space-2) 0 0; padding-left: var(--space-5); color: va
 .auth-brand .faculty-mark { color: var(--color-text-secondary); }
 .auth-foot { display: flex; flex-direction: column; align-items: flex-start; gap: var(--space-2); }
 .faculty-unofficial { font-style: italic; }
+
+/* « Plus ▾ » : même allure qu'un onglet de l'en-tête, menu déroulant aligné à droite. */
+.more-menu { align-self: stretch; display: flex; }
+.more-menu .menu-trigger { display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 2px; min-width: 72px; height: 100%; padding: 0 var(--space-2); border: 0; background: none; color: var(--color-text-secondary); font: inherit; font-size: 12px; font-weight: var(--weight-semibold); cursor: pointer; }
+.more-menu .menu-trigger:hover { color: var(--color-text); }
+.more-menu.active .menu-trigger { color: var(--color-accent); box-shadow: inset 0 -2px 0 var(--color-accent); }
+.more-label { display: inline-flex; align-items: center; gap: 2px; }
+.more-menu .menu-panel { top: calc(100% + 1px); }
+@media (max-width: 719px) { .more-menu { display: none; } }
+/* Les liens du menu « Plus » ne prennent pas le style des onglets (icône au-dessus du libellé). */
+.main-nav .more-menu .menu-panel a.menu-item { flex-direction: row; justify-content: flex-start; gap: var(--space-3); min-width: 0; height: auto; min-height: 42px; padding: 0 var(--space-3); color: var(--color-text); font-size: var(--text-sm); font-weight: var(--weight-medium); }
+.main-nav .more-menu .menu-panel a.menu-item::after { display: none; }
+.main-nav .more-menu .menu-panel { min-width: 220px; }

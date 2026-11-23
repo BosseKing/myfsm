@@ -35,7 +35,7 @@ export function AppLayout() {
 /**
  * En-tête façon réseau social.
  * - Ordinateur (barre sur toute la largeur) : Accueil · Emploi du temps (Ma semaine | Salles libres) · Réseau · Cours · Ressources ·
- *   Communauté (Clubs | Groupes) · Notifications · Moi ▾ (Ma classe, Salles libres pour un enseignant).
+ *   Plus ▾ (Salles libres, Clubs, Groupes, Ma classe, Mes dépôts) · Notifications · Moi ▾.
  * - Mobile, 5 onglets en bas : Accueil · Emploi du temps (sous-onglets Ma semaine | Salles) · Réseau · Ressources · Menu
  *   (Clubs, Groupes, Ma classe, Paramètres). Les salles libres restent ainsi à un geste.
  */
@@ -75,7 +75,7 @@ function MemberShell() {
               <NavItem to="/reseau" icon="group" count={network.data?.receivedRequests ?? 0} active={/^\/(reseau|membres)/.test(location.pathname)}>Réseau</NavItem>
               {classroom && <NavItem to="/cours" icon="columns" className="nav-desktop-only">Cours</NavItem>}
               <NavItem to="/ressources" icon="book">Ressources</NavItem>
-              <NavItem to="/clubs" icon="ribbon" className="nav-desktop-only" active={/^\/(clubs|groupes|publications)/.test(location.pathname)}>Communauté</NavItem>
+              <MoreMenu isDelegate={isDelegate} rooms={roomsEnabled} student={!isTeacher} />
               <MobileMenu isDelegate={isDelegate} rooms={isTeacher && roomsEnabled} courses={classroom} />
             </nav>
           )}
@@ -146,6 +146,26 @@ function MobileMenu({ isDelegate, rooms, courses }: { isDelegate: boolean; rooms
   );
 }
 
+/**
+ * « Plus ▾ » (ordinateur) : les pages sans onglet, dans un menu déroulant (Salles libres, Clubs, Groupes, Ma classe,
+ * Mes dépôts). Sur mobile, elles sont dans la feuille « Menu ».
+ */
+function MoreMenu({ isDelegate, rooms, student }: { isDelegate: boolean; rooms: boolean; student: boolean }) {
+  const location = useLocation();
+  const active = /^\/(salles|clubs|groupes|publications|delegue|ressources\/mes-depots)/.test(location.pathname);
+  return (
+    <Menu label="Plus de pages" className={`more-menu nav-desktop-only${active ? " active" : ""}`}
+      trigger={<><span className="nav-icon"><Icon name="columns" size={22} /></span><span className="more-label">Plus <Icon name="chevronDown" size={14} /></span></>}
+      items={[
+        rooms && { label: "Salles libres", icon: "door", to: "/salles" },
+        { label: "Clubs", icon: "ribbon", to: "/clubs" },
+        { label: "Groupes", icon: "users", to: "/groupes" },
+        isDelegate && { label: "Ma classe", icon: "users", to: "/delegue" },
+        student && { label: "Mes dépôts", icon: "book", to: "/ressources/mes-depots" },
+      ]} />
+  );
+}
+
 /** Menu avatar « Moi ▾ » : profil, raccourcis du rôle, mot de passe, déconnexion. */
 function MeMenu() {
   const user = useCurrentUser();
@@ -156,7 +176,6 @@ function MeMenu() {
   const me = useMyProfile();
   const avatar = me.data?.avatarSmallUrl;
   const fsm = useFsmBranding();
-  const rooms = useRoomsEnabled();
   return (
     <Menu label="Mon compte" className="me-menu"
       trigger={<><PersonAvatar name={name} url={avatar} size={32} /><span className="me-label">Moi <Icon name="chevronDown" size={14} /></span></>}
@@ -174,7 +193,6 @@ function MeMenu() {
         me.data && { label: "Voir mon profil", icon: "user", to: `/membres/${me.data.handle}` },
         { label: "Paramètres", icon: "settings", to: "/parametres" },
         user.role === "Delegue" && user.isVerified && { label: "Ma classe", icon: "users", to: "/delegue" },
-        user.role === "Enseignant" && rooms && { label: "Salles libres", icon: "door", to: "/salles" },
         verified && (user.role === "Delegue" || user.role === "Enseignant") && { label: "Mes annonces", icon: "feed", to: "/annonces/mes-annonces" },
         isStudent(user) && verified && { label: "Mes dépôts", icon: "book", to: "/ressources/mes-depots" },
         { label: "Changer de mot de passe", icon: "key", to: "/mot-de-passe" },

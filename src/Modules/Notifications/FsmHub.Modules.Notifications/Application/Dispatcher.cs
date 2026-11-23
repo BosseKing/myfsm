@@ -281,12 +281,19 @@ internal sealed partial class Dispatcher(
         n.Important = e.Important;
         if (e.ActorId is { } actor)
         {
-            if (!n.ActorIds.Contains(actor))
+            if (e.ActorTotal is null && !n.ActorIds.Contains(actor))
             {
                 n.ActorCount++;
             }
 
             n.ActorIds = [actor, .. n.ActorIds.Where(id => id != actor).Take(NotificationRules.MaxActors - 1)];
+        }
+
+        // Compteur recalculé depuis la source (nombre réel de J'aime), jamais incrémenté : retirer puis remettre
+        // son J'aime ne compte pas deux fois.
+        if (e.ActorTotal is { } total)
+        {
+            n.ActorCount = Math.Max(total, 1);
         }
 
         n.EventCount++;

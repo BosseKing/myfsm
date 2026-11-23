@@ -22,9 +22,10 @@ internal sealed class NetworkNotifications(INotifier notifier, People people)
             new NotificationSource(Module, "Profile", accepterId.ToString()), url, $"connok:{accepterId:N}"), ct);
     }
 
-    public Task LikedAsync(Guid actorId, Guid postId, Guid authorId, CancellationToken ct) =>
+    /// <summary>J'aime regroupés ; « likers » = nombre réel de personnes qui aiment la publication (sans l'auteur).</summary>
+    public Task LikedAsync(Guid actorId, Guid postId, Guid authorId, int likers, CancellationToken ct) =>
         notifier.PublishAsync(new NotificationEvent(NotificationKind.PostLiked, Audience.User(authorId), actorId,
-            PostSource(postId), PostUrl(postId), $"like:{postId:N}", MuteKeys: [$"post:{postId}"]), ct);
+            PostSource(postId), PostUrl(postId), $"like:{postId:N}", MuteKeys: [$"post:{postId}"], ActorTotal: likers), ct);
 
     public Task CommentedAsync(Guid actorId, Guid postId, Guid authorId, CancellationToken ct) =>
         notifier.PublishAsync(new NotificationEvent(NotificationKind.PostCommented, Audience.User(authorId), actorId,

@@ -230,7 +230,9 @@ internal sealed class NetworkPostService(
         await db.Posts.Where(p => p.Id == id).ExecuteUpdateAsync(s => s.SetProperty(p => p.LikeCount, count), ct);
         if (added)
         {
-            await notifications.LikedAsync(caller.UserId, id, post.AuthorId, ct); // regroupés : « X et 4 autres ont aimé… »
+            // Regroupés : « X et 4 autres ont aimé… », avec le nombre réel de J'aime (hors auteur).
+            var likers = await db.Likes.CountAsync(l => l.PostId == id && l.UserId != post.AuthorId, ct);
+            await notifications.LikedAsync(caller.UserId, id, post.AuthorId, likers, ct);
         }
 
         return new LikeState(count, like);

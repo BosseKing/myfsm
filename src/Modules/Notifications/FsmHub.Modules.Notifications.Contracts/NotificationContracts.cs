@@ -114,7 +114,9 @@ public sealed record NotificationEvent(
     IReadOnlyDictionary<string, string>? Params = null,
     bool Secret = false,
     bool Important = false,
-    IReadOnlyList<string>? MuteKeys = null);
+    IReadOnlyList<string>? MuteKeys = null,
+    // Nombre réel d'auteurs lu à la source (ex. J'aime) : remplace le compteur du regroupement au lieu de l'incrémenter.
+    int? ActorTotal = null);
 
 /// <summary>
 /// Publication des notifications. Ne lève jamais d'exception : une notification ne fait jamais échouer l'action

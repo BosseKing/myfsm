@@ -157,6 +157,42 @@ public sealed class NotificationsTests(FsmHubApiFactory factory) : IAsyncLifetim
     }
 
     [Fact]
+    public async Task Removing_then_giving_back_a_like_never_counts_twice()
+    {
+        var author = await StudentAsync();
+        var post = await NetworkPostAsync(author);
+        var likers = new List<TestSession>();
+        for (var i = 0; i < 5; i++)
+        {
+            likers.Add(await StudentAsync());
+            await Send(HttpMethod.Put, $"/api/network/posts/{post.Id}/like", likers[^1].AccessToken);
+        }
+
+        await WaitForAsync(author, NotificationKind.PostLiked, n => n.ActorCount == 5 && n.Actor!.UserId == likers[4].User.Id);
+
+        // Le premier (absent des 3 derniers auteurs gardés) puis le dernier retirent et remettent leur J'aime.
+        foreach (var who in new[] { likers[0], likers[4] })
+        {
+            await Send(HttpMethod.Delete, $"/api/network/posts/{post.Id}/like", who.AccessToken);
+            await Send(HttpMethod.Put, $"/api/network/posts/{post.Id}/like", who.AccessToken);
+        }
+
+        await DrainAsync();
+        var n = await WaitForAsync(author, NotificationKind.PostLiked, x => x.Actor!.UserId == likers[4].User.Id);
+        Assert.Equal(5, n.ActorCount);
+        Assert.EndsWith("et 4 autres ont aimé ta publication", n.Text);
+        Assert.Single(await ListAsync(author), x => x.Kind == NotificationKind.PostLiked);
+
+        // L'auteur aime sa propre publication : le compteur (J'aime des autres) ne bouge pas.
+        await Send(HttpMethod.Put, $"/api/network/posts/{post.Id}/like", author.AccessToken);
+        await Send(HttpMethod.Delete, $"/api/network/posts/{post.Id}/like", likers[1].AccessToken);
+        await Send(HttpMethod.Put, $"/api/network/posts/{post.Id}/like", likers[1].AccessToken);
+        await DrainAsync();
+        n = await WaitForAsync(author, NotificationKind.PostLiked, x => x.Actor!.UserId == likers[1].User.Id);
+        Assert.Equal(5, n.ActorCount);
+    }
+
+    [Fact]
     public async Task Five_likes_make_one_grouped_notification_and_own_likes_notify_nobody()
     {
         var author = await StudentAsync();

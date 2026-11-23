@@ -39,7 +39,7 @@ internal sealed class NetworkPostService(
         var large = processor.ToWebp(data, NetworkLimits.ImageLarge);
         await storage.UploadAsync(MediaPaths.Key(MediaPaths.Image(id, NetworkLimits.ImageSmall)), new MemoryStream(small.Content), "image/webp", ct);
         await storage.UploadAsync(MediaPaths.Key(MediaPaths.Image(id, NetworkLimits.ImageLarge)), new MemoryStream(large.Content), "image/webp", ct);
-        db.Images.Add(new PostImage { Id = id, UploadedBy = caller.UserId, Width = large.Width, Height = large.Height, CreatedAt = now });
+        db.Images.Add(new PostImage { Id = id, UploadedBy = caller.UserId, Width = large.Width, Height = large.Height, SizeBytes = small.Content.LongLength + large.Content.LongLength, CreatedAt = now });
         await db.SaveChangesAsync(ct);
         return new UploadedImage(id, MediaPaths.Url(MediaPaths.Image(id, NetworkLimits.ImageSmall)), large.Width, large.Height);
     }
@@ -121,6 +121,7 @@ internal sealed class NetworkPostService(
         foreach (var image in post.Images)
         {
             await DeleteFilesAsync(image.Id, ct);
+            image.SizeBytes = 0; // fichiers supprimés : plus comptés dans l'espace utilisé
         }
 
         await db.SaveChangesAsync(ct);

@@ -134,6 +134,8 @@ internal sealed class ClassroomStorageUsage(ClassroomDbContext db) : IStorageUsa
 {
     public string Area => "Cours (supports et rendus)";
 
+    // Archives ZIP comprises tant qu'elles sont gardées (24 h).
     public async Task<long> BytesAsync(CancellationToken cancellationToken = default) =>
-        await db.Files.Where(f => !f.BlobDeleted).SumAsync(f => (long?)f.SizeBytes, cancellationToken) ?? 0;
+        (await db.Files.Where(f => !f.BlobDeleted).SumAsync(f => (long?)f.SizeBytes, cancellationToken) ?? 0)
+        + (await db.Exports.Where(e => e.Status == FsmHub.Modules.Classroom.Domain.ExportStatus.Pret).SumAsync(e => (long?)e.SizeBytes, cancellationToken) ?? 0);
 }

@@ -125,6 +125,25 @@ public sealed partial class ClassroomTests(ClassroomApiFactory factory) : IAsync
 
     private static byte[] Pdf(string marker) => Encoding.ASCII.GetBytes($"%PDF-1.4\n% {marker} {Guid.NewGuid()}\n1 0 obj << /Type /Page >> endobj\n%%EOF");
 
+    private async Task NetworkUploadAsync(string url, string token)
+    {
+        using var bitmap = new SkiaSharp.SKBitmap(400, 300);
+        using (var canvas = new SkiaSharp.SKCanvas(bitmap))
+        {
+            canvas.Clear(SkiaSharp.SKColors.Coral);
+        }
+
+        var png = SkiaSharp.SKImage.FromBitmap(bitmap).Encode(SkiaSharp.SKEncodedImageFormat.Png, 100).ToArray();
+        using var form = new MultipartFormDataContent();
+        var file = new ByteArrayContent(png);
+        file.Headers.ContentType = new MediaTypeHeaderValue("image/png");
+        form.Add(file, "file", "photo.png");
+        using var request = new HttpRequestMessage(HttpMethod.Post, url) { Content = form };
+        request.Headers.Authorization = new AuthenticationHeaderValue("Bearer", token);
+        var response = await factory.CreateClient().SendAsync(request);
+        Assert.True(response.IsSuccessStatusCode, $"{url} : {(int)response.StatusCode} {await response.Content.ReadAsStringAsync()}");
+    }
+
     private async Task<HttpResponseMessage> UploadAsync(string token, Guid courseId, FilePurpose purpose, params (string Name, byte[] Content)[] files)
     {
         using var form = new MultipartFormDataContent();
@@ -459,26 +478,44 @@ public sealed partial class ClassroomTests(ClassroomApiFactory factory) : IAsync
         Assert.False(aliceView.CanSubmit);
         await AssertProblemAsync(await Send(HttpMethod.Post, $"/api/classroom/assignments/{a.Summary.Id}/my-submission", alice.AccessToken,
             new SubmitRequest([(await FileAsync(alice, course.Summary.Id)).Id])), HttpStatusCode.Conflict, "already_graded");
+
+        // L'enseignant rouvre le rendu : la note repasse en brouillon (invisible), Alice est prévenue et peut redéposer.
+        Assert.Equal(HttpStatusCode.Forbidden, (await Send(HttpMethod.Post, $"/api/classroom/assignments/{a.Summary.Id}/reopen", bob.AccessToken, new ReopenRequest(alice.User.Id, null))).StatusCode);
+        var reopened = await OkAsync<SubmissionTable>(await Send(HttpMethod.Post, $"/api/classroom/assignments/{a.Summary.Id}/reopen", teacher.AccessToken, new ReopenRequest(alice.User.Id, null)));
+        Assert.Equal(GradeStatus.Brouillon, reopened.Rows.Single(r => r.UserId == alice.User.Id).Grades.Single().Status);
+        var open = await OkAsync<MySubmission>(await Send(HttpMethod.Get, $"/api/classroom/assignments/{a.Summary.Id}/my-submission", alice.AccessToken));
+        Assert.True(open.CanSubmit);
+        Assert.Null(open.Grade);
+        Assert.Equal(SubmissionStatus.Rendu, open.Status);
+        Assert.Contains("a rouvert ton rendu", (await WaitForNotificationAsync(alice, NotificationKind.SubmissionReopened)).Text);
+        Assert.Equal(2, (await SubmitAsync(alice, course.Summary.Id, a.Summary.Id)).Versions.Count);
+        await AssertProblemAsync(await Send(HttpMethod.Post, $"/api/classroom/assignments/{a.Summary.Id}/reopen", teacher.AccessToken, new ReopenRequest(alice.User.Id, null)),
+            HttpStatusCode.Conflict, "not_graded");
         var raw = await (await Send(HttpMethod.Get, $"/api/classroom/assignments/{a.Summary.Id}/my-submission", alice.AccessToken)).Content.ReadAsStringAsync();
         Assert.DoesNotContain(bob.User.Id.ToString(), raw);
     }
 
     [Fact]
-    public async Task The_average_is_shown_only_if_the_teacher_wants_it_and_with_at_least_3_grades()
+    public async Task The_average_is_shown_only_if_the_teacher_wants_it_and_with_at_least_5_grades()
     {
         var teacher = await TeacherAsync();
         var course = await CourseAsync(teacher);
-        var students = new List<TestSession> { await StudentAsync(), await StudentAsync(), await StudentAsync() };
+        var students = new List<TestSession>();
+        for (var i = 0; i < 5; i++)
+        {
+            students.Add(await StudentAsync());
+        }
+
         var a = await AssignmentAsync(teacher, course.Summary.Id, Homework(DateTimeOffset.UtcNow.AddDays(1), showAverage: true));
-        var points = new[] { 10m, 12m, 17m };
-        for (var i = 0; i < 2; i++)
+        var points = new[] { 10m, 12m, 14m, 16m, 13m };
+        for (var i = 0; i < 4; i++)
         {
             await OkAsync<SubmissionTable>(await Send(HttpMethod.Put, $"/api/classroom/assignments/{a.Summary.Id}/grades/{students[i].User.Id}", teacher.AccessToken, new GradeRequest(points[i], null)));
         }
 
         await Send(HttpMethod.Post, $"/api/classroom/assignments/{a.Summary.Id}/grades/publish", teacher.AccessToken, new PublishGradesRequest(null));
         Assert.Null((await OkAsync<MySubmission>(await Send(HttpMethod.Get, $"/api/classroom/assignments/{a.Summary.Id}/my-submission", students[0].AccessToken))).Grade!.Average);
-        await OkAsync<SubmissionTable>(await Send(HttpMethod.Put, $"/api/classroom/assignments/{a.Summary.Id}/grades/{students[2].User.Id}", teacher.AccessToken, new GradeRequest(points[2], null)));
+        await OkAsync<SubmissionTable>(await Send(HttpMethod.Put, $"/api/classroom/assignments/{a.Summary.Id}/grades/{students[4].User.Id}", teacher.AccessToken, new GradeRequest(points[4], null)));
         await Send(HttpMethod.Post, $"/api/classroom/assignments/{a.Summary.Id}/grades/publish", teacher.AccessToken, new PublishGradesRequest(null));
         Assert.Equal(13m, (await OkAsync<MySubmission>(await Send(HttpMethod.Get, $"/api/classroom/assignments/{a.Summary.Id}/my-submission", students[0].AccessToken))).Grade!.Average);
     }
@@ -723,6 +760,29 @@ public sealed partial class ClassroomTests(ClassroomApiFactory factory) : IAsync
         Assert.True(await factory.Services.GetRequiredService<ClassroomWorker>().StorageAlertAsync(CancellationToken.None, force: true, quotaBytes: 1));
         var admin = await _api.LoginAdminAsync();
         Assert.StartsWith("Stockage :", (await WaitForNotificationAsync(admin, NotificationKind.StorageAlert)).Text);
+
+        // Tout est compté : photos des publications du réseau, photo de profil, bannière (tailles enregistrées à l'envoi).
+        await NetworkUploadAsync("/api/me/profile/avatar", student.AccessToken);
+        await NetworkUploadAsync("/api/me/profile/banner", student.AccessToken);
+        await NetworkUploadAsync("/api/network/posts/images", student.AccessToken);
+        long NetworkObjects() => factory.Storage.Objects.Where(o => o.Key.StartsWith("network/", StringComparison.Ordinal)).Sum(o => (long)o.Value.Length);
+        long NetworkArea(StorageReport r) => r.Areas.Single(x => x.Area == "Réseau (photos, avatars, bannières)").Bytes;
+        var withNetwork = await OkAsync<StorageReport>(await Send(HttpMethod.Get, "/api/admin/storage", _admin));
+        Assert.True(NetworkObjects() > 0);
+        Assert.Equal(NetworkObjects(), NetworkArea(withNetwork));
+
+        // Rattrapage des fichiers envoyés avant l'enregistrement des tailles : relues dans le stockage.
+        using (var scope = factory.Services.CreateScope())
+        {
+            var network = scope.ServiceProvider.GetRequiredService<FsmHub.Modules.Network.Infrastructure.NetworkDbContext>();
+            await network.Images.ExecuteUpdateAsync(x => x.SetProperty(i => i.SizeBytes, (long?)null));
+            await network.Profiles.ExecuteUpdateAsync(x => x.SetProperty(p => p.AvatarBytes, (long?)null).SetProperty(p => p.BannerBytes, (long?)null));
+        }
+
+        Assert.Equal(0, NetworkArea(await OkAsync<StorageReport>(await Send(HttpMethod.Get, "/api/admin/storage", _admin))));
+        Assert.True(await factory.Services.GetRequiredService<FsmHub.Modules.Network.Infrastructure.NetworkStorageBackfill>().RunAsync(CancellationToken.None) >= 3);
+        Assert.Equal(NetworkObjects(), NetworkArea(await OkAsync<StorageReport>(await Send(HttpMethod.Get, "/api/admin/storage", _admin))));
+        Assert.Contains((await OkAsync<StorageReport>(await Send(HttpMethod.Get, "/api/admin/storage", _admin))).Areas, x => x.Area == "Pièces jointes des annonces");
 
         // Plafond de 2 Go par cours : au-delà, refus.
         await DbAsync(db => db.Courses.Where(c => c.Id == course.Summary.Id).ExecuteUpdateAsync(s => s.SetProperty(c => c.StorageBytes, ClassroomRules.CourseQuotaBytes - 10)));

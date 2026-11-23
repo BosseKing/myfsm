@@ -648,6 +648,10 @@ namespace FsmHub.Modules.Communities.Infrastructure.Migrations
                         .HasColumnType("character varying(256)")
                         .HasColumnName("storage_key");
 
+                    b.Property<long?>("ThumbnailBytes")
+                        .HasColumnType("bigint")
+                        .HasColumnName("thumbnail_bytes");
+
                     b.Property<string>("ThumbnailKey")
                         .HasMaxLength(256)
                         .HasColumnType("character varying(256)")

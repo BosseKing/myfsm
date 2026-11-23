@@ -345,6 +345,10 @@ namespace FsmHub.Modules.Network.Infrastructure.Migrations
                         .HasColumnType("uuid")
                         .HasColumnName("post_id");
 
+                    b.Property<long?>("SizeBytes")
+                        .HasColumnType("bigint")
+                        .HasColumnName("size_bytes");
+
                     b.Property<Guid>("UploadedBy")
                         .HasColumnType("uuid")
                         .HasColumnName("uploaded_by");
@@ -394,9 +398,17 @@ namespace FsmHub.Modules.Network.Infrastructure.Migrations
                         .HasColumnType("uuid")
                         .HasColumnName("user_id");
 
+                    b.Property<long?>("AvatarBytes")
+                        .HasColumnType("bigint")
+                        .HasColumnName("avatar_bytes");
+
                     b.Property<long?>("AvatarVersion")
                         .HasColumnType("bigint")
                         .HasColumnName("avatar_version");
+
+                    b.Property<long?>("BannerBytes")
+                        .HasColumnType("bigint")
+                        .HasColumnName("banner_bytes");
 
                     b.Property<long?>("BannerVersion")
                         .HasColumnType("bigint")

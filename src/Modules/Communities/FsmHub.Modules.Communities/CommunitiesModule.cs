@@ -32,6 +32,8 @@ public static class CommunitiesModule
         services.AddSingleton<VideoQueueSignal>();
         services.AddHostedService<VideoProcessingService>();
         services.AddHostedService<CommunityMaintenanceService>();
+        services.AddSingleton<CommunityStorageBackfill>();
+        services.AddHostedService(sp => sp.GetRequiredService<CommunityStorageBackfill>());
         return services;
     }
 

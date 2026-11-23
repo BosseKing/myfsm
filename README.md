@@ -435,10 +435,12 @@ frontend s'il doit afficher l'onglet « Cours »).
   intermédiaires sont supprimés (la version courante et la dernière version à l'heure restent) ; les métadonnées
   restent pour toujours (« fichier non conservé »).
 - **Notes** : brouillon puis publiées (une par une ou toutes) ; une par étudiant, copiée pour un groupe puis ajustable.
-  Un étudiant ne voit que sa note ; moyenne seulement si l'enseignant l'affiche et à partir de 3 notes. Export CSV
+  Un étudiant ne voit que sa note ; moyenne seulement si l'enseignant l'affiche et à partir de 5 notes. Un rendu noté est fermé ; l'enseignant peut le rouvrir (la note repasse en brouillon, l'étudiant est prévenu). Export CSV
   (« ; », UTF-8 avec BOM, cellules commençant par = + - @ préfixées d'une apostrophe), archive ZIP des rendus
   préparée en arrière-plan (gardée 24 h).
-- **Stockage** : plafond de 2 Go par cours ; `GET /api/admin/storage` additionne ressources, vidéos des clubs et cours ;
+- **Stockage** : plafond de 2 Go par cours ; `GET /api/admin/storage` additionne tout ce qui est stocké (ressources, images,
+  vidéos et miniatures des clubs, photos du réseau, avatars et bannières, pièces jointes des annonces, cours et archives
+  ZIP) ; les tailles sont enregistrées à l'envoi, et celles des fichiers plus anciens sont relues dans le stockage au démarrage ;
   alerte de l'administration à 80 % de `STORAGE_QUOTA_GB` (défaut 10 Go, l'offre gratuite de R2) ou du plafond d'un cours.
 - **Notifications** : catégories « Devoirs et notes » (push par défaut) et « Supports et annonces des cours » (dans
   l'appli) ; rappel 24 h avant la date limite aux seuls étudiants qui n'ont rien rendu (pendant les heures calmes, il

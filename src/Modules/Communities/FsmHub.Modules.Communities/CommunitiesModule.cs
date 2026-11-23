@@ -20,6 +20,7 @@ public static class CommunitiesModule
             ?? throw new InvalidOperationException("ConnectionStrings:Postgres manquant.")));
         services.AddScoped<ICommunitiesDb>(sp => sp.GetRequiredService<CommunitiesDbContext>());
         services.AddScoped<CommunityService>();
+        services.AddScoped<FsmHub.SharedKernel.Abstractions.IStorageUsage, CommunityStorageUsage>();
         services.AddScoped<PostService>();
         services.AddScoped<ICommunityFeed, CommunityFeed>();
         services.AddScoped<IClubDirectory, ClubDirectory>();

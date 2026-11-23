@@ -132,9 +132,23 @@ internal static class NotificationTexts
             NotificationKind.ModerationQueue => eventCount > 1
                 ? $"{eventCount} nouveaux éléments à modérer ({P("where")})"
                 : $"Un nouvel élément à modérer ({P("where")})",
+            NotificationKind.StorageAlert => $"Stockage : {P("used")} utilisés sur {P("quota")} ({P("percent")} %)" + (P("courses").Length > 0 ? $". Cours presque pleins : {P("courses")}" : string.Empty),
             NotificationKind.AccountVerified => actors.Count > 0 ? $"Ton compte a été vérifié par {actors[0]}" : "Ton compte est vérifié",
             NotificationKind.RoleChanged => $"Tu es maintenant {P("role")}",
             NotificationKind.MustReselectGroup => "Choisis ta classe pour continuer à utiliser myFsm",
+            NotificationKind.AssignmentNew => $"Nouveau devoir dans {P("course")} : {P("title")}, à rendre le {P("due")}",
+            NotificationKind.AssignmentReminder => $"Rappel : « {P("title")} » ({P("course")}) est à rendre avant le {P("due")}",
+            NotificationKind.GradePublished => $"Ta note pour « {P("title")} » ({P("course")}) est disponible",
+            NotificationKind.SubmissionComment => $"{a} a commenté ton rendu « {P("title")} » ({P("course")})",
+            NotificationKind.ExtensionGranted => $"Prolongation pour « {P("title")} » ({P("course")}) : à rendre le {P("due")}",
+            NotificationKind.CourseMaterial => $"Nouveau support dans {P("course")} : {P("title")}",
+            NotificationKind.CoursePost => $"{a} a publié dans {P("course")}" + Quote(P("excerpt")),
+            NotificationKind.CoursePostCommented => $"{a} {(plural ? "ont" : "a")} commenté ta publication dans {P("course")}",
+            NotificationKind.CourseJoinRequest => $"{a} {(plural ? "demandent" : "demande")} à rejoindre {P("course")} avec le code d'accès",
+            NotificationKind.CourseGroupsLocked => P("count") == "0"
+                ? $"Groupes de « {P("title")} » ({P("course")}) verrouillés : tous les étudiants ont un groupe"
+                : $"Groupes de « {P("title")} » ({P("course")}) verrouillés : {P("count")} sans groupe ({P("names")})",
+            NotificationKind.CourseAdded => $"{a} t'a ajouté au cours {P("course")}",
             _ => "Nouvelle notification",
         };
     }

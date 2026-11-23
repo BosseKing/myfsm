@@ -128,6 +128,8 @@ services:
       EduPage__Sync__Enabled: ${EDUPAGE_SYNC_ENABLED:-false}
       Timetable__RoomOccupancy__Enabled: ${ROOM_OCCUPANCY_ENABLED:-false}
       Branding__FsmEnabled: ${FSM_BRANDING_ENABLED:-false}
+      Classroom__Enabled: ${CLASSROOM_ENABLED:-false}
+      Classroom__StorageQuotaGb: ${STORAGE_QUOTA_GB:-10}
       Push__VapidPublicKey: ${VAPID_PUBLIC_KEY:-}
       Push__VapidPrivateKey: ${VAPID_PRIVATE_KEY:-}
       Push__VapidSubject: ${VAPID_SUBJECT:-mailto:contact@example.com}

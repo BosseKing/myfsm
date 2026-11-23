@@ -29,6 +29,7 @@ COPY src/Modules/Network/FsmHub.Modules.Network/FsmHub.Modules.Network.csproj sr
 COPY src/Modules/Search/FsmHub.Modules.Search/FsmHub.Modules.Search.csproj src/Modules/Search/FsmHub.Modules.Search/
 COPY src/Modules/Notifications/FsmHub.Modules.Notifications.Contracts/FsmHub.Modules.Notifications.Contracts.csproj src/Modules/Notifications/FsmHub.Modules.Notifications.Contracts/
 COPY src/Modules/Notifications/FsmHub.Modules.Notifications/FsmHub.Modules.Notifications.csproj src/Modules/Notifications/FsmHub.Modules.Notifications/
+COPY src/Modules/Classroom/FsmHub.Modules.Classroom/FsmHub.Modules.Classroom.csproj src/Modules/Classroom/FsmHub.Modules.Classroom/
 COPY src/Host/FsmHub.Api/FsmHub.Api.csproj src/Host/FsmHub.Api/
 RUN dotnet restore src/Host/FsmHub.Api/FsmHub.Api.csproj -a $TARGETARCH
 

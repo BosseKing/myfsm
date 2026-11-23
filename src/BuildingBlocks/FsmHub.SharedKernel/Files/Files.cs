@@ -10,6 +10,9 @@ public enum FileKind
     Png,
     Docx,
     Pptx,
+
+    /// <summary>Archive ZIP : seulement pour les rendus de projets (Classroom), jamais décompressée ni exécutée.</summary>
+    Zip,
 }
 
 /// <summary>Règles communes aux fichiers déposés (ressources, pièces jointes d'annonces).</summary>
@@ -37,6 +40,7 @@ public static class FileSniffer
     private static ReadOnlySpan<byte> Jpeg => [0xFF, 0xD8, 0xFF];
     private static ReadOnlySpan<byte> Png => [0x89, 0x50, 0x4E, 0x47, 0x0D, 0x0A, 0x1A, 0x0A];
     private static ReadOnlySpan<byte> Zip => [0x50, 0x4B, 0x03, 0x04];
+    private static ReadOnlySpan<byte> EmptyZip => [0x50, 0x4B, 0x05, 0x06];
 
     /// <summary>Null si le format n'est pas autorisé (y compris DOCX / PPTX avec macros, ou faux fichier renommé).</summary>
     public static FileKind? Detect(byte[] content)
@@ -54,6 +58,7 @@ public static class FileSniffer
         FileKind.Jpeg => "image/jpeg",
         FileKind.Png => "image/png",
         FileKind.Docx => "application/vnd.openxmlformats-officedocument.wordprocessingml.document",
+        FileKind.Zip => "application/zip",
         _ => "application/vnd.openxmlformats-officedocument.presentationml.presentation",
     };
 
@@ -63,8 +68,25 @@ public static class FileSniffer
         FileKind.Jpeg => ".jpg",
         FileKind.Png => ".png",
         FileKind.Docx => ".docx",
+        FileKind.Zip => ".zip",
         _ => ".pptx",
     };
+
+    /// <summary>
+    /// Rendus de devoirs : formats habituels, plus le ZIP pour les projets. Un fichier nommé « .zip » qui commence par
+    /// la signature ZIP est accepté tel quel, sans être ouvert (ni décompressé, ni inspecté) ; les autres suivent
+    /// <see cref="Detect"/> (DOCX / PPTX vérifiés, macros refusées).
+    /// </summary>
+    public static FileKind? DetectSubmission(byte[] content, string fileName)
+    {
+        var head = content.AsSpan(0, Math.Min(content.Length, 16));
+        if (fileName.EndsWith(".zip", StringComparison.OrdinalIgnoreCase) && (head.StartsWith(Zip) || head.StartsWith(EmptyZip)))
+        {
+            return FileKind.Zip;
+        }
+
+        return Detect(content);
+    }
 
     public static bool IsImage(FileKind kind) => kind is FileKind.Jpeg or FileKind.Png;
 

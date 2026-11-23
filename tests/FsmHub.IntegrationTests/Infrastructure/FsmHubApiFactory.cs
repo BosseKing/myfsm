@@ -152,6 +152,7 @@ public abstract class ApiFactoryBase : WebApplicationFactory<Program>, IAsyncLif
         builder.UseSetting("Bootstrap:AdminEmail", AdminEmail);
         builder.UseSetting("Bootstrap:AdminPassword", BootstrapAdminPassword);
         builder.UseSetting("EduPage:Sync:Enabled", "false");
+        builder.UseSetting("Classroom:Enabled", "true"); // désactivé dans RoomOccupancyApiFactory (test du feature flag)
         builder.UseSetting("EduPage:Sync:FetchWhenMissing", "false"); // les tests pilotent eux-mêmes les synchros
         // Tous les clients de test partagent la même « IP » : on neutralise les limites par IP
         // (le blocage par e-mail reste actif et testé).
@@ -230,7 +231,7 @@ public sealed class RoomOccupancyApiFactory : ApiFactoryBase
     protected override bool SeedGroups => false;
 
     protected override IReadOnlyDictionary<string, string> ExtraSettings { get; } =
-        new Dictionary<string, string> { ["Timetable:RoomOccupancy:Enabled"] = "true" };
+        new Dictionary<string, string> { ["Timetable:RoomOccupancy:Enabled"] = "true", ["Classroom:Enabled"] = "false" };
 }
 
 [CollectionDefinition(Name)]
@@ -252,4 +253,16 @@ public sealed class CatchUpApiFactory : ApiFactoryBase
 public sealed class CatchUpCollection : ICollectionFixture<CatchUpApiFactory>
 {
     public const string Name = "catch-up";
+}
+
+/// <summary>Classroom : base à part (synchro EduPage pour le catalogue des matières, sans toucher aux classes des autres tests).</summary>
+public sealed class ClassroomApiFactory : ApiFactoryBase
+{
+    protected override bool SeedGroups => false;
+}
+
+[CollectionDefinition(Name)]
+public sealed class ClassroomCollection : ICollectionFixture<ClassroomApiFactory>
+{
+    public const string Name = "classroom";
 }

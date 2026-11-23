@@ -145,7 +145,7 @@ internal sealed partial class Notifier(INotificationsDb db, JobSignal signal, Ti
 }
 
 /// <summary>Destinataires d'une audience, par identifiant croissant (reprise possible au milieu d'un événement).</summary>
-internal sealed class AudienceResolver(IUserDirectory users, IEnumerable<ICommunityAudience> communities)
+internal sealed class AudienceResolver(IUserDirectory users, IEnumerable<ICommunityAudience> communities, IEnumerable<ICourseAudience> courses)
 {
     public async Task<IReadOnlyList<Guid>> PageAsync(Audience audience, Guid? after, int take, CancellationToken ct)
     {
@@ -160,6 +160,9 @@ internal sealed class AudienceResolver(IUserDirectory users, IEnumerable<ICommun
             case AudienceKind.Moderators:
                 return (await users.ModeratorIdsAsync(audience.Program, audience.Level, ct))
                     .Order().Where(id => after is null || id.CompareTo(after.Value) > 0).Take(take).ToList();
+            case AudienceKind.CourseStudents or AudienceKind.AssignmentPending:
+                var course = courses.FirstOrDefault();
+                return course is null ? [] : await course.PageAsync(audience.Kind, audience.Ids[0], after, take, ct);
             default:
                 var provider = communities.FirstOrDefault();
                 return provider is null ? [] : await provider.PageAsync(audience.Kind, audience.Ids[0], after, take, ct);
@@ -350,7 +353,7 @@ internal sealed partial class PushService(
             var userSettings = settings.GetValueOrDefault(n.RecipientId);
             if (NotificationRules.IsQuiet(userSettings, now))
             {
-                if (n.Kind == NotificationKind.Announcement && n.Important)
+                if (NotificationRules.DeferredAfterQuietHours(n.Kind, n.Important))
                 {
                     await db.DeferredPushes.Where(d => d.NotificationId == n.Id).ExecuteDeleteAsync(ct);
                     db.DeferredPushes.Add(new DeferredPush { NotificationId = n.Id, RecipientId = n.RecipientId, DueAt = NotificationRules.QuietEndAfter(userSettings, now) });

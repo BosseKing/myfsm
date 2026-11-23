@@ -20,5 +20,6 @@
     <ProjectReference Include="..\..\Modules\Network\FsmHub.Modules.Network\FsmHub.Modules.Network.csproj" />
     <ProjectReference Include="..\..\Modules\Search\FsmHub.Modules.Search\FsmHub.Modules.Search.csproj" />
     <ProjectReference Include="..\..\Modules\Notifications\FsmHub.Modules.Notifications\FsmHub.Modules.Notifications.csproj" />
+    <ProjectReference Include="..\..\Modules\Classroom\FsmHub.Modules.Classroom\FsmHub.Modules.Classroom.csproj" />
   </ItemGroup>
 </Project>

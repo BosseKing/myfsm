@@ -1,0 +1,27 @@
+<Project Sdk="Microsoft.NET.Sdk">
+  <ItemGroup>
+    <FrameworkReference Include="Microsoft.AspNetCore.App" />
+  </ItemGroup>
+  <ItemGroup>
+    <PackageReference Include="Microsoft.EntityFrameworkCore" />
+    <PackageReference Include="Microsoft.EntityFrameworkCore.Relational" />
+    <PackageReference Include="Npgsql.EntityFrameworkCore.PostgreSQL" />
+    <PackageReference Include="EFCore.NamingConventions" />
+    <PackageReference Include="Microsoft.EntityFrameworkCore.Design" PrivateAssets="all" />
+  </ItemGroup>
+  <ItemGroup>
+    <ProjectReference Include="..\..\..\BuildingBlocks\FsmHub.Infrastructure\FsmHub.Infrastructure.csproj" />
+    <ProjectReference Include="..\..\Groups\FsmHub.Modules.Groups.Contracts\FsmHub.Modules.Groups.Contracts.csproj" />
+    <ProjectReference Include="..\..\Identity\FsmHub.Modules.Identity.Contracts\FsmHub.Modules.Identity.Contracts.csproj" />
+    <ProjectReference Include="..\..\Notifications\FsmHub.Modules.Notifications.Contracts\FsmHub.Modules.Notifications.Contracts.csproj" />
+    <ProjectReference Include="..\..\Timetable\FsmHub.Modules.Timetable.Contracts\FsmHub.Modules.Timetable.Contracts.csproj" />
+  </ItemGroup>
+  <ItemGroup>
+    <Using Include="FsmHub.SharedKernel.Files" />
+    <Using Include="FsmHub.SharedKernel.Moderation" />
+  </ItemGroup>
+  <ItemGroup>
+    <InternalsVisibleTo Include="FsmHub.UnitTests" />
+    <InternalsVisibleTo Include="FsmHub.IntegrationTests" />
+  </ItemGroup>
+</Project>

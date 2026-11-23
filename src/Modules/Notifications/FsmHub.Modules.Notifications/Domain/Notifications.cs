@@ -134,10 +134,15 @@ public static class NotificationRules
             or NotificationKind.CommunityCommentReplied or NotificationKind.AnnouncementCommented
             or NotificationKind.AnnouncementCommentReplied => NotificationCategory.Commentaires,
         NotificationKind.GroupInvitation => NotificationCategory.Invitations,
-        NotificationKind.EventReminder => NotificationCategory.Rappels,
+        NotificationKind.EventReminder or NotificationKind.AssignmentReminder => NotificationCategory.Rappels,
+        NotificationKind.AssignmentNew or NotificationKind.GradePublished or NotificationKind.SubmissionComment
+            or NotificationKind.ExtensionGranted => NotificationCategory.CoursDevoirs,
+        NotificationKind.CourseMaterial or NotificationKind.CoursePost or NotificationKind.CourseJoinRequest
+            or NotificationKind.CourseGroupsLocked or NotificationKind.CourseAdded => NotificationCategory.CoursContenu,
+        NotificationKind.CoursePostCommented => NotificationCategory.Commentaires,
         NotificationKind.Announcement => important ? NotificationCategory.AnnoncesImportantes : NotificationCategory.Annonces,
         NotificationKind.ContentHidden or NotificationKind.ContentRemoved or NotificationKind.PostingSuspended
-            or NotificationKind.ModerationQueue => NotificationCategory.Moderation,
+            or NotificationKind.ModerationQueue or NotificationKind.StorageAlert => NotificationCategory.Moderation,
         NotificationKind.AccountVerified or NotificationKind.RoleChanged or NotificationKind.MustReselectGroup => NotificationCategory.Compte,
         _ => NotificationCategory.ClubsGroupes,
     };
@@ -146,7 +151,7 @@ public static class NotificationRules
     public static DeliveryMode DefaultMode(NotificationCategory category) => category switch
     {
         NotificationCategory.DemandesConnexion or NotificationCategory.Invitations or NotificationCategory.Commentaires
-            or NotificationCategory.AnnoncesImportantes or NotificationCategory.Rappels => DeliveryMode.Push,
+            or NotificationCategory.AnnoncesImportantes or NotificationCategory.Rappels or NotificationCategory.CoursDevoirs => DeliveryMode.Push,
         _ => DeliveryMode.Appli,
     };
 
@@ -163,6 +168,13 @@ public static class NotificationRules
 
         return DefaultMode(category);
     }
+
+    /// <summary>
+    /// Push reporté à la fin des heures calmes (au lieu d'être abandonné) : annonce « Importante », et rappel
+    /// 24 h avant la date limite d'un devoir.
+    /// </summary>
+    public static bool DeferredAfterQuietHours(NotificationKind kind, bool important) =>
+        (kind == NotificationKind.Announcement && important) || kind == NotificationKind.AssignmentReminder;
 
     /// <summary>Regroupement : les J'aime et commentaires s'accumulent ; la file de modération repart de zéro après lecture.</summary>
     public static bool ResetOnRead(NotificationKind kind) => kind == NotificationKind.ModerationQueue;

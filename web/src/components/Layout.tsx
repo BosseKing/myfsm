@@ -34,7 +34,8 @@ export function AppLayout() {
 
 /**
  * En-tête façon réseau social.
- * - Ordinateur : Accueil · Emploi du temps · Réseau · Salles · Ressources · Clubs · Groupes · (Ma classe) · Moi ▾.
+ * - Ordinateur (barre sur toute la largeur) : Accueil · Emploi du temps (Ma semaine | Salles libres) · Réseau · Cours · Ressources ·
+ *   Communauté (Clubs | Groupes) · Notifications · Moi ▾ (Ma classe, Salles libres pour un enseignant).
  * - Mobile, 5 onglets en bas : Accueil · Emploi du temps (sous-onglets Ma semaine | Salles) · Réseau · Ressources · Menu
  *   (Clubs, Groupes, Ma classe, Paramètres). Les salles libres restent ainsi à un geste.
  */
@@ -70,14 +71,11 @@ function MemberShell() {
               <NavItem to="/" icon="home" end count={count}>Accueil</NavItem>
               {isTeacher
                 ? <NavItem to="/annonces/mes-annonces" icon="feed" active={location.pathname.startsWith("/annonces")}>Annonces</NavItem>
-                : <NavItem to="/emploi-du-temps" icon="calendar" className={inRooms ? "is-mobile-active" : undefined}><span className="label-long">Emploi du temps</span><span className="label-short">Emploi</span></NavItem>}
+                : <NavItem to="/emploi-du-temps" icon="calendar" active={inRooms}><span className="label-long">Emploi du temps</span><span className="label-short">Emploi</span></NavItem>}
               <NavItem to="/reseau" icon="group" count={network.data?.receivedRequests ?? 0} active={/^\/(reseau|membres)/.test(location.pathname)}>Réseau</NavItem>
-              {roomsEnabled && <NavItem to="/salles" icon="door" className="nav-desktop-only">Salles</NavItem>}
-              <NavItem to="/ressources" icon="book">Ressources</NavItem>
               {classroom && <NavItem to="/cours" icon="columns" className="nav-desktop-only">Cours</NavItem>}
-              <NavItem to="/clubs" icon="ribbon" className="nav-desktop-only">Clubs</NavItem>
-              <NavItem to="/groupes" icon="users" className="nav-desktop-only">Groupes</NavItem>
-              {isDelegate && <NavItem to="/delegue" icon="users" className="nav-desktop-only">Ma classe</NavItem>}
+              <NavItem to="/ressources" icon="book">Ressources</NavItem>
+              <NavItem to="/clubs" icon="ribbon" className="nav-desktop-only" active={/^\/(clubs|groupes|publications)/.test(location.pathname)}>Communauté</NavItem>
               <MobileMenu isDelegate={isDelegate} rooms={isTeacher && roomsEnabled} courses={classroom} />
             </nav>
           )}
@@ -158,6 +156,7 @@ function MeMenu() {
   const me = useMyProfile();
   const avatar = me.data?.avatarSmallUrl;
   const fsm = useFsmBranding();
+  const rooms = useRoomsEnabled();
   return (
     <Menu label="Mon compte" className="me-menu"
       trigger={<><PersonAvatar name={name} url={avatar} size={32} /><span className="me-label">Moi <Icon name="chevronDown" size={14} /></span></>}
@@ -175,6 +174,7 @@ function MeMenu() {
         me.data && { label: "Voir mon profil", icon: "user", to: `/membres/${me.data.handle}` },
         { label: "Paramètres", icon: "settings", to: "/parametres" },
         user.role === "Delegue" && user.isVerified && { label: "Ma classe", icon: "users", to: "/delegue" },
+        user.role === "Enseignant" && rooms && { label: "Salles libres", icon: "door", to: "/salles" },
         verified && (user.role === "Delegue" || user.role === "Enseignant") && { label: "Mes annonces", icon: "feed", to: "/annonces/mes-annonces" },
         isStudent(user) && verified && { label: "Mes dépôts", icon: "book", to: "/ressources/mes-depots" },
         { label: "Changer de mot de passe", icon: "key", to: "/mot-de-passe" },

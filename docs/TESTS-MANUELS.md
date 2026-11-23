@@ -525,8 +525,10 @@ pas d'onglet « Salles », pas de liens de salles, et toutes les routes des sall
 
 ## 17. Réseau : profils, connexions, blocage, publications (onglet **Réseau**)
 
-Navigation : sur ordinateur **Accueil · Emploi du temps · Réseau · Salles · Ressources · Clubs · Groupes · Moi** ;
-sur mobile **Accueil · Emploi (Ma semaine | Salles) · Réseau · Ressources · Menu** (Clubs, Groupes, Ma classe,
+Navigation : barre sur **toute la largeur** (logo et recherche à gauche, onglets à droite), 7 onglets au plus sur ordinateur :
+**Accueil · Emploi du temps (Ma semaine | Salles libres) · Réseau · Cours (si inscrit) · Ressources · Communauté (Clubs |
+Groupes) · Notifications · Moi** ; **Ma classe** (délégué) et **Salles libres** (enseignant) sont dans le menu **Moi**. Sur
+mobile **Accueil · Emploi (Ma semaine | Salles libres) · Réseau · Ressources · Menu** (Mes cours, Clubs, Groupes, Ma classe,
 Paramètres). L'ancienne page Profil s'appelle **Paramètres** (`/parametres`) ; `/profil` ouvre ton profil public.
 Seed : `etudiant.verifie` est connectée à `delegue`, `club.responsable` et `etudiant.td2`, a **reçu** une demande de
 `club.redacteur` (avec un petit mot), en a **envoyé** une à `etudiant.mpsd`, et a **bloqué** `etudiant.invite`.

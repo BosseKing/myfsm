@@ -1,6 +1,6 @@
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { useEffect, useRef, useState, type ReactNode } from "react";
-import { Link, useNavigate, useParams, useSearchParams } from "react-router";
+import { Link, NavLink, useNavigate, useParams, useSearchParams } from "react-router";
 import { api, call } from "../api/client";
 import { isStudent } from "../auth/session";
 import { useMe } from "../auth/useMe";
@@ -56,6 +56,7 @@ export function ClubsPage() {
 
   return (
     <main className="page page-wide-md">
+      <CommunityTabs />
       <header className="res-head">
         <div>
           <h1>Clubs</h1>
@@ -121,6 +122,7 @@ export function GroupsPage() {
 
   return (
     <main className="page page-wide-md">
+      <CommunityTabs />
       <header className="res-head">
         <div>
           <h1>Groupes</h1>
@@ -332,5 +334,15 @@ export function PostPage() {
         </aside>
       </div>
     </main>
+  );
+}
+
+/** Onglet « Communauté » de l'en-tête : Clubs | Groupes. */
+function CommunityTabs() {
+  return (
+    <nav className="sub-tabs" aria-label="Communauté">
+      <NavLink to="/clubs">Clubs</NavLink>
+      <NavLink to="/groupes">Groupes</NavLink>
+    </nav>
   );
 }

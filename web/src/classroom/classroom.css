@@ -140,9 +140,4 @@
 }
 .admin-storage { margin-top: var(--space-4); }
 
-/* En-tête : onglets un peu plus serrés quand l'onglet « Cours » s'ajoute (la recherche garde sa place). */
-@media (min-width: 980px) and (max-width: 1439px) {
-  .app-header .main-nav a { min-width: 66px; padding: 0 var(--space-1); }
-  .app-header .nb-trigger, .me-menu .menu-trigger { min-width: 66px; }
-}
 .cl-grade-form textarea, .cl-grade-form input { width: 100%; }

@@ -22,6 +22,7 @@ public static class ResourcesModule
         services.AddScoped<ResourceService>();
         services.AddScoped<FsmHub.Modules.Interactions.Contracts.IInteractionModule, ResourceInteractions>();
         services.AddScoped<IResourceFeed, ResourceFeed>();
+        services.AddScoped<IResourceLinks, ResourceLinks>();
         services.AddScoped<FsmHub.SharedKernel.Abstractions.IStorageUsage, ResourceStorageUsage>();
         services.AddScoped<FsmHub.Modules.Notifications.Contracts.INotificationSourceProvider, ResourceNotificationSources>();
         services.AddScoped<FsmHub.SharedKernel.Search.ISearchProvider, ResourceSearchProvider>();

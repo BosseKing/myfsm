@@ -47,7 +47,8 @@ public sealed record AnnouncementDetail(
     bool CanModerate,
     int ReportCount,
     bool ReportedByMe,
-    string? RemovalReason);
+    string? RemovalReason,
+    IReadOnlyList<FsmHub.Modules.Resources.Contracts.ResourceLink> Resources);
 
 /// <summary>
 /// Création ou modification. IsImportant : épinglée jusqu'à PinnedUntil (30 jours au plus).
@@ -62,7 +63,8 @@ public sealed record AnnouncementRequest(
     bool IsImportant,
     DateTimeOffset? PinnedUntil,
     DateTimeOffset? ExpiresAt,
-    bool CommentsEnabled = true);
+    bool CommentsEnabled = true,
+    IReadOnlyList<Guid>? ResourceIds = null);
 
 /// <summary>
 /// Ce que l'appelant peut publier. AnyTarget : enseignant ou admin (arbre complet des classes).

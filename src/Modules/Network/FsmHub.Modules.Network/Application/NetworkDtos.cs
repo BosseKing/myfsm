@@ -134,7 +134,8 @@ public sealed record NetworkPostRequest(
     [property: MaxLength(NetworkLimits.PostBodyMax)] string? Body,
     NetworkVisibility Visibility,
     IReadOnlyList<Guid>? ImageIds,
-    string? VideoUrl);
+    string? VideoUrl,
+    IReadOnlyList<Guid>? ResourceIds = null);
 
 public sealed record UploadedImage(Guid Id, string Url, int Width, int Height);
 

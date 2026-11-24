@@ -42,3 +42,24 @@ public interface IResourceFeed
     /// <summary>Ressources visibles déposées par ce compte sous son nom (les dépôts anonymes ne sont jamais comptés).</summary>
     Task<SharedResourcePage> SharedByAsync(Guid uploaderId, int take, CancellationToken cancellationToken = default);
 }
+
+/// <summary>Ressource jointe à une annonce ou à une publication : un lien vers la ressource, jamais une copie du fichier.</summary>
+public sealed record ResourceLink(Guid Id, string Title, string Type, string SubjectName, string Program, int Level);
+
+public static class ResourceLinkRules
+{
+    /// <summary>Ressources jointes au plus par annonce ou publication.</summary>
+    public const int Max = 3;
+}
+
+/// <summary>
+/// Ressources jointes : seules les ressources en ligne sont renvoyées (une ressource retirée ou supprimée ensuite
+/// disparaît simplement du lien). Toute ressource en ligne est lisible par les comptes vérifiés.
+/// </summary>
+public interface IResourceLinks
+{
+    Task<IReadOnlyDictionary<Guid, ResourceLink>> VisibleAsync(IReadOnlyCollection<Guid> ids, CancellationToken cancellationToken = default);
+
+    /// <summary>Liste à enregistrer (sans doublons, dans l'ordre), ou null : plus de ResourceLinkRules.Max ressources, ou une ressource absente ou hors ligne.</summary>
+    Task<List<Guid>?> CheckAsync(IReadOnlyList<Guid>? ids, CancellationToken cancellationToken = default);
+}

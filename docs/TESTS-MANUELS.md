@@ -813,6 +813,22 @@ et `enseignant2@example.com` (co-enseignant), deux chapitres de supports et troi
 cours » dans l'appli) : nouveau devoir, nouveau support, note publiée, commentaire de l'enseignant, prolongation,
 rappel 24 h avant la date limite **seulement si rien n'est rendu** (pendant les heures calmes, il part à 07:00).
 
+## 21. Bouton « Publier » et ressources jointes
+
+1. `etudiant.verifie@example.com` → en-tête : bouton **Publier** (sur mobile, le « + ») → ✅ une fenêtre propose
+   seulement ce qui m'est permis : **Publication sur le réseau**, mes groupes (**Projet tutoré L1**, **Révisions
+   Analyse 1**), **Ressource**. Pas d'« Annonce » pour un étudiant, ni de club dont je ne suis pas dans l'équipe
+   (`club.responsable@example.com` voit, lui, le **Club Robotique**).
+2. `delegue@example.com` → **Publier** → ✅ « Annonce » apparaît en plus (pour sa classe, son TD…).
+   `enseignant@example.com` → ✅ « Annonce » (filière, niveau, toute la fac).
+3. **Publication sur le réseau** → la fenêtre de rédaction s'ouvre → **Joindre une ressource** → onglet « Ma filière »
+   (recherche) ou « Mes dépôts » → **Joindre** → ✅ elle apparaît dans le formulaire (3 au plus, ✕ pour la retirer) →
+   Publier → ✅ dans le fil, un encadré mène à la page de la ressource. Une publication avec seulement une ressource
+   (sans texte) est acceptée. Le seed en a déjà créé une : « Mon résumé est en ligne… ».
+4. Même chose dans une **annonce** (étape « Pièces jointes ») et dans une **publication de club ou de groupe**.
+5. Admin → retirer la ressource jointe (Modération → Ressources) → ✅ le lien disparaît de la publication et de
+   l'annonce, le reste ne bouge pas (le fichier n'a jamais été copié).
+
 ## Couvert uniquement par les tests automatiques
 
 `dotnet test` (Docker requis) : clubs et groupes (nom unique sans accents ni casse, passation obligatoire avant de

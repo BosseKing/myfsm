@@ -23,6 +23,7 @@ internal sealed partial class AnnouncementService(
     IUserDirectory users,
     AnnouncementNotifications notifications,
     IInteractions interactions,
+    FsmHub.Modules.Resources.Contracts.IResourceLinks resourceLinks,
     TimeProvider clock,
     ILogger<AnnouncementService> logger)
 {
@@ -153,7 +154,8 @@ internal sealed partial class AnnouncementService(
             caller.IsAdmin,
             reportCount,
             reportedByMe,
-            removal);
+            removal,
+            a.ResourceIds.Count == 0 ? [] : a.ResourceIds.Select((await resourceLinks.VisibleAsync(a.ResourceIds, ct)).GetValueOrDefault).OfType<FsmHub.Modules.Resources.Contracts.ResourceLink>().ToList());
     }
 
     public async Task<IReadOnlyList<RevisionDto>> RevisionsAsync(Caller caller, Guid id, CancellationToken ct)
@@ -264,6 +266,7 @@ internal sealed partial class AnnouncementService(
             await EnsurePinAllowedAsync(caller, null, ct);
         }
 
+        var resourceIds = await ResourceIdsAsync(request, ct);
         var me = await users.FindAsync(caller.UserId, ct);
         var a = new Announcement
         {
@@ -279,6 +282,7 @@ internal sealed partial class AnnouncementService(
             PinnedUntil = pinnedUntil,
             ExpiresAt = expiresAt,
             CommentsEnabled = request.CommentsEnabled,
+            ResourceIds = resourceIds,
             Status = AnnouncementStatus.Visible,
             CreatedAt = now,
             UpdatedAt = now,
@@ -328,6 +332,7 @@ internal sealed partial class AnnouncementService(
         a.PinnedUntil = pinnedUntil;
         a.ExpiresAt = expiresAt;
         a.CommentsEnabled = request.CommentsEnabled;
+        a.ResourceIds = await ResourceIdsAsync(request, ct);
         a.UpdatedAt = now;
 
         db.Targets.RemoveRange(a.Targets);
@@ -478,6 +483,12 @@ internal sealed partial class AnnouncementService(
             a.AuthorRole, a.Targets.Select(t => t.Label).ToList(), a.IsImportant, a.Status == AnnouncementStatus.Visible && a.IsPinnedAt(now),
             a.PinnedUntil, a.ExpiresAt, a.IsExpiredAt(now), a.CreatedAt, a.EditedAt, a.Files.Count(f => !f.BlobDeleted), a.CommentCount,
             a.Status, a.AuthorId == caller.UserId, a.AuthorId != caller.UserId && a.CreatedAt > since, a.LastCommentAt);
+
+    /// <summary>Ressources jointes : 3 au plus, en ligne (un lien, jamais une copie du fichier).</summary>
+    private async Task<List<Guid>> ResourceIdsAsync(AnnouncementRequest request, CancellationToken ct) =>
+        await resourceLinks.CheckAsync(request.ResourceIds, ct)
+            ?? throw new AnnouncementException(400, "invalid_resources",
+                $"Joins au plus {FsmHub.Modules.Resources.Contracts.ResourceLinkRules.Max} ressources, encore en ligne.");
 
     internal static AnnouncementException NotFound() => new(404, "announcement_not_found", "Annonce introuvable.");
 

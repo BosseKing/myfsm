@@ -9,6 +9,7 @@ import { Markdown, ReportBox } from "../announcements/components";
 import { formatRelative } from "../announcements/announcements";
 import { Images, VideoBlock } from "../communities/components";
 import { CommentsSection, useThreads } from "../interactions/Comments";
+import { ResourceLinkList, ResourcePicker, type ResourceLink } from "../resources/ResourceLinks";
 import { confirmAction, EmptyState, Skeleton, SkeletonFeed, toast } from "../components/Feedback";
 import { Icon } from "../components/Icon";
 import { Modal } from "../components/Modal";
@@ -126,6 +127,7 @@ export function NetworkPostCard({ post, onChanged, detail }: { post: NetworkPost
         {p.body && <div className="p-body"><Markdown source={p.body} /></div>}
         {p.images.length > 0 && <div className="s-media"><Images images={p.images.map((i) => ({ id: i.id, url: i.url, width: i.width, height: i.height }))} /></div>}
         {p.video && <div className="s-media"><VideoBlock video={vidVideo(p.video)} /></div>}
+        <ResourceLinkList links={p.resources} />
         {p.reportedByMe && <p className="s-note"><Icon name="flag" size={14} /> Signalement transmis.</p>}
         {reporting && <ReportBox title="Signaler cette publication" pending={report.isPending} error={report.error}
           onSubmit={(reason, comment) => report.mutate({ reason, comment })} onCancel={() => setReporting(false)} />}
@@ -224,11 +226,12 @@ export function PostEditor({ post, onClose, onSaved }: { post?: NetworkPost; onC
   const [visibility, setVisibility] = useState<NetworkVisibility>(post?.visibility ?? rememberedVisibility());
   const [progress, setProgress] = useState<number | null>(null);
   const [uploadError, setUploadError] = useState<unknown>(null);
+  const [resources, setResources] = useState<ResourceLink[]>(post?.resources ?? []);
   const input = useRef<HTMLInputElement>(null);
 
   const save = useMutation({
     mutationFn: () => {
-      const payload = { body, visibility, imageIds: images.map((i) => i.id), videoUrl: link.trim() || null };
+      const payload = { body, visibility, imageIds: images.map((i) => i.id), videoUrl: link.trim() || null, resourceIds: resources.map((r) => r.id) };
       return post
         ? call(api.PUT("/api/network/posts/{id}", { params: { path: { id: post.id } }, body: payload }))
         : call(api.POST("/api/network/posts", { body: payload }));
@@ -249,7 +252,7 @@ export function PostEditor({ post, onClose, onSaved }: { post?: NetworkPost; onC
   };
 
   const busy = progress !== null;
-  const can = (body.trim() || images.length > 0 || link.trim()) && !busy && !save.isPending;
+  const can = (body.trim() || images.length > 0 || link.trim() || resources.length > 0) && !busy && !save.isPending;
   return (
     <Modal title={post ? "Modifier la publication" : "Créer une publication"} onClose={onClose}
       footer={<>
@@ -301,6 +304,7 @@ export function PostEditor({ post, onClose, onSaved }: { post?: NetworkPost; onC
           <input ref={input} type="file" accept="image/jpeg,image/png" multiple hidden onChange={(e) => void addImages(e.target.files)} />
           <span className="muted small net-editor-limit">{images.length}/10 images</span>
         </div>
+        <ResourcePicker value={resources} onChange={setResources} />
         <ErrorAlert error={uploadError ?? save.error} />
       </div>
     </Modal>

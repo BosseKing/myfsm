@@ -24,6 +24,7 @@ internal sealed partial class PostService(
     IPostingSuspension suspensions,
     CommunityNotifications notifications,
     IInteractions interactions,
+    FsmHub.Modules.Resources.Contracts.IResourceLinks resourceLinks,
     VideoQueueSignal videoQueue,
     TimeProvider clock,
     ILogger<PostService> logger)
@@ -571,7 +572,11 @@ internal sealed partial class PostService(
             post.Status = video.VideoState == VideoState.Prete ? PostStatus.Visible : PostStatus.EnTraitement;
         }
 
-        if (post.Body.Length == 0 && post.Media.Count == 0 && post.VideoProvider is null)
+        // Ressources jointes : 3 au plus, en ligne (un lien, jamais une copie du fichier).
+        post.ResourceIds = await resourceLinks.CheckAsync(request.ResourceIds, ct)
+            ?? throw new CommunityException(400, "invalid_resources",
+                $"Joins au plus {FsmHub.Modules.Resources.Contracts.ResourceLinkRules.Max} ressources, encore en ligne.");
+        if (post.Body.Length == 0 && post.Media.Count == 0 && post.VideoProvider is null && post.ResourceIds.Count == 0)
         {
             throw new CommunityException(400, "empty_post", "Écris un texte ou ajoute une image ou une vidéo.");
         }
@@ -663,6 +668,7 @@ internal sealed partial class PostService(
         var reported = await interactions.ReportedByAsync(caller.UserId, CommunityContent.Module, CommunityContent.PostType, ids, ct);
         var logo = await communities.ImageUrlAsync(c.ImageId, ct);
         var manager = me is not null && CommunityPolicy.CanManage(me.Role);
+        var links = await resourceLinks.VisibleAsync(posts.SelectMany(p => p.ResourceIds).Distinct().ToList(), ct);
         var result = new List<PostDto>();
         foreach (var p in posts)
         {
@@ -689,7 +695,8 @@ internal sealed partial class PostService(
             var feed = new FeedPost(p.Id, c.Id, c.Kind.ToString(), c.Name, c.Slug, logo,
                 PersonNames.Display(p.AuthorFirstName, p.AuthorLastName, p.AuthorRole), p.Kind.ToString(), p.Body, images, video,
                 p.EventStartsAt is { } start ? new FeedPostEvent(start, p.EventPlace, p.InterestedCount, interested.Contains(p.Id)) : null,
-                p.CommentCount, p.CreatedAt, p.EditedAt, !mine && p.CreatedAt > since);
+                p.CommentCount, p.CreatedAt, p.EditedAt, !mine && p.CreatedAt > since,
+                p.ResourceIds.Select(links.GetValueOrDefault).OfType<FsmHub.Modules.Resources.Contracts.ResourceLink>().ToList());
             result.Add(new PostDto(feed, p.Status, file?.VideoState, mine ? file?.Error : null, mine,
                 mine && p.Status is not (PostStatus.Retiree or PostStatus.Supprimee), mine || manager,
                 !mine && p.Status == PostStatus.Visible && !reported.Contains(p.Id), reported.Contains(p.Id),

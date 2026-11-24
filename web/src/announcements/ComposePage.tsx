@@ -8,6 +8,7 @@ import { Alert, Button, ErrorAlert } from "../components/ui";
 import { SkeletonCard } from "../components/Feedback";
 import { ChoiceCard, FormPage, FormSection, SubmitBar, Switch } from "../components/Form";
 import { BackLink } from "../components/Social";
+import { ResourcePicker, type ResourceLink } from "../resources/ResourceLinks";
 import { useMe } from "../auth/useMe";
 import {
   addDaysTunis, attachmentLabel, CATEGORIES, endOfDayTunis, KIND_LABELS, toDayTunis, uploadAttachment, usePublishOptions,
@@ -52,6 +53,7 @@ export function ComposePage() {
   const [expires, setExpires] = useState(false);
   const [expiresAt, setExpiresAt] = useState(addDaysTunis(14));
   const [commentsEnabled, setCommentsEnabled] = useState(true);
+  const [resources, setResources] = useState<ResourceLink[]>([]);
   const [loaded, setLoaded] = useState(!editing);
 
   useEffect(() => {
@@ -67,6 +69,7 @@ export function ComposePage() {
     setExpires(!!d.announcement.expiresAt);
     if (d.announcement.expiresAt) setExpiresAt(toDayTunis(d.announcement.expiresAt));
     setCommentsEnabled(d.commentsEnabled);
+    setResources(d.resources);
     setLoaded(true);
   }, [existing.data, loaded]);
 
@@ -80,6 +83,7 @@ export function ComposePage() {
         pinnedUntil: important ? endOfDayTunis(pinnedUntil) : null,
         expiresAt: expires ? endOfDayTunis(expiresAt) : null,
         commentsEnabled,
+        resourceIds: resources.map((r) => r.id),
       };
       return editing
         ? call(api.PUT("/api/announcements/{id}", { params: { path: { id: id! } }, body: payload }))
@@ -152,6 +156,7 @@ export function ComposePage() {
 
         <FormSection step={4} title="Pièces jointes" hint={`Facultatif · ${MAX_FILES} fichiers au plus · PDF, JPG, PNG, DOCX, PPTX · 20 Mo chacun`}>
           <Attachments files={files} setFiles={setFiles} />
+          <ResourcePicker value={resources} onChange={setResources} />
         </FormSection>
 
         <FormSection step={5} title="Options">

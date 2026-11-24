@@ -15,6 +15,7 @@ import { CommentsSection, useThreads } from "../interactions/Comments";
 import { Skeleton, toast } from "../components/Feedback";
 import type { Schemas } from "../api/client";
 import { Alert, Button, ErrorAlert } from "../components/ui";
+import { ResourceLinkList, ResourcePicker, type ResourceLink } from "../resources/ResourceLinks";
 import { formatDateTime } from "../format";
 import {
   categoryLabel, communityPath, followerCount, initials, memberCount, uploadPostImage, uploadVideo, videoDuration,
@@ -205,6 +206,7 @@ export function PostCard({ dto, post, showCommunity = true, onChange, menu, extr
       {event && <EventInfo event={event} />}
       {post.images.length > 0 && <div className="s-media"><Images images={post.images} /></div>}
       {post.video && <div className="s-media"><VideoBlock video={post.video} /></div>}
+      <ResourceLinkList links={post.resources} />
       <ErrorAlert error={interest.error} />
       {extra}
     </SocialCard>
@@ -258,11 +260,12 @@ export function PostComposer({ community, onPublished }: { community: CommunityD
   const [place, setPlace] = useState("");
   const [progress, setProgress] = useState<number | null>(null);
   const [error, setError] = useState<unknown>(null);
+  const [resources, setResources] = useState<ResourceLink[]>([]);
   const [open, setOpen] = useState(false);
   const imageInput = useRef<HTMLInputElement>(null);
   const videoInput = useRef<HTMLInputElement>(null);
 
-  const reset = () => { setBody(""); setImages([]); setLink(""); setVideo(null); setEvent(false); setEventDate(""); setPlace(""); setOpen(false); };
+  const reset = () => { setBody(""); setImages([]); setLink(""); setVideo(null); setEvent(false); setEventDate(""); setPlace(""); setResources([]); setOpen(false); };
   const publish = useMutation({
     mutationFn: () => call(api.POST("/api/communities/{id}/posts", {
       params: { path: { id: c.id } },
@@ -271,6 +274,7 @@ export function PostComposer({ community, onPublished }: { community: CommunityD
         kind: event ? "Evenement" : "Texte",
         eventStartsAt: event && eventDate ? `${eventDate}T${eventTime}:00+01:00` : null,
         eventPlace: event ? place || null : null,
+        resourceIds: resources.map((r) => r.id),
       },
     })),
     onSuccess: () => { reset(); onPublished(); },
@@ -311,7 +315,7 @@ export function PostComposer({ community, onPublished }: { community: CommunityD
   }
 
   const busy = progress !== null;
-  const canPublish = (body.trim() || images.length || video || link.trim()) && (!event || eventDate) && !busy;
+  const canPublish = (body.trim() || images.length || video || link.trim() || resources.length) && (!event || eventDate) && !busy;
   return (
     <form className="card form composer" onSubmit={(e) => { e.preventDefault(); if (canPublish) publish.mutate(); }}>
       <label className="field">
@@ -337,6 +341,8 @@ export function PostComposer({ community, onPublished }: { community: CommunityD
           <input type="url" inputMode="url" value={link} placeholder="https://youtu.be/…" onChange={(e) => setLink(e.target.value)} />
         </label>
       )}
+
+      <ResourcePicker value={resources} onChange={setResources} />
 
       {isClub && (
         <label className="check">

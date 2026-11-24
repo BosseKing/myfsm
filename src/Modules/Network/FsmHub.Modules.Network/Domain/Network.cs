@@ -115,6 +115,10 @@ public sealed class Post
     public string? VideoRef { get; set; }
     public NetworkPostStatus Status { get; set; }
     public bool CommentsEnabled { get; set; } = true;
+
+    /// <summary>Ressources jointes (liens vers des ressources en ligne, 3 au plus) : jamais de copie du fichier.</summary>
+    public List<Guid> ResourceIds { get; set; } = [];
+
     public int LikeCount { get; set; }
 
     /// <summary>Commentaires visibles (recopié du moteur d'interactions à chaque changement, pour les listes).</summary>

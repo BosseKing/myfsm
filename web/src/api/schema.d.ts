@@ -3921,6 +3921,7 @@ export interface components {
             reportCount: number;
             reportedByMe: boolean;
             removalReason: null | string;
+            resources: components["schemas"]["ResourceLink"][];
         };
         /**
          * @description Création ou modification. IsImportant : épinglée jusqu'à PinnedUntil (30 jours au plus).
@@ -3939,6 +3940,7 @@ export interface components {
             expiresAt: null | string;
             /** @default true */
             commentsEnabled: boolean;
+            resourceIds?: null | string[];
         };
         /** @description Chiffres des annonces pour le tableau de bord de l'administration. */
         AnnouncementStatsResponse: {
@@ -4566,6 +4568,7 @@ export interface components {
             /** Format: date-time */
             editedAt: null | string;
             isNew: boolean;
+            resources: components["schemas"]["ResourceLink"][];
         };
         FeedPostEvent: {
             /** Format: date-time */
@@ -5100,6 +5103,7 @@ export interface components {
             /** Format: date-time */
             editedAt: null | string;
             isNew: boolean;
+            resources: components["schemas"]["ResourceLink"][];
         };
         /**
          * @description Texte en Markdown limité ; 10 images au plus (envoyées avant via /images) ; lien YouTube ou Facebook facultatif.
@@ -5110,6 +5114,7 @@ export interface components {
             visibility: components["schemas"]["NetworkVisibility"];
             imageIds: null | string[];
             videoUrl: null | string;
+            resourceIds?: null | string[];
         };
         /** @enum {unknown} */
         NetworkPostStatus: "Visible" | "Masquee" | "Retiree" | "Supprimee";
@@ -5322,6 +5327,7 @@ export interface components {
             /** Format: date-time */
             eventStartsAt?: null | string;
             eventPlace?: null | string;
+            resourceIds?: null | string[];
         };
         /** @enum {unknown} */
         PostStatus: "Visible" | "EnTraitement" | "Echec" | "Masquee" | "Retiree" | "Supprimee";
@@ -5561,6 +5567,17 @@ export interface components {
             /** Format: int32 */
             newCount: number;
             latestTitles: string[];
+        };
+        /** @description Ressource jointe à une annonce ou à une publication : un lien vers la ressource, jamais une copie du fichier. */
+        ResourceLink: {
+            /** Format: uuid */
+            id: string;
+            title: string;
+            type: string;
+            subjectName: string;
+            program: string;
+            /** Format: int32 */
+            level: number;
         };
         /**
          * @description Uploader : « Yasmine B. », nom complet d'un enseignant, ou « Anonyme » (les modérateurs voient le vrai nom).

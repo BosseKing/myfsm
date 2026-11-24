@@ -80,7 +80,8 @@ public sealed record NetworkPost(
     bool ReportedByMe,
     DateTimeOffset CreatedAt,
     DateTimeOffset? EditedAt,
-    bool IsNew);
+    bool IsNew,
+    IReadOnlyList<FsmHub.Modules.Resources.Contracts.ResourceLink> Resources);
 
 /// <summary>Publications de mes connexions et publications « Toute la FSM », de la plus récente à la plus ancienne.</summary>
 public interface INetworkFeed

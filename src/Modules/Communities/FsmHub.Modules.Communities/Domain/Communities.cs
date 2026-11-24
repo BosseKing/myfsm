@@ -218,6 +218,10 @@ public sealed class Post
     public string? VideoRef { get; set; }
     public DateTimeOffset? EventStartsAt { get; set; }
     public string? EventPlace { get; set; }
+
+    /// <summary>Ressources jointes (liens vers des ressources en ligne, 3 au plus) : jamais de copie du fichier.</summary>
+    public List<Guid> ResourceIds { get; set; } = [];
+
     public PostStatus Status { get; set; }
     public int InterestedCount { get; set; }
 

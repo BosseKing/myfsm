@@ -1,3 +1,6 @@
 <Project Sdk="Microsoft.NET.Sdk">
   <!-- API publique du module Communities (clubs et groupes) : seule dépendance autorisée pour les autres modules. -->
+  <ItemGroup>
+    <ProjectReference Include="..\..\Resources\FsmHub.Modules.Resources.Contracts\FsmHub.Modules.Resources.Contracts.csproj" />
+  </ItemGroup>
 </Project>

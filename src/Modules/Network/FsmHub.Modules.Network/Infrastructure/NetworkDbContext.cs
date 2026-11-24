@@ -67,6 +67,7 @@ internal sealed class NetworkDbContext(DbContextOptions<NetworkDbContext> option
         modelBuilder.Entity<Post>(b =>
         {
             b.ToTable("posts");
+            b.Property(p => p.ResourceIds).HasDefaultValueSql("'{}'::uuid[]");
             b.HasKey(p => p.Id);
             b.Property(p => p.Id).ValueGeneratedNever();
             b.Property(p => p.Body).HasMaxLength(NetworkLimits.PostBodyMax);

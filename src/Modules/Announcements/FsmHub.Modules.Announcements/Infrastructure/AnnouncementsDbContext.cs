@@ -22,6 +22,7 @@ internal sealed class AnnouncementsDbContext(DbContextOptions<AnnouncementsDbCon
         modelBuilder.Entity<Announcement>(b =>
         {
             b.ToTable("announcements");
+            b.Property(a => a.ResourceIds).HasDefaultValueSql("'{}'::uuid[]");
             b.HasKey(a => a.Id);
             b.Property(a => a.Id).ValueGeneratedNever();
             b.Property(a => a.AuthorFirstName).HasMaxLength(100);

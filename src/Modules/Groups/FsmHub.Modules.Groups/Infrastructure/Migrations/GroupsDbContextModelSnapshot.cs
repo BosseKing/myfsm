@@ -31,7 +31,9 @@ namespace FsmHub.Modules.Groups.Infrastructure.Migrations
                         .HasColumnName("id");
 
                     b.Property<bool>("AcademicYearChanged")
+                        .ValueGeneratedOnAdd()
                         .HasColumnType("boolean")
+                        .HasDefaultValue(false)
                         .HasColumnName("academic_year_changed");
 
                     b.Property<int>("ActiveBefore")
@@ -61,8 +63,10 @@ namespace FsmHub.Modules.Groups.Infrastructure.Migrations
 
                     b.PrimitiveCollection<List<string>>("GroupsWithoutReplacement")
                         .IsRequired()
+                        .ValueGeneratedOnAdd()
                         .HasColumnType("text[]")
-                        .HasColumnName("groups_without_replacement");
+                        .HasColumnName("groups_without_replacement")
+                        .HasDefaultValueSql("'{}'::text[]");
 
                     b.Property<bool>("GuardTriggered")
                         .HasColumnType("boolean")
@@ -78,8 +82,10 @@ namespace FsmHub.Modules.Groups.Infrastructure.Migrations
 
                     b.PrimitiveCollection<List<string>>("ReassignedGroups")
                         .IsRequired()
+                        .ValueGeneratedOnAdd()
                         .HasColumnType("text[]")
-                        .HasColumnName("reassigned_groups");
+                        .HasColumnName("reassigned_groups")
+                        .HasDefaultValueSql("'{}'::text[]");
 
                     b.Property<int>("Received")
                         .HasColumnType("integer")
@@ -96,11 +102,15 @@ namespace FsmHub.Modules.Groups.Infrastructure.Migrations
                         .HasColumnName("started_at");
 
                     b.Property<int>("StudentsFlaggedForReselection")
+                        .ValueGeneratedOnAdd()
                         .HasColumnType("integer")
+                        .HasDefaultValue(0)
                         .HasColumnName("students_flagged_for_reselection");
 
                     b.Property<int>("StudentsReassigned")
+                        .ValueGeneratedOnAdd()
                         .HasColumnType("integer")
+                        .HasDefaultValue(0)
                         .HasColumnName("students_reassigned");
 
                     b.Property<bool>("Succeeded")

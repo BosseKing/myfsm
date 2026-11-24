@@ -25,6 +25,7 @@ public static class ClassroomModule
         services.AddScoped<ContentService>();
         services.AddScoped<ExportService>();
         services.AddScoped<FsmHub.Modules.Notifications.Contracts.ICourseAudience, CourseAudience>();
+        services.AddScoped<FsmHub.Modules.Interactions.Contracts.IInteractionModule, ClassroomInteractions>();
         services.AddScoped<FsmHub.Modules.Notifications.Contracts.INotificationSourceProvider, ClassroomNotificationSources>();
         services.AddScoped<FsmHub.Modules.Groups.Contracts.IGroupMembershipHandler, ClassroomGroupHandler>();
         services.AddScoped<FsmHub.SharedKernel.Abstractions.IStorageUsage, ClassroomStorageUsage>();

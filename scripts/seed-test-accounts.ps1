@@ -663,7 +663,7 @@ else {
         # Flux : une annonce, un commentaire.
         $post = Invoke-Api POST "$ApiUrl/api/classroom/courses/$courseId/posts" @{ body = "Bienvenue ! Le premier TP a lieu **jeudi à 10 h** en salle 102. Pensez à imprimer l'énoncé." } $teacherToken
         Assert-Status $post 200 'Annonce du cours'
-        $null = Invoke-Api POST "$ApiUrl/api/classroom/posts/$($post.Body.id)/comments" @{ body = 'Faut-il apporter une calculatrice ?'; parentId = $null } $tok['etudiant.verifie']
+        $null = Invoke-Api POST "$ApiUrl/api/interactions/comments" @{ content = @{ module = 'Classroom'; type = 'Post'; id = $post.Body.id }; body = 'Faut-il apporter une calculatrice ?'; parentId = $null } $tok['etudiant.verifie']
 
         # Supports : deux chapitres (fichier, lien, texte).
         $chapters = (Invoke-Api POST "$ApiUrl/api/classroom/courses/$courseId/chapters" @{ title = 'Chapitre 1 — Les diodes' } $teacherToken).Body

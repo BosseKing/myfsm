@@ -15,8 +15,6 @@ internal sealed class ClassroomDbContext(DbContextOptions<ClassroomDbContext> op
     public DbSet<CourseClass> Classes => Set<CourseClass>();
     public DbSet<CourseMember> Members => Set<CourseMember>();
     public DbSet<CoursePost> Posts => Set<CoursePost>();
-    public DbSet<PostComment> Comments => Set<PostComment>();
-    public DbSet<CommentReport> CommentReports => Set<CommentReport>();
     public DbSet<Chapter> Chapters => Set<Chapter>();
     public DbSet<Material> Materials => Set<Material>();
     public DbSet<CourseFile> Files => Set<CourseFile>();
@@ -90,23 +88,6 @@ internal sealed class ClassroomDbContext(DbContextOptions<ClassroomDbContext> op
             b.Property(p => p.Id).ValueGeneratedNever();
             b.Property(p => p.Body).HasMaxLength(ClassroomRules.PostMax);
             b.HasIndex(p => new { p.CourseId, p.CreatedAt });
-        });
-
-        modelBuilder.Entity<PostComment>(b =>
-        {
-            b.ToTable("post_comments");
-            b.HasKey(c => c.Id);
-            b.Property(c => c.Id).ValueGeneratedNever();
-            b.Property(c => c.Body).HasMaxLength(ClassroomRules.CommentMax);
-            b.Property(c => c.Status).HasConversion<string>().HasMaxLength(10);
-            b.HasIndex(c => new { c.PostId, c.CreatedAt });
-        });
-
-        modelBuilder.Entity<CommentReport>(b =>
-        {
-            b.ToTable("comment_reports");
-            b.HasKey(r => new { r.CommentId, r.ReporterId });
-            b.Property(r => r.Reason).HasConversion<string>().HasMaxLength(24);
         });
 
         modelBuilder.Entity<Chapter>(b =>

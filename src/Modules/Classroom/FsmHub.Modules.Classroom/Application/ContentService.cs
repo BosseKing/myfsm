@@ -6,8 +6,8 @@ using Microsoft.EntityFrameworkCore;
 namespace FsmHub.Modules.Classroom.Application;
 
 /// <summary>
-/// Flux du cours (annonces des enseignants, commentaires avec signalement et masquage à 3 signalements, comme
-/// ailleurs) et supports organisés par chapitres (fichiers, liens, texte).
+/// Flux du cours (annonces des enseignants ; commentaires et signalements : moteur d'interactions) et supports
+/// organisés par chapitres (fichiers, liens, texte).
 /// </summary>
 internal sealed class ContentService(
     IClassroomDb db,
@@ -18,28 +18,16 @@ internal sealed class ContentService(
 {
     // ======================= Flux =======================
 
+    /// <summary>Annonces du cours ; leurs commentaires viennent du moteur d'interactions (un appel groupé côté page).</summary>
     public async Task<IReadOnlyList<CoursePostDto>> FeedAsync(Caller caller, Guid courseId, CancellationToken ct)
     {
         var (course, role) = await ReadableAsync(caller, courseId, ct);
         var posts = await db.Posts.AsNoTracking().Where(p => p.CourseId == courseId && !p.Deleted)
             .OrderByDescending(p => p.CreatedAt).Take(100).ToListAsync(ct);
-        var postIds = posts.Select(p => p.Id).ToList();
-        var comments = await db.Comments.AsNoTracking().Where(c => postIds.Contains(c.PostId) && c.Status != CourseCommentStatus.Supprime)
-            .OrderBy(c => c.CreatedAt).ToListAsync(ct);
-        var commentIds = comments.Select(c => c.Id).ToList();
-        var myReports = await db.CommentReports.Where(r => r.ReporterId == caller.UserId && commentIds.Contains(r.CommentId)).Select(r => r.CommentId).ToListAsync(ct);
-        var teacherIds = await db.Teachers.Where(t => t.CourseId == courseId).Select(t => t.UserId).ToListAsync(ct);
-        var people = await users.FindManyAsync(posts.Select(p => p.AuthorId).Concat(comments.Select(c => c.AuthorId)).Distinct(), ct);
+        var people = await users.FindManyAsync(posts.Select(p => p.AuthorId).Distinct(), ct);
         PersonRef Person(Guid id) => new(id, people.TryGetValue(id, out var u) ? $"{u.FirstName} {u.LastName}" : "Compte supprimé");
-
-        var isTeacher = role.IsTeacher();
         var active = course.Status == CourseStatus.Actif;
-        return posts.Select(p => new CoursePostDto(p.Id, Person(p.AuthorId), p.Body, p.CreatedAt, p.EditedAt, isTeacher && active, active,
-            comments.Where(c => c.PostId == p.Id).Select(c => new CourseCommentDto(c.Id, c.ParentId, Person(c.AuthorId), teacherIds.Contains(c.AuthorId),
-                c.Status == CourseCommentStatus.Masque && !isTeacher ? null : c.Body, c.Status, c.CreatedAt,
-                active && (isTeacher || c.AuthorId == caller.UserId),
-                active && c.AuthorId != caller.UserId && c.Status == CourseCommentStatus.Visible && !myReports.Contains(c.Id),
-                myReports.Contains(c.Id))).ToList())).ToList();
+        return posts.Select(p => new CoursePostDto(p.Id, Person(p.AuthorId), p.Body, p.CreatedAt, p.EditedAt, role.IsTeacher() && active, active)).ToList();
     }
 
     public async Task<CoursePostDto> CreatePostAsync(Caller caller, Guid courseId, CoursePostRequest request, CancellationToken ct)
@@ -69,94 +57,6 @@ internal sealed class ContentService(
         await TeacherEditableAsync(caller, post.CourseId, ct);
         post.Deleted = true;
         await db.SaveChangesAsync(ct);
-    }
-
-    public async Task<IReadOnlyList<CoursePostDto>> CommentAsync(Caller caller, Guid postId, CourseCommentRequest request, CancellationToken ct)
-    {
-        var post = await db.Posts.FirstOrDefaultAsync(p => p.Id == postId && !p.Deleted, ct) ?? throw ClassroomException.NotFound("Publication introuvable.");
-        var (course, _) = await ReadableAsync(caller, post.CourseId, ct);
-        RequireActive(course);
-        PostComment? parent = null;
-        if (request.ParentId is { } parentId)
-        {
-            parent = await db.Comments.FirstOrDefaultAsync(c => c.Id == parentId && c.PostId == postId && c.Status == CourseCommentStatus.Visible, ct)
-                ?? throw ClassroomException.NotFound("Commentaire introuvable.");
-        }
-
-        var now = clock.GetUtcNow();
-        db.Comments.Add(new PostComment
-        {
-            Id = Guid.CreateVersion7(now),
-            PostId = postId,
-            CourseId = post.CourseId,
-            AuthorId = caller.UserId,
-            ParentId = parent?.ParentId ?? parent?.Id, // un seul niveau de réponses
-            Body = Text(request.Body, ClassroomRules.CommentMax),
-            Status = CourseCommentStatus.Visible,
-            CreatedAt = now,
-        });
-        await db.SaveChangesAsync(ct);
-        if (post.AuthorId != caller.UserId)
-        {
-            await ClassroomNotifications.PostCommentedAsync(notifier, course, post, caller.UserId, post.AuthorId, ct);
-        }
-
-        return await FeedAsync(caller, post.CourseId, ct);
-    }
-
-    public async Task<IReadOnlyList<CoursePostDto>> DeleteCommentAsync(Caller caller, Guid commentId, CancellationToken ct)
-    {
-        var comment = await db.Comments.FirstOrDefaultAsync(c => c.Id == commentId && c.Status != CourseCommentStatus.Supprime, ct)
-            ?? throw ClassroomException.NotFound("Commentaire introuvable.");
-        var (course, role) = await ReadableAsync(caller, comment.CourseId, ct);
-        RequireActive(course);
-        if (comment.AuthorId != caller.UserId && !role.IsTeacher())
-        {
-            throw new ClassroomException(403, "not_allowed", "Tu ne peux supprimer que tes commentaires.");
-        }
-
-        comment.Status = CourseCommentStatus.Supprime;
-        await db.SaveChangesAsync(ct);
-        return await FeedAsync(caller, comment.CourseId, ct);
-    }
-
-    /// <summary>Un signalement par compte ; masqué au 3e (les enseignants du cours le voient et décident).</summary>
-    public async Task<IReadOnlyList<CoursePostDto>> ReportCommentAsync(Caller caller, Guid commentId, CourseReportRequest request, CancellationToken ct)
-    {
-        var comment = await db.Comments.FirstOrDefaultAsync(c => c.Id == commentId && c.Status == CourseCommentStatus.Visible, ct)
-            ?? throw ClassroomException.NotFound("Commentaire introuvable.");
-        await ReadableAsync(caller, comment.CourseId, ct);
-        if (comment.AuthorId == caller.UserId)
-        {
-            throw new ClassroomException(400, "own_comment", "Tu ne peux pas signaler ton propre commentaire.");
-        }
-
-        if (await db.CommentReports.AnyAsync(r => r.CommentId == commentId && r.ReporterId == caller.UserId, ct))
-        {
-            throw new ClassroomException(409, "already_reported", "Tu as déjà signalé ce commentaire.");
-        }
-
-        db.CommentReports.Add(new CommentReport { CommentId = commentId, ReporterId = caller.UserId, Reason = request.Reason, CreatedAt = clock.GetUtcNow() });
-        comment.ReportCount++;
-        if (comment.ReportCount >= ModerationRules.ReportsToHide)
-        {
-            comment.Status = CourseCommentStatus.Masque;
-        }
-
-        await db.SaveChangesAsync(ct);
-        return await FeedAsync(caller, comment.CourseId, ct);
-    }
-
-    public async Task<IReadOnlyList<CoursePostDto>> RestoreCommentAsync(Caller caller, Guid commentId, CancellationToken ct)
-    {
-        var comment = await db.Comments.FirstOrDefaultAsync(c => c.Id == commentId && c.Status == CourseCommentStatus.Masque, ct)
-            ?? throw ClassroomException.NotFound("Commentaire introuvable.");
-        await TeacherEditableAsync(caller, comment.CourseId, ct);
-        comment.Status = CourseCommentStatus.Visible;
-        comment.ReportCount = 0;
-        await db.CommentReports.Where(r => r.CommentId == commentId).ExecuteDeleteAsync(ct);
-        await db.SaveChangesAsync(ct);
-        return await FeedAsync(caller, comment.CourseId, ct);
     }
 
     // ======================= Supports =======================

@@ -12,6 +12,8 @@ using FsmHub.Modules.Classroom.Infrastructure;
 using FsmHub.Modules.Groups.Infrastructure;
 using FsmHub.Modules.Identity.Application;
 using FsmHub.Modules.Identity.Domain;
+using FsmHub.Modules.Interactions.Application;
+using FsmHub.Modules.Interactions.Domain;
 using FsmHub.Modules.Notifications.Application;
 using FsmHub.Modules.Notifications.Contracts;
 using FsmHub.Modules.Notifications.Domain;
@@ -790,29 +792,51 @@ public sealed partial class ClassroomTests(ClassroomApiFactory factory) : IAsync
     }
 
     [Fact]
-    public async Task Course_feed_comments_follow_the_usual_rules()
+    public async Task Course_feed_comments_go_through_the_interactions_engine()
     {
         var teacher = await TeacherAsync();
         var course = await CourseAsync(teacher);
         var author = await StudentAsync();
+        var outsider = await StudentAsync(ClassC);
         var post = await OkAsync<CoursePostDto>(await Send(HttpMethod.Post, $"/api/classroom/courses/{course.Summary.Id}/posts", teacher.AccessToken, new CoursePostRequest("TP déplacé en salle 102.")));
         var student = await StudentAsync();
         Assert.Equal(HttpStatusCode.Forbidden, (await Send(HttpMethod.Post, $"/api/classroom/courses/{course.Summary.Id}/posts", student.AccessToken, new CoursePostRequest("Spam"))).StatusCode);
-        var feed = await OkAsync<List<CoursePostDto>>(await Send(HttpMethod.Post, $"/api/classroom/posts/{post.Id}/comments", author.AccessToken, new CourseCommentRequest("Merci !", null)));
-        var comment = feed[0].Comments.Single();
+        var content = new FsmHub.Modules.Interactions.Contracts.ContentRef("Classroom", "Post", post.Id);
+
+        // Un étudiant d'une autre classe : le contenu est absent (interdit) ; il ne peut pas commenter.
+        Assert.Empty(await OkAsync<List<InteractionThread>>(await Send(HttpMethod.Post, "/api/interactions/threads", outsider.AccessToken, new ThreadsRequest([content]))));
+        Assert.Equal(HttpStatusCode.NotFound, (await Send(HttpMethod.Post, "/api/interactions/comments", outsider.AccessToken, new NewCommentRequest(content, "Bonjour", null))).StatusCode);
+
+        var thread = await OkAsync<InteractionThread>(await Send(HttpMethod.Post, "/api/interactions/comments", author.AccessToken, new NewCommentRequest(content, "Merci !", null)));
+        var comment = thread.Comments.Single();
         await WaitForNotificationAsync(teacher, NotificationKind.CoursePostCommented);
+        await OkAsync<InteractionThread>(await Send(HttpMethod.Post, "/api/interactions/comments", teacher.AccessToken, new NewCommentRequest(content, "Avec plaisir", comment.Id)));
         for (var i = 0; i < ModerationRules.ReportsToHide; i++)
         {
             var reporter = await StudentAsync();
-            await OkAsync<List<CoursePostDto>>(await Send(HttpMethod.Post, $"/api/classroom/comments/{comment.Id}/reports", reporter.AccessToken, new CourseReportRequest(ReportReason.Inapproprie)));
+            Assert.Equal(HttpStatusCode.NoContent, (await Send(HttpMethod.Post, $"/api/interactions/comments/{comment.Id}/reports", reporter.AccessToken, new InteractionReportRequest(ReportReason.Inapproprie, null))).StatusCode);
         }
 
-        var hidden = (await OkAsync<List<CoursePostDto>>(await Send(HttpMethod.Get, $"/api/classroom/courses/{course.Summary.Id}/posts", student.AccessToken)))[0].Comments.Single();
-        Assert.Equal(CourseCommentStatus.Masque, hidden.Status);
+        var forStudent = (await OkAsync<List<InteractionThread>>(await Send(HttpMethod.Post, "/api/interactions/threads", student.AccessToken, new ThreadsRequest([content])))).Single();
+        var hidden = forStudent.Comments.Single(c => c.Id == comment.Id);
+        Assert.Equal(InteractionCommentStatus.Masque, hidden.Status);
         Assert.Null(hidden.Body);
-        Assert.Equal("Merci !", (await OkAsync<List<CoursePostDto>>(await Send(HttpMethod.Get, $"/api/classroom/courses/{course.Summary.Id}/posts", teacher.AccessToken)))[0].Comments.Single().Body);
-        var restored = await OkAsync<List<CoursePostDto>>(await Send(HttpMethod.Post, $"/api/classroom/comments/{comment.Id}/restore", teacher.AccessToken));
-        Assert.Equal(CourseCommentStatus.Visible, restored[0].Comments.Single().Status);
+        Assert.Equal(1, forStudent.Count); // seule la réponse reste visible
+        var queue = await OkAsync<List<CommentQueueItem>>(await Send(HttpMethod.Get, "/api/interactions/comments/queue?module=Classroom", teacher.AccessToken));
+        Assert.Contains(queue, q => q.Comment.Id == comment.Id && q.Comment.Body == "Merci !");
+        Assert.Empty(await OkAsync<List<CommentQueueItem>>(await Send(HttpMethod.Get, "/api/interactions/comments/queue?module=Classroom", student.AccessToken)));
+        Assert.Equal(HttpStatusCode.Forbidden, (await Send(HttpMethod.Post, $"/api/interactions/comments/{comment.Id}/moderation/restore", student.AccessToken, new CommentDecisionRequest(null, null))).StatusCode);
+        Assert.Equal(HttpStatusCode.NoContent, (await Send(HttpMethod.Post, $"/api/interactions/comments/{comment.Id}/moderation/restore", teacher.AccessToken, new CommentDecisionRequest(null, "Rien de grave"))).StatusCode);
+        Assert.Equal(InteractionCommentStatus.Visible, (await OkAsync<List<InteractionThread>>(await Send(HttpMethod.Post, "/api/interactions/threads", student.AccessToken, new ThreadsRequest([content])))).Single().Comments.Single(c => c.Id == comment.Id).Status);
+
+        // Limite commune : 30 commentaires par heure et par module (le Classroom n'en avait pas).
+        for (var i = 1; i < InteractionRules.CommentsPerHour; i++)
+        {
+            await OkAsync<InteractionThread>(await Send(HttpMethod.Post, "/api/interactions/comments", author.AccessToken, new NewCommentRequest(content, $"Message {i}", null)));
+        }
+
+        var tooMany = await Send(HttpMethod.Post, "/api/interactions/comments", author.AccessToken, new NewCommentRequest(content, "Un de trop", null));
+        await AssertProblemAsync(tooMany, HttpStatusCode.TooManyRequests, "comment_rate_limited");
     }
 }
 

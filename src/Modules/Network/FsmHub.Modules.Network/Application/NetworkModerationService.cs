@@ -24,7 +24,7 @@ internal sealed class NetworkModerationService(
     public async Task<IReadOnlyList<NetworkReportedItem>> QueueAsync(NetworkCaller caller, CancellationToken ct)
     {
         EnsureAdmin(caller);
-        var open = (await interactions.OpenReportsAsync(Module, ct))
+        var open = (await interactions.OpenReportsAsync(Module, cancellationToken: ct))
             .Select(r => (Report: r, Type: Enum.TryParse<NetworkReportTarget>(r.Content.Type, out var t) ? t : (NetworkReportTarget?)null))
             .Where(x => x.Type is not null).ToList();
         var postIds = open.Where(x => x.Type == NetworkReportTarget.Publication).Select(x => x.Report.Content.Id).ToList();

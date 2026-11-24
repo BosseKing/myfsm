@@ -468,7 +468,7 @@ else {
     $event = Publish $tok['club.admin'] $robot @{ kind = 'Evenement'; eventStartsAt = $start; eventPlace = 'Salle 105, bloc A'; body = "Atelier **Arduino pour débutants** :`n`n- matériel fourni`n- 2 heures`n- places limitées" }
     $null = Invoke-Api PUT "$ApiUrl/api/posts/$event/interest" $null $tok['etudiant.verifie']
     $null = Invoke-Api PUT "$ApiUrl/api/posts/$event/interest" $null $tok['delegue']
-    $null = Invoke-Api POST "$ApiUrl/api/posts/$event/comments" @{ body = 'Je viens avec un ami de L2, c''est possible ?' } $tok['etudiant.verifie']
+    $null = Invoke-Api POST "$ApiUrl/api/interactions/comments" @{ content = @{ module = 'Communities'; type = 'Post'; id = $event }; body = 'Je viens avec un ami de L2, c''est possible ?'; parentId = $null } $tok['etudiant.verifie']
     Write-Host '  Club Robotique FSM : responsable, admin, rédacteur, 3 membres (+1 en attente), 3 abonnés, vidéo YouTube, événement'
 
     # Club Théâtre : publication avec une image.
@@ -494,7 +494,7 @@ else {
     $null = Invoke-Api POST "$ApiUrl/api/communities/$rev/join" $null $tok['etudiant.mpsd']
     $null = Publish $tok['delegue'] $rev @{ body = "Séance de révision **samedi 10 h** à la BU.`n`n1. Suites`n2. Intégrales`n3. Annales 2025" }
     $spam = Publish $tok['etudiant.td2'] $rev @{ body = 'Vends corrigés des examens, contactez-moi.' }
-    foreach ($e in 'etudiant.verifie', 'delegue') { $null = Invoke-Api POST "$ApiUrl/api/posts/$spam/reports" @{ reason = 'Inapproprie'; comment = 'Vente de corrigés' } $tok[$e] }
+    foreach ($e in 'etudiant.verifie', 'delegue') { $null = Invoke-Api POST "$ApiUrl/api/interactions/reports" @{ content = @{ module = 'Communities'; type = 'Post'; id = $spam }; reason = 'Inapproprie'; comment = 'Vente de corrigés' } $tok[$e] }
     Write-Host '  Révisions Analyse 1 : groupe visible, 4 membres, 1 demande en attente, 1 publication signalée'
 
     # Groupe secret : invitation en attente.

@@ -11,8 +11,6 @@ internal interface ICommunitiesDb
     DbSet<Post> Posts { get; }
     DbSet<PostMedia> Media { get; }
     DbSet<EventInterest> Interests { get; }
-    DbSet<PostComment> Comments { get; }
-    DbSet<CommunityReport> Reports { get; }
     DbSet<CommunityLog> Logs { get; }
 
     Task<int> SaveChangesAsync(CancellationToken cancellationToken = default);

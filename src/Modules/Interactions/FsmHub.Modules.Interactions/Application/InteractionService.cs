@@ -47,7 +47,8 @@ public sealed record InteractionContentReport(ContentRef Content, ReportReason R
 public sealed record CommentDecisionRequest(ReportReason? Reason, string? Note);
 
 public sealed record CommentQueueItem(
-    InteractionComment Comment, ContentRef Content, string? ContentLabel, IReadOnlyDictionary<string, int> Reasons, IReadOnlyList<string> ReportComments);
+    InteractionComment Comment, ContentRef Content, string? ContentLabel, IReadOnlyDictionary<string, int> Reasons, IReadOnlyList<string> ReportComments,
+    string? Scope = null);
 
 /// <summary>
 /// Moteur d'interactions : commentaires (réponses sur un niveau), signalements (commentaires et contenus, masquage au
@@ -108,6 +109,11 @@ internal sealed partial class InteractionService(
         return moderated;
     }
 
+    private static string DisplayName(string first, string last, string role, bool shortName) =>
+        !shortName || role is "Admin" or "Enseignant" || string.IsNullOrWhiteSpace(last)
+            ? $"{first} {last}".Trim()
+            : $"{first} {char.ToUpperInvariant(last.Trim()[0])}.";
+
     private static ContentRef Ref(Comment c) => new(c.Module, c.ContentType, c.ContentId);
 
     private static CommentEvent Event(Comment c, Guid? parentAuthorId, Guid? actorId) => new(c.Id, Ref(c), c.AuthorId, c.ParentId, parentAuthorId, actorId);
@@ -165,8 +171,10 @@ internal sealed partial class InteractionService(
             var moderator = moderated.Contains(c.Id);
             var isMine = c.AuthorId == viewerId;
             var canDelete = isMine || moderator || (access.TryGetValue(Ref(c), out var a) && a.CanDeleteComments);
+            var shortNames = access.TryGetValue(Ref(c), out var ca) && ca.ShortAuthorNames;
             var author = people.TryGetValue(c.AuthorId, out var u)
-                ? new InteractionAuthor(c.AuthorId, $"{u.FirstName} {u.LastName}", u.Role, cards.GetValueOrDefault(c.AuthorId)?.Handle, cards.GetValueOrDefault(c.AuthorId)?.AvatarUrl)
+                ? new InteractionAuthor(c.AuthorId, DisplayName(u.FirstName, u.LastName, u.Role, shortNames), u.Role,
+                    cards.GetValueOrDefault(c.AuthorId)?.Handle, cards.GetValueOrDefault(c.AuthorId)?.AvatarUrl)
                 : new InteractionAuthor(c.AuthorId, "Compte supprimé", string.Empty, null, null);
             var removed = c.Status == InteractionCommentStatus.Supprime;
             return new InteractionComment(c.Id, c.ParentId, author,
@@ -402,7 +410,7 @@ internal sealed partial class InteractionService(
     }
 
     /// <summary>Commentaires masqués ou signalés que ce compte peut modérer (de tous les modules, ou d'un seul).</summary>
-    public async Task<IReadOnlyList<CommentQueueItem>> QueueAsync(Guid viewerId, string? module, CancellationToken ct)
+    public async Task<IReadOnlyList<CommentQueueItem>> QueueAsync(Guid viewerId, string? module, CancellationToken ct, string? scope = null)
     {
         var query = db.Comments.AsNoTracking().Where(c => c.Status == InteractionCommentStatus.Masque || (c.Status == InteractionCommentStatus.Visible && c.ReportCount > 0));
         if (module is not null)
@@ -414,7 +422,7 @@ internal sealed partial class InteractionService(
         var access = await AccessAsync(viewerId, candidates.Select(Ref), ct);
         var readable = candidates.Where(c => access.ContainsKey(Ref(c))).ToList();
         var moderated = await ModeratedAsync(viewerId, readable, access, ct);
-        var items = readable.Where(c => moderated.Contains(c.Id)).ToList();
+        var items = readable.Where(c => moderated.Contains(c.Id) && (scope is null || access[Ref(c)].Scope == scope)).ToList();
         var dtos = await DtosAsync(viewerId, items, access, ct);
         var ids = items.Select(c => c.Id).ToList();
         var reports = await db.Reports.AsNoTracking().Where(r => r.TargetType == InteractionRules.CommentType && r.Active && ids.Contains(r.TargetId)).ToListAsync(ct);
@@ -423,7 +431,7 @@ internal sealed partial class InteractionService(
             var mine = reports.Where(r => r.TargetId == c.Id).ToList();
             return new CommentQueueItem(dtos[c.Id], Ref(c), access[Ref(c)].Label,
                 mine.GroupBy(r => r.Reason.ToString()).ToDictionary(g => g.Key, g => g.Count()),
-                mine.Where(r => r.Comment is not null).Select(r => r.Comment!).ToList());
+                mine.Where(r => r.Comment is not null).Select(r => r.Comment!).ToList(), access[Ref(c)].Scope);
         }).ToList();
     }
 
@@ -473,16 +481,23 @@ internal sealed partial class InteractionService(
         await db.Comments.AsNoTracking().Where(c => c.Module == module && c.ContentType == type && ids.Contains(c.ContentId) && c.Status == InteractionCommentStatus.Visible)
             .GroupBy(c => c.ContentId).Select(g => new { g.Key, Count = g.Count() }).ToDictionaryAsync(g => g.Key, g => g.Count, cancellationToken);
 
-    public async Task<IReadOnlyList<ReportSummary>> OpenReportsAsync(string module, CancellationToken cancellationToken = default)
+    public async Task<IReadOnlyList<ReportSummary>> OpenReportsAsync(string module, bool includeComments = false, CancellationToken cancellationToken = default)
     {
-        var reports = await db.Reports.AsNoTracking().Where(r => r.Module == module && r.TargetType != InteractionRules.CommentType && r.Active)
+        var reports = await db.Reports.AsNoTracking().Where(r => r.Module == module && r.Active && (includeComments || r.TargetType != InteractionRules.CommentType))
             .OrderByDescending(r => r.CreatedAt).Take(2000).ToListAsync(cancellationToken);
+        var commentIds = reports.Where(r => r.TargetType == InteractionRules.CommentType).Select(r => r.TargetId).Distinct().ToList();
+        var parents = commentIds.Count == 0 ? [] : await db.Comments.AsNoTracking().Where(c => commentIds.Contains(c.Id))
+            .ToDictionaryAsync(c => c.Id, c => new ContentRef(c.Module, c.ContentType, c.ContentId), cancellationToken);
         return reports.GroupBy(r => (r.TargetType, r.TargetId))
             .Select(g => new ReportSummary(new ContentRef(module, g.Key.TargetType, g.Key.TargetId), g.Count(),
                 g.GroupBy(r => r.Reason.ToString()).ToDictionary(x => x.Key, x => x.Count()),
-                g.Where(r => r.Comment is not null).Select(r => r.Comment!).ToList(), g.Max(r => r.CreatedAt)))
+                g.Where(r => r.Comment is not null).Select(r => r.Comment!).ToList(), g.Max(r => r.CreatedAt), g.Min(r => r.CreatedAt),
+                parents.GetValueOrDefault(g.Key.TargetId)))
             .OrderByDescending(r => r.Count).ThenByDescending(r => r.LastAt).ToList();
     }
+
+    public async Task<CommentEvent?> FindCommentAsync(Guid commentId, CancellationToken cancellationToken = default) =>
+        await db.Comments.AsNoTracking().Where(c => c.Id == commentId).FirstOrDefaultAsync(cancellationToken) is { } c ? Event(c, null, null) : null;
 
     public async Task<IReadOnlySet<Guid>> ReportedByAsync(Guid viewerId, string module, string type, IReadOnlyCollection<Guid> ids, CancellationToken cancellationToken = default) =>
         (await db.Reports.AsNoTracking().Where(r => r.Module == module && r.TargetType == type && r.ReporterId == viewerId && r.Active && ids.Contains(r.TargetId))

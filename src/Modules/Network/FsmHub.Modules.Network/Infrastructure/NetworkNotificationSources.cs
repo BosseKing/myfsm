@@ -34,7 +34,7 @@ internal sealed class NetworkNotificationSources(People people, NetworkPostServi
                 "Post" => Guid.TryParse(source.Id, out var postId) && await posts.CanReadAsync(caller, postId, cancellationToken),
                 "Profile" => Guid.TryParse(source.Id, out var userId) && !hidden.Contains(userId)
                     && await people.UserAsync(userId, cancellationToken) is { IsActive: true, IsVerified: true },
-                "Queue" => caller.IsAdmin && ((await interactions.OpenReportsAsync(Module, cancellationToken)).Count > 0
+                "Queue" => caller.IsAdmin && ((await interactions.OpenReportsAsync(Module, cancellationToken: cancellationToken)).Count > 0
                     || await interactions.CommentQueueCountAsync(viewerId, Module, cancellationToken) > 0),
                 _ => false,
             };

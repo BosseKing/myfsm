@@ -1,5 +1,5 @@
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
-import { useState } from "react";
+import { useState, type ReactNode } from "react";
 import { Link } from "react-router";
 import { api, call, type Schemas } from "../api/client";
 import { contentReasonLabel, formatRelative } from "../announcements/announcements";
@@ -129,11 +129,18 @@ export function CommentsSection({ thread, empty = "Aucun commentaire pour l'inst
  * File des commentaires masqués ou signalés d'un module (réservée à ceux qui les modèrent) : retirer avec motif,
  * rétablir un commentaire masqué ou rejeter ses signalements. Chaque décision est tracée par le moteur.
  */
-export function CommentQueue({ module, linkTo }: { module: string; linkTo: (content: ContentRef) => string | null }) {
+export function CommentQueue({ module, scope, linkTo, actions }: {
+  module: string;
+  /** Regroupement du module (club, groupe…) : seulement ses commentaires. */
+  scope?: string;
+  linkTo: (content: ContentRef) => string | null;
+  /** Actions propres au module (ex. « Transmettre à l'administration »). */
+  actions?: (item: Schemas["CommentQueueItem"]) => ReactNode;
+}) {
   const queryClient = useQueryClient();
   const queue = useQuery({
-    queryKey: ["interactions", "queue", module],
-    queryFn: () => call(api.GET("/api/interactions/comments/queue", { params: { query: { module } } })),
+    queryKey: ["interactions", "queue", module, scope ?? ""],
+    queryFn: () => call(api.GET("/api/interactions/comments/queue", { params: { query: { module, scope } } })),
     retry: false,
   });
   if (queue.isPending) return <SkeletonRows count={2} />;
@@ -141,13 +148,13 @@ export function CommentQueue({ module, linkTo }: { module: string; linkTo: (cont
   if (queue.data.length === 0) return <EmptyState icon="check" title="Aucun commentaire à modérer">Aucun commentaire masqué ni signalé.</EmptyState>;
   return (
     <div className="res-list">
-      {queue.data.map((i) => <QueueComment key={i.comment.id} item={i} link={linkTo(i.content)}
+      {queue.data.map((i) => <QueueComment key={i.comment.id} item={i} link={linkTo(i.content)} extra={actions?.(i)}
         onDone={() => void queryClient.invalidateQueries({ queryKey: ["interactions"] })} />)}
     </div>
   );
 }
 
-function QueueComment({ item, link, onDone }: { item: Schemas["CommentQueueItem"]; link: string | null; onDone: () => void }) {
+function QueueComment({ item, link, extra, onDone }: { item: Schemas["CommentQueueItem"]; link: string | null; extra?: ReactNode; onDone: () => void }) {
   const [note, setNote] = useState("");
   const c = item.comment;
   const decide = useMutation({
@@ -184,6 +191,7 @@ function QueueComment({ item, link, onDone }: { item: Schemas["CommentQueueItem"
         {masked
           ? <Button size="small" variant="secondary" loading={decide.isPending && decide.variables === "restore"} onClick={() => decide.mutate("restore")}>Rétablir</Button>
           : <Button size="small" variant="secondary" loading={decide.isPending && decide.variables === "dismiss"} onClick={() => decide.mutate("dismiss")}>Rejeter les signalements</Button>}
+        {extra}
       </div>
       <ErrorAlert error={decide.error} />
     </article>

@@ -8430,413 +8430,12 @@
         ]
       }
     },
-    "/api/posts/{id}/comments": {
-      "get": {
-        "tags": [
-          "Posts"
-        ],
-        "operationId": "ListPostComments",
-        "parameters": [
-          {
-            "name": "id",
-            "in": "path",
-            "required": true,
-            "schema": {
-              "type": "string",
-              "format": "uuid"
-            }
-          }
-        ],
-        "responses": {
-          "400": {
-            "description": "Bad Request",
-            "content": {
-              "application/problem+json": {
-                "schema": {
-                  "$ref": "#/components/schemas/ProblemDetails"
-                }
-              }
-            }
-          },
-          "403": {
-            "description": "Forbidden",
-            "content": {
-              "application/problem+json": {
-                "schema": {
-                  "$ref": "#/components/schemas/ProblemDetails"
-                }
-              }
-            }
-          },
-          "404": {
-            "description": "Not Found",
-            "content": {
-              "application/problem+json": {
-                "schema": {
-                  "$ref": "#/components/schemas/ProblemDetails"
-                }
-              }
-            }
-          },
-          "409": {
-            "description": "Conflict",
-            "content": {
-              "application/problem+json": {
-                "schema": {
-                  "$ref": "#/components/schemas/ProblemDetails"
-                }
-              }
-            }
-          },
-          "200": {
-            "description": "OK",
-            "content": {
-              "application/json": {
-                "schema": {
-                  "type": "array",
-                  "items": {
-                    "$ref": "#/components/schemas/PostCommentDto"
-                  }
-                }
-              }
-            }
-          }
-        },
-        "security": [
-          {
-            "Bearer": [ ]
-          }
-        ]
-      },
-      "post": {
-        "tags": [
-          "Posts"
-        ],
-        "operationId": "CreatePostComment",
-        "parameters": [
-          {
-            "name": "id",
-            "in": "path",
-            "required": true,
-            "schema": {
-              "type": "string",
-              "format": "uuid"
-            }
-          }
-        ],
-        "requestBody": {
-          "content": {
-            "application/json": {
-              "schema": {
-                "$ref": "#/components/schemas/PostCommentRequest"
-              }
-            }
-          },
-          "required": true
-        },
-        "responses": {
-          "400": {
-            "description": "Bad Request",
-            "content": {
-              "application/problem+json": {
-                "schema": {
-                  "$ref": "#/components/schemas/ProblemDetails"
-                }
-              }
-            }
-          },
-          "403": {
-            "description": "Forbidden",
-            "content": {
-              "application/problem+json": {
-                "schema": {
-                  "$ref": "#/components/schemas/ProblemDetails"
-                }
-              }
-            }
-          },
-          "404": {
-            "description": "Not Found",
-            "content": {
-              "application/problem+json": {
-                "schema": {
-                  "$ref": "#/components/schemas/ProblemDetails"
-                }
-              }
-            }
-          },
-          "409": {
-            "description": "Conflict",
-            "content": {
-              "application/problem+json": {
-                "schema": {
-                  "$ref": "#/components/schemas/ProblemDetails"
-                }
-              }
-            }
-          },
-          "200": {
-            "description": "OK",
-            "content": {
-              "application/json": {
-                "schema": {
-                  "$ref": "#/components/schemas/PostCommentDto"
-                }
-              }
-            }
-          },
-          "429": {
-            "description": "Too Many Requests",
-            "content": {
-              "application/problem+json": {
-                "schema": {
-                  "$ref": "#/components/schemas/ProblemDetails"
-                }
-              }
-            }
-          }
-        },
-        "security": [
-          {
-            "Bearer": [ ]
-          }
-        ]
-      }
-    },
-    "/api/posts/{id}/reports": {
-      "post": {
-        "tags": [
-          "Posts"
-        ],
-        "summary": "Signaler une publication (masquée à 3 signalements).",
-        "operationId": "ReportPost",
-        "parameters": [
-          {
-            "name": "id",
-            "in": "path",
-            "required": true,
-            "schema": {
-              "type": "string",
-              "format": "uuid"
-            }
-          }
-        ],
-        "requestBody": {
-          "content": {
-            "application/json": {
-              "schema": {
-                "$ref": "#/components/schemas/CommunityReportRequest"
-              }
-            }
-          },
-          "required": true
-        },
-        "responses": {
-          "400": {
-            "description": "Bad Request",
-            "content": {
-              "application/problem+json": {
-                "schema": {
-                  "$ref": "#/components/schemas/ProblemDetails"
-                }
-              }
-            }
-          },
-          "403": {
-            "description": "Forbidden",
-            "content": {
-              "application/problem+json": {
-                "schema": {
-                  "$ref": "#/components/schemas/ProblemDetails"
-                }
-              }
-            }
-          },
-          "404": {
-            "description": "Not Found",
-            "content": {
-              "application/problem+json": {
-                "schema": {
-                  "$ref": "#/components/schemas/ProblemDetails"
-                }
-              }
-            }
-          },
-          "409": {
-            "description": "Conflict",
-            "content": {
-              "application/problem+json": {
-                "schema": {
-                  "$ref": "#/components/schemas/ProblemDetails"
-                }
-              }
-            }
-          },
-          "204": {
-            "description": "No Content"
-          }
-        },
-        "security": [
-          {
-            "Bearer": [ ]
-          }
-        ]
-      }
-    },
-    "/api/post-comments/{id}": {
-      "delete": {
-        "tags": [
-          "Posts"
-        ],
-        "operationId": "DeletePostComment",
-        "parameters": [
-          {
-            "name": "id",
-            "in": "path",
-            "required": true,
-            "schema": {
-              "type": "string",
-              "format": "uuid"
-            }
-          }
-        ],
-        "responses": {
-          "400": {
-            "description": "Bad Request",
-            "content": {
-              "application/problem+json": {
-                "schema": {
-                  "$ref": "#/components/schemas/ProblemDetails"
-                }
-              }
-            }
-          },
-          "403": {
-            "description": "Forbidden",
-            "content": {
-              "application/problem+json": {
-                "schema": {
-                  "$ref": "#/components/schemas/ProblemDetails"
-                }
-              }
-            }
-          },
-          "404": {
-            "description": "Not Found",
-            "content": {
-              "application/problem+json": {
-                "schema": {
-                  "$ref": "#/components/schemas/ProblemDetails"
-                }
-              }
-            }
-          },
-          "409": {
-            "description": "Conflict",
-            "content": {
-              "application/problem+json": {
-                "schema": {
-                  "$ref": "#/components/schemas/ProblemDetails"
-                }
-              }
-            }
-          },
-          "204": {
-            "description": "No Content"
-          }
-        },
-        "security": [
-          {
-            "Bearer": [ ]
-          }
-        ]
-      }
-    },
-    "/api/post-comments/{id}/reports": {
-      "post": {
-        "tags": [
-          "Posts"
-        ],
-        "operationId": "ReportPostComment",
-        "parameters": [
-          {
-            "name": "id",
-            "in": "path",
-            "required": true,
-            "schema": {
-              "type": "string",
-              "format": "uuid"
-            }
-          }
-        ],
-        "requestBody": {
-          "content": {
-            "application/json": {
-              "schema": {
-                "$ref": "#/components/schemas/CommunityReportRequest"
-              }
-            }
-          },
-          "required": true
-        },
-        "responses": {
-          "400": {
-            "description": "Bad Request",
-            "content": {
-              "application/problem+json": {
-                "schema": {
-                  "$ref": "#/components/schemas/ProblemDetails"
-                }
-              }
-            }
-          },
-          "403": {
-            "description": "Forbidden",
-            "content": {
-              "application/problem+json": {
-                "schema": {
-                  "$ref": "#/components/schemas/ProblemDetails"
-                }
-              }
-            }
-          },
-          "404": {
-            "description": "Not Found",
-            "content": {
-              "application/problem+json": {
-                "schema": {
-                  "$ref": "#/components/schemas/ProblemDetails"
-                }
-              }
-            }
-          },
-          "409": {
-            "description": "Conflict",
-            "content": {
-              "application/problem+json": {
-                "schema": {
-                  "$ref": "#/components/schemas/ProblemDetails"
-                }
-              }
-            }
-          },
-          "204": {
-            "description": "No Content"
-          }
-        },
-        "security": [
-          {
-            "Bearer": [ ]
-          }
-        ]
-      }
-    },
     "/api/communities/{id}/moderation": {
       "get": {
         "tags": [
           "Communities"
         ],
-        "summary": "Contenus signalés : groupe (publications et commentaires), club (commentaires).",
+        "summary": "Groupe : publications signalées (commentaires : file du moteur d'interactions, scope = communauté).",
         "operationId": "GetCommunityModerationQueue",
         "parameters": [
           {
@@ -8916,7 +8515,7 @@
         "tags": [
           "Communities"
         ],
-        "summary": "Groupe : transmettre à l'administration (automatique après 72 h).",
+        "summary": "Groupe : transmettre une publication ou un commentaire signalé à l'administration (automatique après 72 h).",
         "operationId": "EscalateReport",
         "parameters": [
           {
@@ -9168,7 +8767,7 @@
         "tags": [
           "Communities"
         ],
-        "summary": "Administration : publications de club signalées, contenus de groupe transmis.",
+        "summary": "Administration : publications de club signalées, publications de groupe transmises.",
         "operationId": "GetPlatformCommunityQueue",
         "responses": {
           "400": {
@@ -19708,11 +19307,18 @@
         "tags": [
           "Interactions"
         ],
-        "summary": "Commentaires masqués ou signalés que je peux modérer.",
+        "summary": "Commentaires masqués ou signalés que je peux modérer (scope : club, groupe… selon le module).",
         "operationId": "GetInteractionCommentQueue",
         "parameters": [
           {
             "name": "module",
+            "in": "query",
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "name": "scope",
             "in": "query",
             "schema": {
               "type": "string"
@@ -21240,6 +20846,12 @@
             "items": {
               "type": "string"
             }
+          },
+          "scope": {
+            "type": [
+              "null",
+              "string"
+            ]
           }
         }
       },
@@ -21455,24 +21067,6 @@
           "total": {
             "type": "integer",
             "format": "int32"
-          }
-        }
-      },
-      "CommunityReportRequest": {
-        "required": [
-          "reason",
-          "comment"
-        ],
-        "type": "object",
-        "properties": {
-          "reason": {
-            "$ref": "#/components/schemas/ReportReason"
-          },
-          "comment": {
-            "type": [
-              "null",
-              "string"
-            ]
           }
         }
       },
@@ -25317,102 +24911,6 @@
           }
         }
       },
-      "PostCommentDto": {
-        "required": [
-          "id",
-          "authorName",
-          "authorRole",
-          "body",
-          "createdAt",
-          "status",
-          "isMine",
-          "canDelete",
-          "canReport",
-          "reportedByMe"
-        ],
-        "type": "object",
-        "properties": {
-          "id": {
-            "type": "string",
-            "format": "uuid"
-          },
-          "authorName": {
-            "type": "string"
-          },
-          "authorRole": {
-            "type": "string"
-          },
-          "body": {
-            "type": "string"
-          },
-          "createdAt": {
-            "type": "string",
-            "format": "date-time"
-          },
-          "status": {
-            "$ref": "#/components/schemas/PostCommentStatus"
-          },
-          "isMine": {
-            "type": "boolean"
-          },
-          "canDelete": {
-            "type": "boolean"
-          },
-          "canReport": {
-            "type": "boolean"
-          },
-          "reportedByMe": {
-            "type": "boolean"
-          },
-          "parentId": {
-            "type": [
-              "null",
-              "string"
-            ],
-            "format": "uuid"
-          },
-          "authorHandle": {
-            "type": [
-              "null",
-              "string"
-            ]
-          },
-          "authorAvatarUrl": {
-            "type": [
-              "null",
-              "string"
-            ]
-          }
-        }
-      },
-      "PostCommentRequest": {
-        "required": [
-          "body"
-        ],
-        "type": "object",
-        "properties": {
-          "body": {
-            "type": "string",
-            "description": "Texte du commentaire."
-          },
-          "parentId": {
-            "type": [
-              "null",
-              "string"
-            ],
-            "description": "Répondre à ce commentaire (une réponse à une réponse est rattachée au commentaire d'origine).",
-            "format": "uuid"
-          }
-        }
-      },
-      "PostCommentStatus": {
-        "enum": [
-          "Visible",
-          "Masque",
-          "Supprime",
-          "Retire"
-        ]
-      },
       "PostDto": {
         "required": [
           "post",
@@ -26341,7 +25839,7 @@
             "format": "date-time"
           }
         },
-        "description": "Contenu signalé (publication ou commentaire). Escalated : transmis à l'administration."
+        "description": "Publication signalée. Escalated : transmise à l'administration."
       },
       "ReportReason": {
         "enum": [

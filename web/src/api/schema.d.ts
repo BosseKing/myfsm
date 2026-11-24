@@ -2041,71 +2041,6 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
-    "/api/posts/{id}/comments": {
-        parameters: {
-            query?: never;
-            header?: never;
-            path?: never;
-            cookie?: never;
-        };
-        get: operations["ListPostComments"];
-        put?: never;
-        post: operations["CreatePostComment"];
-        delete?: never;
-        options?: never;
-        head?: never;
-        patch?: never;
-        trace?: never;
-    };
-    "/api/posts/{id}/reports": {
-        parameters: {
-            query?: never;
-            header?: never;
-            path?: never;
-            cookie?: never;
-        };
-        get?: never;
-        put?: never;
-        /** Signaler une publication (masquée à 3 signalements). */
-        post: operations["ReportPost"];
-        delete?: never;
-        options?: never;
-        head?: never;
-        patch?: never;
-        trace?: never;
-    };
-    "/api/post-comments/{id}": {
-        parameters: {
-            query?: never;
-            header?: never;
-            path?: never;
-            cookie?: never;
-        };
-        get?: never;
-        put?: never;
-        post?: never;
-        delete: operations["DeletePostComment"];
-        options?: never;
-        head?: never;
-        patch?: never;
-        trace?: never;
-    };
-    "/api/post-comments/{id}/reports": {
-        parameters: {
-            query?: never;
-            header?: never;
-            path?: never;
-            cookie?: never;
-        };
-        get?: never;
-        put?: never;
-        post: operations["ReportPostComment"];
-        delete?: never;
-        options?: never;
-        head?: never;
-        patch?: never;
-        trace?: never;
-    };
     "/api/communities/{id}/moderation": {
         parameters: {
             query?: never;
@@ -2113,7 +2048,7 @@ export interface paths {
             path?: never;
             cookie?: never;
         };
-        /** Contenus signalés : groupe (publications et commentaires), club (commentaires). */
+        /** Groupe : publications signalées (commentaires : file du moteur d'interactions, scope = communauté). */
         get: operations["GetCommunityModerationQueue"];
         put?: never;
         post?: never;
@@ -2132,7 +2067,7 @@ export interface paths {
         };
         get?: never;
         put?: never;
-        /** Groupe : transmettre à l'administration (automatique après 72 h). */
+        /** Groupe : transmettre une publication ou un commentaire signalé à l'administration (automatique après 72 h). */
         post: operations["EscalateReport"];
         delete?: never;
         options?: never;
@@ -2179,7 +2114,7 @@ export interface paths {
             path?: never;
             cookie?: never;
         };
-        /** Administration : publications de club signalées, contenus de groupe transmis. */
+        /** Administration : publications de club signalées, publications de groupe transmises. */
         get: operations["GetPlatformCommunityQueue"];
         put?: never;
         post?: never;
@@ -3984,7 +3919,7 @@ export interface paths {
             path?: never;
             cookie?: never;
         };
-        /** Commentaires masqués ou signalés que je peux modérer. */
+        /** Commentaires masqués ou signalés que je peux modérer (scope : club, groupe… selon le module). */
         get: operations["GetInteractionCommentQueue"];
         put?: never;
         post?: never;
@@ -4418,6 +4353,7 @@ export interface components {
                 [key: string]: number;
             };
             reportComments: string[];
+            scope?: null | string;
         };
         CommentRequest: {
             /** @description Texte du commentaire. */
@@ -4476,10 +4412,6 @@ export interface components {
             items: components["schemas"]["CommunitySummary"][];
             /** Format: int32 */
             total: number;
-        };
-        CommunityReportRequest: {
-            reason: components["schemas"]["ReportReason"];
-            comment: null | string;
         };
         /** @description Demande de club ou création de groupe. ImageId : logo envoyé avant (facultatif). */
         CommunityRequest: {
@@ -5517,35 +5449,6 @@ export interface components {
             /** Format: int32 */
             courseCount: number;
         };
-        PostCommentDto: {
-            /** Format: uuid */
-            id: string;
-            authorName: string;
-            authorRole: string;
-            body: string;
-            /** Format: date-time */
-            createdAt: string;
-            status: components["schemas"]["PostCommentStatus"];
-            isMine: boolean;
-            canDelete: boolean;
-            canReport: boolean;
-            reportedByMe: boolean;
-            /** Format: uuid */
-            parentId?: null | string;
-            authorHandle?: null | string;
-            authorAvatarUrl?: null | string;
-        };
-        PostCommentRequest: {
-            /** @description Texte du commentaire. */
-            body: string;
-            /**
-             * Format: uuid
-             * @description Répondre à ce commentaire (une réponse à une réponse est rattachée au commentaire d'origine).
-             */
-            parentId?: null | string;
-        };
-        /** @enum {unknown} */
-        PostCommentStatus: "Visible" | "Masque" | "Supprime" | "Retire";
         /** @description Publication avec les droits de l'appelant. VideoState / ProcessingError : visibles par l'auteur. */
         PostDto: {
             post: components["schemas"]["FeedPost"];
@@ -5777,7 +5680,7 @@ export interface components {
             };
             comments: string[];
         };
-        /** @description Contenu signalé (publication ou commentaire). Escalated : transmis à l'administration. */
+        /** @description Publication signalée. Escalated : transmise à l'administration. */
         ReportedItem: {
             targetType: components["schemas"]["ReportTarget"];
             /** Format: uuid */
@@ -12793,311 +12696,6 @@ export interface operations {
                 content: {
                     "application/json": components["schemas"]["PostDto"];
                 };
-            };
-            /** @description Bad Request */
-            400: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/problem+json": components["schemas"]["ProblemDetails"];
-                };
-            };
-            /** @description Forbidden */
-            403: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/problem+json": components["schemas"]["ProblemDetails"];
-                };
-            };
-            /** @description Not Found */
-            404: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/problem+json": components["schemas"]["ProblemDetails"];
-                };
-            };
-            /** @description Conflict */
-            409: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/problem+json": components["schemas"]["ProblemDetails"];
-                };
-            };
-        };
-    };
-    ListPostComments: {
-        parameters: {
-            query?: never;
-            header?: never;
-            path: {
-                id: string;
-            };
-            cookie?: never;
-        };
-        requestBody?: never;
-        responses: {
-            /** @description OK */
-            200: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": components["schemas"]["PostCommentDto"][];
-                };
-            };
-            /** @description Bad Request */
-            400: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/problem+json": components["schemas"]["ProblemDetails"];
-                };
-            };
-            /** @description Forbidden */
-            403: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/problem+json": components["schemas"]["ProblemDetails"];
-                };
-            };
-            /** @description Not Found */
-            404: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/problem+json": components["schemas"]["ProblemDetails"];
-                };
-            };
-            /** @description Conflict */
-            409: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/problem+json": components["schemas"]["ProblemDetails"];
-                };
-            };
-        };
-    };
-    CreatePostComment: {
-        parameters: {
-            query?: never;
-            header?: never;
-            path: {
-                id: string;
-            };
-            cookie?: never;
-        };
-        requestBody: {
-            content: {
-                "application/json": components["schemas"]["PostCommentRequest"];
-            };
-        };
-        responses: {
-            /** @description OK */
-            200: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": components["schemas"]["PostCommentDto"];
-                };
-            };
-            /** @description Bad Request */
-            400: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/problem+json": components["schemas"]["ProblemDetails"];
-                };
-            };
-            /** @description Forbidden */
-            403: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/problem+json": components["schemas"]["ProblemDetails"];
-                };
-            };
-            /** @description Not Found */
-            404: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/problem+json": components["schemas"]["ProblemDetails"];
-                };
-            };
-            /** @description Conflict */
-            409: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/problem+json": components["schemas"]["ProblemDetails"];
-                };
-            };
-            /** @description Too Many Requests */
-            429: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/problem+json": components["schemas"]["ProblemDetails"];
-                };
-            };
-        };
-    };
-    ReportPost: {
-        parameters: {
-            query?: never;
-            header?: never;
-            path: {
-                id: string;
-            };
-            cookie?: never;
-        };
-        requestBody: {
-            content: {
-                "application/json": components["schemas"]["CommunityReportRequest"];
-            };
-        };
-        responses: {
-            /** @description No Content */
-            204: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content?: never;
-            };
-            /** @description Bad Request */
-            400: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/problem+json": components["schemas"]["ProblemDetails"];
-                };
-            };
-            /** @description Forbidden */
-            403: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/problem+json": components["schemas"]["ProblemDetails"];
-                };
-            };
-            /** @description Not Found */
-            404: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/problem+json": components["schemas"]["ProblemDetails"];
-                };
-            };
-            /** @description Conflict */
-            409: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/problem+json": components["schemas"]["ProblemDetails"];
-                };
-            };
-        };
-    };
-    DeletePostComment: {
-        parameters: {
-            query?: never;
-            header?: never;
-            path: {
-                id: string;
-            };
-            cookie?: never;
-        };
-        requestBody?: never;
-        responses: {
-            /** @description No Content */
-            204: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content?: never;
-            };
-            /** @description Bad Request */
-            400: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/problem+json": components["schemas"]["ProblemDetails"];
-                };
-            };
-            /** @description Forbidden */
-            403: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/problem+json": components["schemas"]["ProblemDetails"];
-                };
-            };
-            /** @description Not Found */
-            404: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/problem+json": components["schemas"]["ProblemDetails"];
-                };
-            };
-            /** @description Conflict */
-            409: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/problem+json": components["schemas"]["ProblemDetails"];
-                };
-            };
-        };
-    };
-    ReportPostComment: {
-        parameters: {
-            query?: never;
-            header?: never;
-            path: {
-                id: string;
-            };
-            cookie?: never;
-        };
-        requestBody: {
-            content: {
-                "application/json": components["schemas"]["CommunityReportRequest"];
-            };
-        };
-        responses: {
-            /** @description No Content */
-            204: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content?: never;
             };
             /** @description Bad Request */
             400: {
@@ -21355,6 +20953,7 @@ export interface operations {
         parameters: {
             query?: {
                 module?: string;
+                scope?: string;
             };
             header?: never;
             path?: never;

@@ -6,6 +6,9 @@ using FsmHub.Modules.Announcements.Application;
 using FsmHub.Modules.Communities.Application;
 using FsmHub.Modules.Communities.Domain;
 using FsmHub.Modules.Communities.Infrastructure;
+using FsmHub.Modules.Interactions.Application;
+using FsmHub.Modules.Interactions.Contracts;
+using FsmHub.Modules.Interactions.Domain;
 using Microsoft.EntityFrameworkCore;
 using Microsoft.Extensions.DependencyInjection;
 using Microsoft.Extensions.Hosting;
@@ -106,6 +109,24 @@ public sealed class CommunitiesTests(FsmHubApiFactory factory) : IAsyncLifetime
 
     private static PostRequest Text(string body) => new(body, null, null, null);
 
+    // Commentaires et signalements : moteur d'interactions (contenu « Communities / Post »).
+    private static ContentRef PostRef(Guid id) => new("Communities", "Post", id);
+
+    private Task<HttpResponseMessage> CommentAsync(TestSession s, Guid postId, string body, Guid? parentId = null) =>
+        Send(HttpMethod.Post, "/api/interactions/comments", s.AccessToken, new NewCommentRequest(PostRef(postId), body, parentId));
+
+    private async Task<InteractionComment> CommentOkAsync(TestSession s, Guid postId, string body, Guid? parentId = null) =>
+        (await OkAsync<InteractionThread>(await CommentAsync(s, postId, body, parentId))).Comments.Where(c => c.IsMine && c.Body == body).OrderBy(c => c.CreatedAt).Last();
+
+    private async Task<InteractionThread?> ThreadAsync(string token, Guid postId) =>
+        (await OkAsync<List<InteractionThread>>(await Send(HttpMethod.Post, "/api/interactions/threads", token, new ThreadsRequest([PostRef(postId)])))).SingleOrDefault();
+
+    private Task<HttpResponseMessage> ReportPostAsync(TestSession s, Guid postId) =>
+        Send(HttpMethod.Post, "/api/interactions/reports", s.AccessToken, new InteractionContentReport(PostRef(postId), ReportReason.Inapproprie, "Insultes"));
+
+    private Task<HttpResponseMessage> ReportCommentAsync(TestSession s, Guid commentId) =>
+        Send(HttpMethod.Post, $"/api/interactions/comments/{commentId}/reports", s.AccessToken, new InteractionReportRequest(ReportReason.Inapproprie, null));
+
     [Fact]
     public async Task Post_comment_replies_attach_to_the_original_comment_on_one_level_only()
     {
@@ -115,17 +136,64 @@ public sealed class CommunitiesTests(FsmHubApiFactory factory) : IAsyncLifetime
         await AddMemberAsync(group.Community.Id, owner, member);
         var post = await PostAsync(group.Community.Id, owner.AccessToken, Text("Qui vient samedi ?"));
         var other = await PostAsync(group.Community.Id, owner.AccessToken, Text("Autre sujet"));
-        var url = $"/api/posts/{post.Post.Id}/comments";
-
-        var first = await OkAsync<PostCommentDto>(await Send(HttpMethod.Post, url, member.AccessToken, new PostCommentRequest("Moi !")));
-        var reply = await OkAsync<PostCommentDto>(await Send(HttpMethod.Post, url, owner.AccessToken, new PostCommentRequest("Super", first.Id)));
-        var nested = await OkAsync<PostCommentDto>(await Send(HttpMethod.Post, url, member.AccessToken, new PostCommentRequest("À samedi", reply.Id)));
+        var first = await CommentOkAsync(member, post.Post.Id, "Moi !");
+        var reply = await CommentOkAsync(owner, post.Post.Id, "Super", first.Id);
+        var nested = await CommentOkAsync(member, post.Post.Id, "À samedi", reply.Id);
         Assert.Null(first.ParentId);
         Assert.Equal(first.Id, reply.ParentId);
         Assert.Equal(first.Id, nested.ParentId);
+        Assert.Equal(3, (await GetAsync<PostDto>($"/api/posts/{post.Post.Id}", owner.AccessToken)).Post.CommentCount);
 
-        Assert.Equal(HttpStatusCode.NotFound, (await Send(HttpMethod.Post, $"/api/posts/{other.Post.Id}/comments", member.AccessToken, new PostCommentRequest("Ailleurs", first.Id))).StatusCode);
-        Assert.Equal(HttpStatusCode.NotFound, (await Send(HttpMethod.Post, url, member.AccessToken, new PostCommentRequest("Perdu", Guid.NewGuid()))).StatusCode);
+        Assert.Equal(HttpStatusCode.NotFound, (await CommentAsync(member, other.Post.Id, "Ailleurs", first.Id)).StatusCode);
+        Assert.Equal(HttpStatusCode.NotFound, (await CommentAsync(member, post.Post.Id, "Perdu", Guid.NewGuid())).StatusCode);
+    }
+
+    /// <summary>
+    /// Commentaires de groupe par le moteur : étudiants « Prénom N. », l'auteur de la publication supprime, les
+    /// administrateurs du groupe modèrent (file filtrée sur leur groupe) ; l'administration ne voit un commentaire
+    /// signalé qu'une fois transmis, puis peut le retirer (motif montré à son auteur).
+    /// </summary>
+    [Fact]
+    public async Task Group_comments_are_moderated_by_the_group_then_by_the_admin_once_escalated()
+    {
+        var owner = await UserAsync();
+        var author = await UserAsync("LEEA1TD1TP2", lastName: "Zeroual");
+        var commenter = await UserAsync("LEEA1TD2TP3", lastName: "Benali");
+        var group = await GroupAsync(owner);
+        var otherGroup = await GroupAsync(owner);
+        var id = group.Community.Id;
+        await AddMemberAsync(id, owner, author);
+        await AddMemberAsync(id, owner, commenter);
+        var post = await PostAsync(id, author.AccessToken, Text("Révisions ensemble ?"));
+
+        var comment = await CommentOkAsync(commenter, post.Post.Id, "Hors sujet total");
+        Assert.EndsWith(" B.", comment.Author.Name);
+        var forAuthor = (await ThreadAsync(author.AccessToken, post.Post.Id))!;
+        Assert.True(forAuthor.Comments.Single().CanDelete);
+        Assert.False(forAuthor.CanModerate);
+        Assert.True((await ThreadAsync(owner.AccessToken, post.Post.Id))!.CanModerate);
+
+        Assert.Equal(HttpStatusCode.NoContent, (await ReportCommentAsync(author, comment.Id)).StatusCode);
+        var scoped = await GetAsync<List<CommentQueueItem>>($"/api/interactions/comments/queue?module=Communities&scope={id}", owner.AccessToken);
+        Assert.Contains(scoped, q => q.Comment.Id == comment.Id);
+        Assert.Empty(await GetAsync<List<CommentQueueItem>>($"/api/interactions/comments/queue?module=Communities&scope={otherGroup.Community.Id}", owner.AccessToken));
+        Assert.DoesNotContain(await GetAsync<List<CommentQueueItem>>("/api/interactions/comments/queue?module=Communities", _admin), q => q.Comment.Id == comment.Id);
+        Assert.Equal(HttpStatusCode.Forbidden, (await Send(HttpMethod.Post, $"/api/interactions/comments/{comment.Id}/moderation/remove", _admin,
+            new CommentDecisionRequest(null, "Hors sujet"))).StatusCode);
+
+        // Transmis par l'administrateur du groupe : l'administration le voit et le retire.
+        Assert.Equal(HttpStatusCode.NoContent, (await Send(HttpMethod.Post, $"/api/community-moderation/Commentaire/{comment.Id}/escalate", owner.AccessToken)).StatusCode);
+        Assert.Contains(await GetAsync<List<CommentQueueItem>>("/api/interactions/comments/queue?module=Communities", _admin), q => q.Comment.Id == comment.Id);
+        Assert.Equal(HttpStatusCode.NoContent, (await Send(HttpMethod.Post, $"/api/interactions/comments/{comment.Id}/moderation/remove", _admin,
+            new CommentDecisionRequest(ReportReason.HorsSujet, "Hors sujet répété"))).StatusCode);
+        var removed = (await ThreadAsync(commenter.AccessToken, post.Post.Id))!.Comments.Single();
+        Assert.Equal((CommentDeletedBy.Moderation, "Hors sujet répété"), (removed.DeletedBy, removed.RemovalReason));
+        Assert.Empty((await ThreadAsync(author.AccessToken, post.Post.Id))!.Comments);
+
+        // Historique du groupe : transmission et retrait tracés.
+        var history = await GetAsync<List<CommunityLogDto>>($"/api/communities/{id}/history", owner.AccessToken);
+        Assert.Contains(history, h => h.Action == CommunityAction.Escalade);
+        Assert.Contains(history, h => h.Action == CommunityAction.Retrait && h.Note == "Hors sujet répété");
     }
 
     private async Task WaitAsync(Func<Task<bool>> condition)
@@ -271,10 +339,12 @@ public sealed class CommunitiesTests(FsmHubApiFactory factory) : IAsyncLifetime
         Assert.Equal(HttpStatusCode.OK, (await Send(HttpMethod.Get, $"/api/posts/{post.Post.Id}", member.AccessToken)).StatusCode);
 
         Assert.Equal(HttpStatusCode.NoContent, (await Send(HttpMethod.Post, $"/api/communities/{id}/people/{member.User.Id}/remove", owner.AccessToken)).StatusCode);
-        foreach (var url in new[] { $"/api/communities/{id}", $"/api/communities/{id}/posts", $"/api/posts/{post.Post.Id}", $"/api/posts/{post.Post.Id}/comments", $"/api/communities/{id}/people" })
+        foreach (var url in new[] { $"/api/communities/{id}", $"/api/communities/{id}/posts", $"/api/posts/{post.Post.Id}", $"/api/communities/{id}/people" })
         {
             Assert.True((await Send(HttpMethod.Get, url, member.AccessToken)).StatusCode == HttpStatusCode.NotFound, url);
         }
+
+        Assert.Null(await ThreadAsync(member.AccessToken, post.Post.Id)); // commentaires : contenu absent = interdit
 
         // Groupe visible : 30 jours avant de pouvoir redemander.
         var visible = await GroupAsync(owner);
@@ -498,7 +568,7 @@ public sealed class CommunitiesTests(FsmHubApiFactory factory) : IAsyncLifetime
 
         foreach (var m in members[1..].Append(owner))
         {
-            Assert.Equal(HttpStatusCode.NoContent, (await Send(HttpMethod.Post, $"/api/posts/{bad.Post.Id}/reports", m.AccessToken, new CommunityReportRequest(ReportReason.Inapproprie, "Insultes"))).StatusCode);
+            Assert.Equal(HttpStatusCode.NoContent, (await ReportPostAsync(m, bad.Post.Id)).StatusCode);
         }
 
         // Masquée à 3 signalements, dans la file des admins du groupe, pas encore dans celle de la plateforme.

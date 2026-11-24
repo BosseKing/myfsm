@@ -401,6 +401,13 @@ types de groupe sont des libellés gris ; l'accent ne sert qu'aux actions princi
     la masque. Créateur → Gérer → **Modération** → ✅ Retirer (explication obligatoire), Remettre en ligne ou
     **Transmettre** à l'administration (automatique après 72 h). Admin → Modération → onglet **Clubs & groupes** →
     ✅ les contenus transmis et les publications de club signalées.
+14 bis. Commentaires (moteur commun) : sous une publication du groupe, un étudiant apparaît « Prénom N. ». Signaler
+    un commentaire → Gérer → **Modération** → bloc **Commentaires** → ✅ il y est (seulement les commentaires de CE
+    groupe) avec **Rejeter les signalements**, **Retirer** (motif) et **Transmettre**. Avant transmission, l'admin ne
+    le voit pas (Modération → Clubs & groupes → **Commentaires transmis** vide) ; après **Transmettre** → ✅ il y
+    apparaît. Retirer avec un motif → ✅ l'auteur du commentaire voit « Retiré par la modération : motif », les autres
+    ne le voient plus ; Gérer → Paramètres → historique : « Transmission » et « Retrait ». L'auteur d'une publication
+    peut **Supprimer** un commentaire sous sa publication.
 15. Compte suspendu : `etudiant.suspendu@example.com` → ✅ connexion refusée ; il n'apparaît pas dans les membres
     de Révisions Analyse 1. Admin → Comptes → réactiver → ✅ il réapparaît, avec son rôle.
 

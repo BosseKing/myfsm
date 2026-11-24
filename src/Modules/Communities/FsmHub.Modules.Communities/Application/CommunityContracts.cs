@@ -122,21 +122,9 @@ public sealed record UploadedVideoResponse(Guid VideoId, long SizeBytes, int Dur
 
 public sealed record PostPage(IReadOnlyList<PostDto> Items, DateTimeOffset? NextCursor);
 
-public sealed record PostCommentDto(
-    Guid Id, string AuthorName, string AuthorRole, string Body, DateTimeOffset CreatedAt, PostCommentStatus Status,
-    bool IsMine, bool CanDelete, bool CanReport, bool ReportedByMe, Guid? ParentId = null, string? AuthorHandle = null, string? AuthorAvatarUrl = null);
-
-/// <param name="Body">Texte du commentaire.</param>
-/// <param name="ParentId">Répondre à ce commentaire (une réponse à une réponse est rattachée au commentaire d'origine).</param>
-public sealed record PostCommentRequest(string Body, Guid? ParentId = null);
-
-// ======================= Modération =======================
-
-public sealed record CommunityReportRequest(FsmHub.SharedKernel.Moderation.ReportReason Reason, string? Comment);
-
 public sealed record CommunityModerationRequest(FsmHub.SharedKernel.Moderation.ReportReason? Reason, string? Note);
 
-/// <summary>Contenu signalé (publication ou commentaire). Escalated : transmis à l'administration.</summary>
+/// <summary>Publication signalée. Escalated : transmise à l'administration.</summary>
 public sealed record ReportedItem(
     ReportTarget TargetType,
     Guid TargetId,

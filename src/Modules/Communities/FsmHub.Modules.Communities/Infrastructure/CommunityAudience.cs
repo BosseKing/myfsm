@@ -56,7 +56,8 @@ internal sealed class CommunityAudience(CommunitiesDbContext db) : ICommunityAud
 }
 
 /// <summary>Accès aux contenus des clubs et groupes à l'affichage d'une notification.</summary>
-internal sealed class CommunityNotificationSources(CommunityService communities, PostService posts) : INotificationSourceProvider
+internal sealed class CommunityNotificationSources(CommunityService communities, PostService posts, FsmHub.Modules.Interactions.Contracts.IInteractions interactions)
+    : INotificationSourceProvider
 {
     public string Module => CommunityNotifications.Module;
 
@@ -96,9 +97,11 @@ internal sealed class CommunityNotificationSources(CommunityService communities,
                 case "Post" when Guid.TryParse(source.Id, out var postId):
                     return await posts.CanReadAsync(caller, postId, ct);
                 case "Queue" when source.Id == "platform":
-                    return caller.IsPlatformAdmin && (await posts.PlatformQueueAsync(caller, ct)).Count > 0;
+                    return caller.IsPlatformAdmin && ((await posts.PlatformQueueAsync(caller, ct)).Count > 0
+                        || await interactions.CommentQueueCountAsync(caller.UserId, CommunityContent.Module, ct) > 0);
                 case "Queue" when Guid.TryParse(source.Id, out var communityId):
-                    return (await posts.CommunityQueueAsync(caller, communityId, ct)).Count > 0;
+                    return (await posts.CommunityQueueAsync(caller, communityId, ct)).Count > 0
+                        || await interactions.CommentQueueCountAsync(caller.UserId, CommunityContent.Module, ct) > 0;
                 default:
                     return false;
             }

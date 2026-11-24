@@ -91,21 +91,26 @@ internal sealed partial class CommunityMaintenanceService(IServiceScopeFactory s
             c.VideoUsedBytes = 0;
         }
 
-        // Escalade automatique : signalements de groupe sans traitement depuis 72 h.
-        var limit = now - CommunityLimits.EscalateAfter;
-        var groups = db.Communities.Where(c => c.Kind == CommunityKind.Groupe).Select(c => c.Id);
-        var stale = await db.Reports.Where(r => r.Active && r.EscalatedAt == null && r.CreatedAt < limit && groups.Contains(r.CommunityId)).ToListAsync(ct);
-        foreach (var target in stale.GroupBy(r => (r.CommunityId, r.TargetId)))
+        // Escalade automatique : contenus de groupe signalés sans traitement depuis 72 h (tracé, ce qui les transmet).
+        var posts = scope.ServiceProvider.GetRequiredService<PostService>();
+        var open = (await posts.OpenAsync(ct)).Where(x => !x.Community.IsClub && x.Report.FirstAt < now - CommunityLimits.EscalateAfter).ToList();
+        var escalated = await posts.EscalatedAsync(open.Select(x => x.Report).ToList(), ct);
+        var stale = open.Where(x => !escalated.Contains(x.Report.Content.Id)).ToList();
+        foreach (var (report, _, community) in stale)
         {
-            foreach (var r in target) r.EscalatedAt = now;
             db.Logs.Add(new CommunityLog
             {
-                Id = Guid.CreateVersion7(now), CommunityId = target.Key.CommunityId, TargetId = target.Key.TargetId, ActorName = "Automatique",
+                Id = Guid.CreateVersion7(now), CommunityId = community.Id, TargetId = report.Content.Id, ActorName = "Automatique",
                 Action = CommunityAction.Escalade, Note = "Signalement sans traitement depuis 72 h", CreatedAt = now,
             });
         }
 
         await db.SaveChangesAsync(ct);
+        if (stale.Count > 0)
+        {
+            await scope.ServiceProvider.GetRequiredService<CommunityNotifications>().PlatformQueueAsync(ct);
+        }
+
         if (purged > 0 || stale.Count > 0) LogDone(purged, stale.Count);
     }
 

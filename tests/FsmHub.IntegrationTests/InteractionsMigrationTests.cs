@@ -1,5 +1,6 @@
 using FsmHub.IntegrationTests.Infrastructure;
 using FsmHub.Modules.Classroom.Infrastructure;
+using FsmHub.Modules.Communities.Infrastructure;
 using FsmHub.Modules.Interactions.Domain;
 using FsmHub.Modules.Interactions.Infrastructure;
 using FsmHub.Modules.Network.Infrastructure;
@@ -131,6 +132,67 @@ public sealed class InteractionsMigrationTests(EduPageApiFactory factory)
         Assert.Equal(2, await network.Posts.Where(p => p.Id == Post).Select(p => p.CommentCount).SingleAsync());
         Assert.Equal(0, await network.Database.SqlQueryRaw<int>(
             "SELECT count(*)::int AS \"Value\" FROM information_schema.tables WHERE table_schema = 'network' AND table_name IN ('post_comments', 'reports', 'moderation_log')").SingleAsync());
+    }
+
+    [Fact]
+    public async Task Community_comments_reports_and_escalations_move_with_their_ids()
+    {
+        var cs = await CreateEmptyDatabaseAsync();
+        await using var interactions = Create<InteractionsDbContext>(cs, (o, c) => InteractionsDbContext.Configure(o, c), o => new InteractionsDbContext(o));
+        await using var communities = Create<CommunitiesDbContext>(cs, (o, c) => CommunitiesDbContext.Configure(o, c), o => new CommunitiesDbContext(o));
+        await interactions.Database.MigrateAsync();
+        await communities.GetService<IMigrator>().MigrateAsync("ThumbnailSizes");
+
+        var group = Guid.Parse("01a40000-0000-7000-8000-000000000001");
+        var author = Guid.Parse("01a40000-0000-7000-8000-000000000100");
+        var u = Enumerable.Range(1, 3).Select(i => Guid.Parse($"01a40000-0000-7000-8000-00000000010{i}")).ToList();
+        var removed = Guid.Parse("01a40000-0000-7000-8000-000000000005");
+#pragma warning disable EF1002
+        await communities.Database.ExecuteSqlRawAsync($"""
+            INSERT INTO communities.communities (id, kind, name, name_key, slug, description, status, created_by, video_quota_bytes, video_used_bytes,
+                follower_count, member_count, created_at, updated_at, files_purged) VALUES
+              ('{group}', 'Groupe', 'Révisions', 'revisions', 'revisions', '', 'Actif', '{author}', 0, 0, 0, 3, now(), now(), false);
+            INSERT INTO communities.posts (id, community_id, author_id, author_first_name, author_last_name, author_role, kind, body, status,
+                interested_count, comment_count, report_count, created_at, updated_at) VALUES
+              ('{Post}', '{group}', '{author}', 'Nour', 'Zeroual', 'Etudiant', 'Texte', 'Qui vient ?', 'Visible', 0, 0, 1, now(), now());
+            INSERT INTO communities.post_comments (id, post_id, parent_id, community_id, author_id, author_first_name, author_last_name, author_role,
+                body, status, report_count, created_at, updated_at) VALUES
+              ('{Visible}', '{Post}', NULL, '{group}', '{u[0]}', 'A', 'B', 'Etudiant', 'Moi', 'Visible', 1, now() - interval '3 hours', now()),
+              ('{Reply}', '{Post}', '{Visible}', '{group}', '{author}', 'N', 'Z', 'Etudiant', 'Super', 'Visible', 0, now() - interval '2 hours', now()),
+              ('{Hidden}', '{Post}', NULL, '{group}', '{u[1]}', 'C', 'D', 'Etudiant', 'Spam', 'Masque', 3, now() - interval '1 hour', now()),
+              ('{removed}', '{Post}', NULL, '{group}', '{u[2]}', 'E', 'F', 'Etudiant', 'Insulte', 'Retire', 0, now(), now());
+            INSERT INTO communities.community_reports (id, community_id, target_type, target_id, reporter_id, reason, comment, created_at, active, escalated_at) VALUES
+              ('01a40000-0000-7000-8000-000000000201', '{group}', 'Publication', '{Post}', '{u[0]}', 'HorsSujet', 'Pub', now() - interval '4 days', true, now() - interval '1 day'),
+              ('01a40000-0000-7000-8000-000000000202', '{group}', 'Commentaire', '{Visible}', '{u[1]}', 'Inapproprie', NULL, now(), true, NULL),
+              ('01a40000-0000-7000-8000-000000000203', '{group}', 'Commentaire', '{Hidden}', '{u[0]}', 'Inapproprie', NULL, now(), true, NULL),
+              ('01a40000-0000-7000-8000-000000000204', '{group}', 'Commentaire', '{Hidden}', '{u[2]}', 'Inapproprie', NULL, now(), true, NULL),
+              ('01a40000-0000-7000-8000-000000000205', '{group}', 'Commentaire', '{Hidden}', '{author}', 'Doublon', NULL, now(), true, NULL);
+            INSERT INTO communities.community_logs (id, community_id, target_id, actor_id, actor_name, action, note, created_at) VALUES
+              ('01a40000-0000-7000-8000-000000000301', '{group}', '{removed}', '{author}', 'Nour Zeroual (gestion)', 'Retrait', 'Insulte grave', now()),
+              ('01a40000-0000-7000-8000-000000000302', '{group}', NULL, '{author}', 'Nour Zeroual', 'ChangementRole', NULL, now());
+            """);
+#pragma warning restore EF1002
+
+        await communities.Database.MigrateAsync();
+
+        Assert.Empty(await communities.Database.GetPendingMigrationsAsync());
+        var comments = await interactions.Comments.AsNoTracking().Where(c => c.Module == "Communities").OrderBy(c => c.CreatedAt).ToListAsync();
+        Assert.Equal([Visible, Reply, Hidden, removed], comments.Select(c => c.Id));
+        Assert.All(comments, c => Assert.Equal(("Post", Post), (c.ContentType, c.ContentId)));
+        Assert.Equal((InteractionCommentStatus.Supprime, CommentDeletedBy.Moderation, "Insulte grave"), (comments[3].Status, comments[3].DeletedBy, comments[3].RemovalReason));
+        Assert.Equal(InteractionCommentStatus.Masque, comments[2].Status);
+        // Signalements en attente intacts, mêmes identifiants ; la transmission à l'administration est tracée.
+        var reports = await interactions.Reports.AsNoTracking().Where(r => r.Module == "Communities" && r.Active).ToListAsync();
+        Assert.Equal(5, reports.Count);
+        Assert.Equal(3, reports.Count(r => r.TargetType == "Comment" && r.TargetId == Hidden));
+        Assert.Contains(reports, r => r.Id == Guid.Parse("01a40000-0000-7000-8000-000000000201") && r.TargetType == "Post");
+        Assert.True(await communities.Logs.AnyAsync(l => l.TargetId == Post && l.Action == FsmHub.Modules.Communities.Domain.CommunityAction.Escalade));
+        // Historique de la communauté conservé ; trace de modération recopiée dans le moteur.
+        Assert.Equal(3, await communities.Logs.CountAsync());
+        Assert.True(await interactions.Log.AnyAsync(l => l.Module == "Communities" && l.TargetId == removed && l.TargetType == "Comment" && l.Action == "Retrait"));
+        Assert.Equal(2, await communities.Posts.Where(p => p.Id == Post).Select(p => p.CommentCount).SingleAsync());
+        Assert.Equal(0, await communities.Database.SqlQueryRaw<int>(
+            "SELECT count(*)::int AS \"Value\" FROM information_schema.tables WHERE table_schema = 'communities' AND table_name IN ('post_comments', 'community_reports')").SingleAsync());
     }
 
     private static T Create<T>(string cs, Action<DbContextOptionsBuilder, string> configure, Func<DbContextOptions<T>, T> build)

@@ -64,10 +64,10 @@ internal static class InteractionsEndpoints
             .WithName("ModerateInteractionComment")
             .WithSummary("decision : remove (motif), restore (commentaire masqué), dismiss (signalements rejetés). Modérateurs du contenu seulement.");
 
-        g.MapGet("/comments/queue", async (ClaimsPrincipal u, InteractionService s, string? module, CancellationToken ct) =>
-                TypedResults.Ok(await s.QueueAsync(UserId(u), module, ct)))
+        g.MapGet("/comments/queue", async (ClaimsPrincipal u, InteractionService s, string? module, string? scope, CancellationToken ct) =>
+                TypedResults.Ok(await s.QueueAsync(UserId(u), module, ct, scope)))
             .WithName("GetInteractionCommentQueue")
-            .WithSummary("Commentaires masqués ou signalés que je peux modérer.");
+            .WithSummary("Commentaires masqués ou signalés que je peux modérer (scope : club, groupe… selon le module).");
 
         g.MapPost("/reports", async (ClaimsPrincipal u, InteractionService s, InteractionContentReport r, CancellationToken ct) =>
             {

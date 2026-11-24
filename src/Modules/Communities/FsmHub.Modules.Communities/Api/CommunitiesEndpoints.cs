@@ -24,7 +24,6 @@ internal static class CommunitiesEndpoints
         MapCommunities(g);
         MapPeople(g);
         MapPosts(Group(app, "/api/posts", "Posts"), g);
-        MapComments(Group(app, "/api/post-comments", "Posts"));
         MapModeration(Group(app, "/api", "Communities"));
         return app;
     }
@@ -262,47 +261,19 @@ internal static class CommunitiesEndpoints
         posts.MapDelete("/{id:guid}/interest", async (ClaimsPrincipal u, CommunityService s, PostService p, Guid id, CancellationToken ct) =>
                 TypedResults.Ok(await p.SetInterestAsync(await Caller(u, s, ct), id, false, ct)))
             .WithName("UnmarkInterested");
-        posts.MapGet("/{id:guid}/comments", async (ClaimsPrincipal u, CommunityService s, PostService p, Guid id, CancellationToken ct) =>
-                TypedResults.Ok(await p.CommentsAsync(await Caller(u, s, ct), id, ct)))
-            .WithName("ListPostComments");
-        posts.MapPost("/{id:guid}/comments", async (ClaimsPrincipal u, CommunityService s, PostService p, Guid id, PostCommentRequest r, CancellationToken ct) =>
-                TypedResults.Ok(await p.CommentAsync(await Caller(u, s, ct), id, r, ct)))
-            .WithName("CreatePostComment").ProducesProblem(StatusCodes.Status429TooManyRequests);
-        posts.MapPost("/{id:guid}/reports", async (ClaimsPrincipal u, CommunityService s, PostService p, Guid id, CommunityReportRequest r, CancellationToken ct) =>
-            {
-                await p.ReportAsync(await Caller(u, s, ct), ReportTarget.Publication, id, r, ct);
-                return TypedResults.NoContent();
-            })
-            .WithName("ReportPost").WithSummary("Signaler une publication (masquée à 3 signalements).");
-    }
-
-    private static void MapComments(RouteGroupBuilder g)
-    {
-        g.MapDelete("/{id:guid}", async (ClaimsPrincipal u, CommunityService s, PostService p, Guid id, CancellationToken ct) =>
-            {
-                await p.DeleteCommentAsync(await Caller(u, s, ct), id, ct);
-                return TypedResults.NoContent();
-            })
-            .WithName("DeletePostComment");
-        g.MapPost("/{id:guid}/reports", async (ClaimsPrincipal u, CommunityService s, PostService p, Guid id, CommunityReportRequest r, CancellationToken ct) =>
-            {
-                await p.ReportAsync(await Caller(u, s, ct), ReportTarget.Commentaire, id, r, ct);
-                return TypedResults.NoContent();
-            })
-            .WithName("ReportPostComment");
     }
 
     private static void MapModeration(RouteGroupBuilder g)
     {
         g.MapGet("/communities/{id:guid}/moderation", async (ClaimsPrincipal u, CommunityService s, PostService p, Guid id, CancellationToken ct) =>
                 TypedResults.Ok(await p.CommunityQueueAsync(await Caller(u, s, ct), id, ct)))
-            .WithName("GetCommunityModerationQueue").WithSummary("Contenus signalés : groupe (publications et commentaires), club (commentaires).");
+            .WithName("GetCommunityModerationQueue").WithSummary("Groupe : publications signalées (commentaires : file du moteur d'interactions, scope = communauté).");
         g.MapPost("/community-moderation/{type}/{targetId:guid}/escalate", async (ClaimsPrincipal u, CommunityService s, PostService p, ReportTarget type, Guid targetId, CancellationToken ct) =>
             {
                 await p.EscalateAsync(await Caller(u, s, ct), type, targetId, ct);
                 return TypedResults.NoContent();
             })
-            .WithName("EscalateReport").WithSummary("Groupe : transmettre à l'administration (automatique après 72 h).");
+            .WithName("EscalateReport").WithSummary("Groupe : transmettre une publication ou un commentaire signalé à l'administration (automatique après 72 h).");
         g.MapPost("/community-moderation/{type}/{targetId:guid}/remove", async (ClaimsPrincipal u, CommunityService s, PostService p, ReportTarget type, Guid targetId, CommunityModerationRequest r, CancellationToken ct) =>
             {
                 await p.ModerateAsync(await Caller(u, s, ct), type, targetId, remove: true, r, ct);
@@ -317,7 +288,7 @@ internal static class CommunitiesEndpoints
             .WithName("RestoreCommunityContent");
         g.MapGet("/moderation/communities", async (ClaimsPrincipal u, CommunityService s, PostService p, CancellationToken ct) =>
                 TypedResults.Ok(await p.PlatformQueueAsync(await Caller(u, s, ct), ct)))
-            .WithName("GetPlatformCommunityQueue").WithSummary("Administration : publications de club signalées, contenus de groupe transmis.");
+            .WithName("GetPlatformCommunityQueue").WithSummary("Administration : publications de club signalées, publications de groupe transmises.");
 
         g.MapGet("/users/search", async (ClaimsPrincipal u, CommunityService s, string? q, CancellationToken ct) =>
                 TypedResults.Ok(await s.SearchUsersAsync(await Caller(u, s, ct), q, ct)))

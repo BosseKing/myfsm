@@ -15,8 +15,6 @@ internal sealed class CommunitiesDbContext(DbContextOptions<CommunitiesDbContext
     public DbSet<Post> Posts => Set<Post>();
     public DbSet<PostMedia> Media => Set<PostMedia>();
     public DbSet<EventInterest> Interests => Set<EventInterest>();
-    public DbSet<PostComment> Comments => Set<PostComment>();
-    public DbSet<CommunityReport> Reports => Set<CommunityReport>();
     public DbSet<CommunityLog> Logs => Set<CommunityLog>();
 
     protected override void OnModelCreating(ModelBuilder modelBuilder)
@@ -110,32 +108,6 @@ internal sealed class CommunitiesDbContext(DbContextOptions<CommunitiesDbContext
             b.HasKey(i => new { i.PostId, i.UserId });
         });
 
-        modelBuilder.Entity<PostComment>(b =>
-        {
-            b.ToTable("post_comments");
-            b.HasKey(c => c.Id);
-            b.Property(c => c.Id).ValueGeneratedNever();
-            b.Property(c => c.AuthorFirstName).HasMaxLength(100);
-            b.Property(c => c.AuthorLastName).HasMaxLength(100);
-            b.Property(c => c.AuthorRole).HasMaxLength(16);
-            b.Property(c => c.Body).HasMaxLength(CommunityLimits.CommentMax);
-            b.Property(c => c.Status).HasConversion<string>().HasMaxLength(10);
-            b.HasIndex(c => new { c.PostId, c.CreatedAt });
-            b.HasIndex(c => new { c.AuthorId, c.CreatedAt });
-        });
-
-        modelBuilder.Entity<CommunityReport>(b =>
-        {
-            b.ToTable("community_reports");
-            b.HasKey(r => r.Id);
-            b.Property(r => r.Id).ValueGeneratedNever();
-            b.Property(r => r.TargetType).HasConversion<string>().HasMaxLength(12);
-            b.Property(r => r.Reason).HasConversion<string>().HasMaxLength(24);
-            b.Property(r => r.Comment).HasMaxLength(500);
-            b.HasIndex(r => new { r.TargetType, r.TargetId, r.ReporterId }).IsUnique().HasFilter("active");
-            b.HasIndex(r => new { r.CommunityId, r.Active });
-        });
-
         modelBuilder.Entity<CommunityLog>(b =>
         {
             b.ToTable("community_logs");
@@ -145,6 +117,8 @@ internal sealed class CommunitiesDbContext(DbContextOptions<CommunitiesDbContext
             b.Property(l => l.Action).HasConversion<string>().HasMaxLength(24);
             b.Property(l => l.Note).HasMaxLength(600);
             b.HasIndex(l => new { l.CommunityId, l.CreatedAt });
+            // Transmission à l'administration (« Escalade ») d'un contenu signalé.
+            b.HasIndex(l => new { l.TargetId, l.Action });
         });
     }
 

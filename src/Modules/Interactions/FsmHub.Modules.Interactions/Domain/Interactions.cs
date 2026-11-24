@@ -7,8 +7,16 @@ public enum InteractionCommentStatus
     /// <summary>Masqué automatiquement (3 signalements) : en attente d'un modérateur.</summary>
     Masque,
 
-    /// <summary>Supprimé par son auteur, ou retiré par la modération.</summary>
+    /// <summary>Supprimé par son auteur, par l'auteur du contenu, ou retiré par la modération (voir DeletedBy).</summary>
     Supprime,
+}
+
+/// <summary>Qui a supprimé un commentaire (null : inconnu, avant le moteur).</summary>
+public enum CommentDeletedBy
+{
+    Auteur,
+    AuteurContenu,
+    Moderation,
 }
 
 /// <summary>Commentaire (ou réponse, un seul niveau) sur un contenu d'un module.</summary>
@@ -28,6 +36,11 @@ public sealed class Comment
     public int ReportCount { get; set; }
     public DateTimeOffset CreatedAt { get; set; }
     public DateTimeOffset? EditedAt { get; set; }
+
+    public CommentDeletedBy? DeletedBy { get; set; }
+
+    /// <summary>Motif d'un retrait par la modération (montré à l'auteur du commentaire).</summary>
+    public string? RemovalReason { get; set; }
 }
 
 /// <summary>

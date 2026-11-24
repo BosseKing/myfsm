@@ -15,10 +15,14 @@ namespace FsmHub.Modules.Network.Infrastructure.Migrations
             // identifiants. Commentaire retiré par l'administration : supprimé (le moteur n'a qu'un état). Publication :
             // type « Publication » ; commentaire : « Comment » ; suspension : « Compte » (identifiant du compte).
             migrationBuilder.Sql("""
-                INSERT INTO interactions.comments (id, module, content_type, content_id, parent_id, author_id, body, status, report_count, created_at, edited_at)
-                SELECT id, 'Network', 'Publication', post_id, parent_id, author_id, body,
-                       CASE status WHEN 'Retire' THEN 'Supprime' ELSE status END, report_count, created_at, NULL
-                FROM network.post_comments
+                INSERT INTO interactions.comments (id, module, content_type, content_id, parent_id, author_id, body, status, report_count, created_at, edited_at,
+                                                   deleted_by, removal_reason)
+                SELECT c.id, 'Network', 'Publication', c.post_id, c.parent_id, c.author_id, c.body,
+                       CASE c.status WHEN 'Retire' THEN 'Supprime' ELSE c.status END, c.report_count, c.created_at, NULL,
+                       CASE c.status WHEN 'Retire' THEN 'Moderation' END,
+                       CASE c.status WHEN 'Retire' THEN (SELECT left(l.note, 500) FROM network.moderation_log l
+                           WHERE l.target_id = c.id AND l.action = 'Retrait' ORDER BY l.created_at DESC LIMIT 1) END
+                FROM network.post_comments c
                 ON CONFLICT (id) DO NOTHING;
 
                 INSERT INTO interactions.reports (id, module, target_type, target_id, reporter_id, reason, comment, active, created_at)

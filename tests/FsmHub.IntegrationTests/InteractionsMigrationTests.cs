@@ -99,7 +99,8 @@ public sealed class InteractionsMigrationTests(EduPageApiFactory factory)
             INSERT INTO network.moderation_log (id, actor_id, actor_name, action, target_type, target_id, target_user_id, note, created_at) VALUES
               ('{log}', NULL, 'Automatique', 'MasquageAutomatique', 'Commentaire', '{Hidden}', '{reporters[1]}', '3 signalements', now()),
               ('01a30000-0000-7000-8000-000000000302', '{author}', 'Admin', 'Restauration', 'Publication', '{Post}', '{author}', NULL, now()),
-              ('01a30000-0000-7000-8000-000000000303', '{author}', 'Admin', 'SuspensionPublication', NULL, NULL, '{reporters[2]}', 'Spam', now());
+              ('01a30000-0000-7000-8000-000000000303', '{author}', 'Admin', 'SuspensionPublication', NULL, NULL, '{reporters[2]}', 'Spam', now()),
+              ('01a30000-0000-7000-8000-000000000304', '{author}', 'Admin', 'Retrait', 'Commentaire', '{removed}', '{reporters[2]}', 'Injure grave', now());
             """);
 #pragma warning restore EF1002
 
@@ -112,6 +113,9 @@ public sealed class InteractionsMigrationTests(EduPageApiFactory factory)
         Assert.Equal(Visible, comments[1].ParentId);
         Assert.Equal([InteractionCommentStatus.Visible, InteractionCommentStatus.Visible, InteractionCommentStatus.Masque, InteractionCommentStatus.Supprime],
             comments.Select(c => c.Status));
+        // Retiré par la modération : qui et pourquoi conservés (montrés à l'auteur du commentaire).
+        Assert.Equal((CommentDeletedBy.Moderation, "Injure grave"), (comments[3].DeletedBy, comments[3].RemovalReason));
+        Assert.Null(comments[0].DeletedBy);
         // Signalements en attente intacts (mêmes identifiants, mêmes compteurs) ; ceux classés restent inactifs.
         var reports = await interactions.Reports.AsNoTracking().Where(r => r.Module == "Network").ToListAsync();
         Assert.Equal(5, reports.Count);

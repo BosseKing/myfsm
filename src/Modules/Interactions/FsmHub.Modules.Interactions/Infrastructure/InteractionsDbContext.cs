@@ -26,6 +26,8 @@ internal sealed class InteractionsDbContext(DbContextOptions<InteractionsDbConte
             b.Property(c => c.ContentType).HasMaxLength(24);
             b.Property(c => c.Body).HasMaxLength(InteractionRules.CommentMax);
             b.Property(c => c.Status).HasConversion<string>().HasMaxLength(10);
+            b.Property(c => c.DeletedBy).HasConversion<string>().HasMaxLength(16);
+            b.Property(c => c.RemovalReason).HasMaxLength(InteractionRules.NoteMax);
             b.HasIndex(c => new { c.Module, c.ContentType, c.ContentId, c.CreatedAt });
             b.HasIndex(c => new { c.AuthorId, c.Module, c.CreatedAt });
             // File de modération : commentaires masqués ou signalés.

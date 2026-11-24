@@ -62,7 +62,8 @@ internal sealed class NetworkPostService(
 
         var (body, video) = Validate(request);
         var images = await ImagesAsync(caller, request.ImageIds, null, ct);
-        if (!await quota.TryAcquireAsync("network-posts", caller.UserId, NetworkLimits.PostsPerHour))
+        // Compté en base sur une heure glissante (publications supprimées comprises) : tient même si Redis est en panne.
+        if (await db.Posts.CountAsync(p => p.AuthorId == caller.UserId && p.CreatedAt > now.AddHours(-1), ct) >= NetworkLimits.PostsPerHour)
         {
             throw new NetworkException(429, "post_rate_limited", $"{NetworkLimits.PostsPerHour} publications par heure au plus : réessaie plus tard.");
         }

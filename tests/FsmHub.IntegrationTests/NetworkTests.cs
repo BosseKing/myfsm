@@ -454,6 +454,42 @@ public sealed class NetworkTests(FsmHubApiFactory factory) : IAsyncLifetime
         Assert.Equal("comment_rate_limited", await CodeAsync(await CommentAsync(talkative, post.Id, "Un de trop")));
     }
 
+    /// <summary>
+    /// Un seul état « Supprimé », mais on garde qui l'a supprimé : l'auteur, l'auteur de la publication ou la modération.
+    /// Retiré par la modération : son auteur le voit encore, avec le motif ; les autres ne le voient plus.
+    /// </summary>
+    [Fact]
+    public async Task A_comment_removed_by_moderation_shows_the_reason_to_its_author_only()
+    {
+        var author = await StudentAsync();
+        var commenter = await StudentAsync();
+        var reader = await StudentAsync();
+        var post = await PostAsync(author, "Débat du jour");
+        var byModeration = await CommentOkAsync(commenter, post.Id, "Propos injurieux");
+        var byPostAuthor = await CommentOkAsync(commenter, post.Id, "Hors sujet");
+        var byHimself = await CommentOkAsync(commenter, post.Id, "Doublon");
+
+        Assert.Equal(HttpStatusCode.NoContent, (await Send(HttpMethod.Post, $"/api/interactions/comments/{byModeration.Id}/moderation/remove", _admin,
+            new CommentDecisionRequest(ReportReason.Inapproprie, "Insulte envers un enseignant"))).StatusCode);
+        Assert.Equal(HttpStatusCode.OK, (await Send(HttpMethod.Delete, $"/api/interactions/comments/{byPostAuthor.Id}", author.AccessToken)).StatusCode);
+        Assert.Equal(HttpStatusCode.OK, (await Send(HttpMethod.Delete, $"/api/interactions/comments/{byHimself.Id}", commenter.AccessToken)).StatusCode);
+
+        var mine = (await ThreadAsync(commenter, post.Id))!.Comments;
+        var removed = Assert.Single(mine);
+        Assert.Equal((byModeration.Id, InteractionCommentStatus.Supprime, CommentDeletedBy.Moderation, "Insulte envers un enseignant"),
+            (removed.Id, removed.Status, removed.DeletedBy, removed.RemovalReason));
+        Assert.Null(removed.Body);
+        Assert.False(removed.CanDelete);
+        Assert.Empty((await ThreadAsync(reader, post.Id))!.Comments);
+        Assert.Empty((await ThreadAsync(author, post.Id))!.Comments);
+
+        using var scope = factory.Services.CreateScope();
+        var db = scope.ServiceProvider.GetRequiredService<FsmHub.Modules.Interactions.Infrastructure.InteractionsDbContext>();
+        var deletedBy = await db.Comments.Where(c => c.ContentId == post.Id).ToDictionaryAsync(c => c.Id, c => c.DeletedBy);
+        Assert.Equal(CommentDeletedBy.AuteurContenu, deletedBy[byPostAuthor.Id]);
+        Assert.Equal(CommentDeletedBy.Auteur, deletedBy[byHimself.Id]);
+    }
+
     [Fact]
     public async Task Profiles_are_reported_once_never_by_their_owner_and_never_hidden_automatically()
     {
@@ -522,6 +558,14 @@ public sealed class NetworkTests(FsmHubApiFactory factory) : IAsyncLifetime
         }
 
         Assert.Equal("post_rate_limited", await CodeAsync(await Send(HttpMethod.Post, "/api/network/posts", old.AccessToken, new NetworkPostRequest("Une de trop", NetworkVisibility.Fsm, null, null))));
+
+        // Compté en base sur l'heure glissante : supprimer ses publications ne remet pas le compteur à zéro.
+        foreach (var p in (await GetAsync<ProfilePostsPage>($"/api/profiles/{await HandleAsync(old)}/posts", old.AccessToken)).Items)
+        {
+            await Send(HttpMethod.Delete, $"/api/network/posts/{p.Id}", old.AccessToken);
+        }
+
+        Assert.Equal("post_rate_limited", await CodeAsync(await Send(HttpMethod.Post, "/api/network/posts", old.AccessToken, new NetworkPostRequest("Encore une", NetworkVisibility.Fsm, null, null))));
     }
 
     [Fact]

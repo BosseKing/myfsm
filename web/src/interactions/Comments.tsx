@@ -32,6 +32,10 @@ export function useThreads(contents: ContentRef[]) {
   });
 }
 
+/** Motif d'un retrait : texte libre, ou un motif de signalement (code). */
+const reasonText = (r: string) => (r in REASON_CODES ? contentReasonLabel(r as Schemas["ReportReason"]) : r);
+const REASON_CODES = { HorsSujet: 1, Doublon: 1, Illisible: 1, ContenuProtege: 1, Inapproprie: 1 };
+
 const ROLE_BADGE: Record<string, string> = { Enseignant: "Enseignant", Delegue: "Délégué", Admin: "Administration" };
 
 /**
@@ -74,7 +78,9 @@ export function CommentsSection({ thread, empty = "Aucun commentaire pour l'inst
     <CommentBubble key={c.id} author={c.author.name} reply={isReply} time={formatRelative(c.createdAt)}
       avatarUrl={c.author.avatarUrl} profile={c.author.handle ? `/membres/${c.author.handle}` : null}
       badge={ROLE_BADGE[c.author.role] ? <span className="badge badge-primary">{ROLE_BADGE[c.author.role]}</span> : undefined}
-      body={c.body ?? "Commentaire masqué après des signalements."}
+      body={c.body ?? (c.deletedBy === "Moderation"
+        ? `Retiré par la modération${c.removalReason ? ` : ${reasonText(c.removalReason)}` : "."}`
+        : "Commentaire masqué après des signalements.")}
       note={c.status === "Masque" && c.body ? (c.canModerate ? `Masqué après ${c.reportCount} signalements (visible par les modérateurs).` : "Masqué après des signalements : en attente de modération.") : undefined}
       footer={c.reportedByMe ? <span>· Signalé</span> : undefined}
       onReply={thread.canComment && c.status === "Visible" ? () => { setReplyTo(rootId); setReply(isReply ? `@${c.author.name} ` : ""); } : undefined}

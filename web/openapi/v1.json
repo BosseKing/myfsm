@@ -21129,6 +21129,14 @@
           }
         }
       },
+      "CommentDeletedBy": {
+        "enum": [
+          "Auteur",
+          "AuteurContenu",
+          "Moderation",
+          null
+        ]
+      },
       "CommentDto": {
         "required": [
           "id",
@@ -23678,6 +23686,22 @@
           "reportCount": {
             "type": "integer",
             "format": "int32"
+          },
+          "deletedBy": {
+            "oneOf": [
+              {
+                "type": "null"
+              },
+              {
+                "$ref": "#/components/schemas/CommentDeletedBy"
+              }
+            ]
+          },
+          "removalReason": {
+            "type": [
+              "null",
+              "string"
+            ]
           }
         }
       },

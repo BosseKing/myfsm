@@ -27,10 +27,12 @@ internal sealed class InteractionException(int status, string code, string messa
 
 public sealed record InteractionAuthor(Guid UserId, string Name, string Role, string? Handle, string? AvatarUrl);
 
-// Body : null pour un commentaire masqué (sauf pour son auteur et les modérateurs). ReportCount : modérateurs seulement.
+// Body : null pour un commentaire masqué (sauf pour son auteur et les modérateurs) ou retiré. ReportCount : modérateurs seulement.
+// Retiré par la modération : seul son auteur le voit encore (Status Supprime, DeletedBy Moderation, RemovalReason = motif).
 public sealed record InteractionComment(
     Guid Id, Guid? ParentId, InteractionAuthor Author, string? Body, InteractionCommentStatus Status, DateTimeOffset CreatedAt,
-    DateTimeOffset? EditedAt, bool IsMine, bool CanDelete, bool CanReport, bool ReportedByMe, bool CanModerate, int ReportCount);
+    DateTimeOffset? EditedAt, bool IsMine, bool CanDelete, bool CanReport, bool ReportedByMe, bool CanModerate, int ReportCount,
+    CommentDeletedBy? DeletedBy = null, string? RemovalReason = null);
 
 public sealed record InteractionThread(ContentRef Content, bool CanComment, bool CanModerate, int Count, IReadOnlyList<InteractionComment> Comments);
 
@@ -133,7 +135,8 @@ internal sealed partial class InteractionService(
         {
             var ids = group.Select(c => c.Id).ToList();
             comments.AddRange(await db.Comments.AsNoTracking()
-                .Where(c => c.Module == group.Key.Module && c.ContentType == group.Key.Type && ids.Contains(c.ContentId) && c.Status != InteractionCommentStatus.Supprime)
+                .Where(c => c.Module == group.Key.Module && c.ContentType == group.Key.Type && ids.Contains(c.ContentId)
+                    && (c.Status != InteractionCommentStatus.Supprime || (c.AuthorId == viewerId && c.DeletedBy == CommentDeletedBy.Moderation)))
                 .OrderBy(c => c.CreatedAt).ToListAsync(ct));
         }
 
@@ -165,11 +168,12 @@ internal sealed partial class InteractionService(
             var author = people.TryGetValue(c.AuthorId, out var u)
                 ? new InteractionAuthor(c.AuthorId, $"{u.FirstName} {u.LastName}", u.Role, cards.GetValueOrDefault(c.AuthorId)?.Handle, cards.GetValueOrDefault(c.AuthorId)?.AvatarUrl)
                 : new InteractionAuthor(c.AuthorId, "Compte supprimé", string.Empty, null, null);
+            var removed = c.Status == InteractionCommentStatus.Supprime;
             return new InteractionComment(c.Id, c.ParentId, author,
-                c.Status == InteractionCommentStatus.Masque && !moderator && !isMine ? null : c.Body,
-                c.Status, c.CreatedAt, c.EditedAt, isMine, canDelete,
-                !isMine && c.Status == InteractionCommentStatus.Visible && !mine.Contains(c.Id), mine.Contains(c.Id), moderator,
-                moderator ? c.ReportCount : 0);
+                removed || (c.Status == InteractionCommentStatus.Masque && !moderator && !isMine) ? null : c.Body,
+                c.Status, c.CreatedAt, c.EditedAt, isMine, canDelete && !removed,
+                !isMine && c.Status == InteractionCommentStatus.Visible && !mine.Contains(c.Id), mine.Contains(c.Id), moderator && !removed,
+                moderator ? c.ReportCount : 0, removed ? c.DeletedBy : null, removed ? c.RemovalReason : null);
         });
     }
 
@@ -244,6 +248,7 @@ internal sealed partial class InteractionService(
         }
 
         comment.Status = InteractionCommentStatus.Supprime;
+        comment.DeletedBy = comment.AuthorId == viewerId ? CommentDeletedBy.Auteur : moderator ? CommentDeletedBy.Moderation : CommentDeletedBy.AuteurContenu;
         await DeactivateReportsAsync(comment.Module, InteractionRules.CommentType, comment.Id, ct);
         if (comment.AuthorId != viewerId)
         {
@@ -364,6 +369,8 @@ internal sealed partial class InteractionService(
                 }
 
                 comment.Status = InteractionCommentStatus.Supprime;
+                comment.DeletedBy = CommentDeletedBy.Moderation;
+                comment.RemovalReason = note ?? (request.Reason is { } r ? r.ToString() : null);
                 change = CommentChange.Retire;
                 await AddLogAsync(comment, viewerId, "Retrait", request.Reason?.ToString(), note, ct);
                 break;

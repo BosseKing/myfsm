@@ -4389,6 +4389,8 @@ export interface components {
             reason: null | components["schemas"]["ReportReason"];
             note: null | string;
         };
+        /** @enum {unknown} */
+        CommentDeletedBy: "Auteur" | "AuteurContenu" | "Moderation" | null;
         /** @description CanDelete : auteur du commentaire ou de l'annonce. Status Masque : visible seulement par son auteur. */
         CommentDto: {
             /** Format: uuid */
@@ -5086,6 +5088,8 @@ export interface components {
             canModerate: boolean;
             /** Format: int32 */
             reportCount: number;
+            deletedBy?: null | components["schemas"]["CommentDeletedBy"];
+            removalReason?: null | string;
         };
         /** @enum {unknown} */
         InteractionCommentStatus: "Visible" | "Masque" | "Supprime";

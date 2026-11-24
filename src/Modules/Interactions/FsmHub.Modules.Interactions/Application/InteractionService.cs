@@ -46,9 +46,10 @@ public sealed record InteractionContentReport(ContentRef Content, ReportReason R
 
 public sealed record CommentDecisionRequest(ReportReason? Reason, string? Note);
 
+// Priority : à traiter d'abord (clubs et groupes : transmis à l'administration).
 public sealed record CommentQueueItem(
     InteractionComment Comment, ContentRef Content, string? ContentLabel, IReadOnlyDictionary<string, int> Reasons, IReadOnlyList<string> ReportComments,
-    string? Scope = null);
+    string? Scope = null, bool Priority = false);
 
 /// <summary>
 /// Moteur d'interactions : commentaires (réponses sur un niveau), signalements (commentaires et contenus, masquage au
@@ -181,7 +182,8 @@ internal sealed partial class InteractionService(
         {
             var moderator = moderated.Contains(c.Id);
             var isMine = c.AuthorId == viewerId;
-            var canDelete = isMine || moderator || (access.TryGetValue(Ref(c), out var a) && a.CanDeleteComments);
+            // Supprimer : l'auteur, ou l'auteur du contenu. Un modérateur, lui, retire (CanModerate, motif obligatoire).
+            var canDelete = isMine || (access.TryGetValue(Ref(c), out var a) && a.CanDeleteComments);
             var shortNames = access.TryGetValue(Ref(c), out var ca) && ca.ShortAuthorNames;
             var author = people.TryGetValue(c.AuthorId, out var u)
                 ? new InteractionAuthor(c.AuthorId, DisplayName(u.FirstName, u.LastName, u.Role, shortNames), u.Role,
@@ -263,7 +265,7 @@ internal sealed partial class InteractionService(
         return await ThreadAsync(viewerId, request.Content, ct);
     }
 
-    /// <summary>Suppression par l'auteur, ou par un modérateur (tracée).</summary>
+    /// <summary>Suppression par son auteur, ou par l'auteur du contenu (tracée). Un modérateur retire (motif obligatoire).</summary>
     public async Task<InteractionThread> DeleteAsync(Guid viewerId, Guid commentId, CancellationToken ct)
     {
         var (comment, moderator, access) = await LoadAsync(viewerId, commentId, ct);
@@ -272,8 +274,15 @@ internal sealed partial class InteractionService(
             throw new InteractionException(403, "not_allowed", "Tu ne peux supprimer que tes commentaires.");
         }
 
+        // Un modérateur qui n'est ni l'auteur ni l'auteur du contenu ne « supprime » pas : il retire, avec un motif
+        // montré à l'auteur et tracé (POST …/moderation/remove).
+        if (comment.AuthorId != viewerId && !access.CanDeleteComments)
+        {
+            throw new InteractionException(400, "note_required", "Pour retirer le commentaire d'un autre, indique un motif : son auteur le verra.");
+        }
+
         comment.Status = InteractionCommentStatus.Supprime;
-        comment.DeletedBy = comment.AuthorId == viewerId ? CommentDeletedBy.Auteur : moderator ? CommentDeletedBy.Moderation : CommentDeletedBy.AuteurContenu;
+        comment.DeletedBy = comment.AuthorId == viewerId ? CommentDeletedBy.Auteur : CommentDeletedBy.AuteurContenu;
         await DeactivateReportsAsync(comment.Module, InteractionRules.CommentType, comment.Id, ct);
         if (comment.AuthorId != viewerId || comment.ReportCount > 0 || comment.Status == InteractionCommentStatus.Masque)
         {
@@ -471,7 +480,17 @@ internal sealed partial class InteractionService(
         var access = await AccessAsync(viewerId, candidates.Select(Ref), ct);
         var readable = candidates.Where(c => access.ContainsKey(Ref(c))).ToList();
         var moderated = await ModeratedAsync(viewerId, readable, access, ct);
-        var items = readable.Where(c => moderated.Contains(c.Id) && (scope is null || access[Ref(c)].Scope == scope)).Take(InteractionRules.QueueMax).ToList();
+        var allowed = readable.Where(c => moderated.Contains(c.Id) && (scope is null || access[Ref(c)].Scope == scope)).ToList();
+        var priority = new HashSet<Guid>();
+        foreach (var group in allowed.GroupBy(c => c.Module))
+        {
+            if (_modules.TryGetValue(group.Key, out var m))
+            {
+                priority.UnionWith(await m.PriorityCommentsAsync(viewerId, group.Select(c => Event(c, null, null)).ToList(), ct));
+            }
+        }
+
+        var items = allowed.OrderByDescending(c => priority.Contains(c.Id)).Take(InteractionRules.QueueMax).ToList();
         var dtos = await DtosAsync(viewerId, items, access, ct);
         var ids = items.Select(c => c.Id).ToList();
         var reports = await db.Reports.AsNoTracking().Where(r => r.TargetType == InteractionRules.CommentType && r.Active && ids.Contains(r.TargetId)).ToListAsync(ct);
@@ -480,7 +499,7 @@ internal sealed partial class InteractionService(
             var mine = reports.Where(r => r.TargetId == c.Id).ToList();
             return new CommentQueueItem(dtos[c.Id], Ref(c), access[Ref(c)].Label,
                 mine.GroupBy(r => r.Reason.ToString()).ToDictionary(g => g.Key, g => g.Count()),
-                mine.Where(r => r.Comment is not null).Select(r => r.Comment!).ToList(), access[Ref(c)].Scope);
+                mine.Where(r => r.Comment is not null).Select(r => r.Comment!).ToList(), access[Ref(c)].Scope, priority.Contains(c.Id));
         }).ToList();
     }
 

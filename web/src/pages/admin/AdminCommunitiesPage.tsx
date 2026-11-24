@@ -135,7 +135,7 @@ export function CommunityPlatformQueue() {
   if (queue.isError) return <ErrorAlert error={queue.error} />;
   return (
     <div className="res-list">
-      <p className="muted small mod-intro">Publications de club signalées, et contenus de groupe transmis par leurs administrateurs (ou sans traitement depuis 72 h). Seuls ces éléments sont visibles, même dans un groupe secret.</p>
+      <p className="muted small mod-intro">Tout contenu signalé des clubs et des groupes, ceux transmis par leurs administrateurs (ou sans traitement depuis 72 h) en tête. Seuls les éléments signalés sont visibles, même dans un groupe secret ; chaque décision est tracée avec son motif.</p>
       {queue.data.length === 0 ? <p className="res-empty">Aucune publication à modérer.</p> : queue.data.map((r) => (
         <article key={r.targetId} className="card mod-card">
           <p className="ann-line">
@@ -153,7 +153,7 @@ export function CommunityPlatformQueue() {
         </article>
       ))}
       <ErrorAlert error={act.error} />
-      <h2 className="feed-section-title">Commentaires transmis</h2>
+      <h2 className="feed-section-title">Commentaires signalés</h2>
       <CommentQueue module="Communities" linkTo={(c) => `/publications/${c.id}#commentaires`} />
     </div>
   );

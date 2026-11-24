@@ -403,12 +403,14 @@ types de groupe sont des libellés gris ; l'accent ne sert qu'aux actions princi
 14. Modération d'un groupe : la publication « Vends corrigés… » a été signalée 2 fois par le seed ; un 3e signalement
     la masque. Créateur → Gérer → **Modération** → ✅ Retirer (explication obligatoire), Remettre en ligne ou
     **Transmettre** à l'administration (automatique après 72 h). Admin → Modération → onglet **Clubs & groupes** →
-    ✅ les contenus transmis et les publications de club signalées.
+    ✅ toutes les publications signalées des clubs et groupes, les transmises en tête (pastille « Transmis »).
 14 bis. Commentaires (moteur commun) : sous une publication du groupe, un étudiant apparaît « Prénom N. ». Signaler
     un commentaire → Gérer → **Modération** → bloc **Commentaires** → ✅ il y est (seulement les commentaires de CE
-    groupe) avec **Rejeter les signalements**, **Retirer** (motif) et **Transmettre**. Avant transmission, l'admin ne
-    le voit pas (Modération → Clubs & groupes → **Commentaires transmis** vide) ; après **Transmettre** → ✅ il y
-    apparaît. Retirer avec un motif → ✅ l'auteur du commentaire voit « Retiré par la modération : motif », les autres
+    groupe) avec **Rejeter les signalements**, **Retirer** (motif) et **Transmettre**. Avant transmission, l'admin le
+    voit déjà (Modération → Clubs & groupes → **Commentaires signalés**), sans pastille ; après **Transmettre** →
+    ✅ il passe en tête avec la pastille « Transmis ». L'admin peut retirer un contenu signalé même non transmis (cas
+    grave), motif obligatoire ; il ne voit jamais le contenu NON signalé d'un groupe secret. Retirer avec un motif →
+    ✅ l'auteur du commentaire voit « Retiré par la modération : motif », les autres
     ne le voient plus ; Gérer → Paramètres → historique : « Transmission » et « Retrait ». L'auteur d'une publication
     peut **Supprimer** un commentaire sous sa publication.
 15. Compte suspendu : `etudiant.suspendu@example.com` → ✅ connexion refusée ; il n'apparaît pas dans les membres
@@ -833,7 +835,9 @@ rappel 24 h avant la date limite **seulement si rien n'est rendu** (pendant les 
 
 1. Un étudiant bloque un modérateur (ex. `etudiant.td2` bloque l'admin d'un groupe dont il est membre) puis
    commente → ce modérateur ouvre la publication → ✅ il voit encore ce commentaire et peut le **Retirer**.
-2. Retirer un commentaire sans motif → ✅ refusé (« Indique pourquoi… ») ; avec motif → l'auteur voit le motif.
+2. Un modérateur (enseignant, admin de groupe, admin, délégué) ouvre le menu ⋯ du commentaire d'un autre → ✅ il n'a
+   pas « Supprimer » mais **Retirer (motif)** : motif + précision → l'auteur voit « Retiré par la modération : … »,
+   l'action est tracée. Sans motif → ✅ refusé.
 3. Au 31e signalement en une heure dans un même module → ✅ « 30 signalements par heure au plus ».
 4. L'auteur supprime son commentaire déjà signalé → ✅ la suppression est tracée (journal du réseau :
    « SuppressionParAuteur »).

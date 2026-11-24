@@ -352,15 +352,16 @@ internal sealed partial class PostService(
     }
 
     /// <summary>
-    /// File de l'administration : publications de club signalées, et publications de groupe transmises (manuellement
-    /// ou après 72 h sans traitement). Les commentaires transmis sont dans la file du moteur d'interactions.
+    /// File de l'administration : toutes les publications SIGNALÉES des clubs et des groupes (cas grave, équipe
+    /// inactive), les transmises (manuellement ou après 72 h) en tête. Le contenu non signalé reste invisible. Les
+    /// commentaires signalés sont dans la file du moteur d'interactions.
     /// </summary>
     public async Task<IReadOnlyList<ReportedItem>> PlatformQueueAsync(CommunityCaller caller, CancellationToken ct)
     {
         CommunityService.EnsurePlatformAdmin(caller);
         var open = (await OpenAsync(ct)).Where(x => x.Report.Content.Type == CommunityContent.PostType).ToList();
         var escalated = await EscalatedAsync(open.Select(x => x.Report).ToList(), ct);
-        return Items(open.Where(x => x.Community.IsClub || escalated.Contains(x.Report.Content.Id)), escalated);
+        return Items(open, escalated).OrderByDescending(i => i.Escalated).ToList();
     }
 
     /// <summary>

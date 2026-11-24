@@ -1,3 +1,4 @@
+import { RichTextEditor } from "../components/RichText";
 import "./network.css";
 import { useMuteToggle } from "../notifications/notifications";
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
@@ -273,9 +274,8 @@ export function PostEditor({ post, onClose, onSaved }: { post?: NetworkPost; onC
             </div>
           </div>
         </div>
-        <textarea className="net-editor-text" rows={5} maxLength={3000} autoFocus value={body} onChange={(e) => setBody(e.target.value)}
-          placeholder={`Quoi de neuf, ${user.firstName} ? (**gras**, listes, liens)`} aria-label="Texte de la publication" />
-        {body.length > 2500 && <p className="muted small net-editor-count">{body.length} / 3000</p>}
+        <RichTextEditor value={body} onChange={setBody} label="Texte de la publication" placeholder={`Quoi de neuf, ${user.firstName} ?`}
+          maxLength={3000} rows={5} autoFocus />
 
         {images.length > 0 && (
           <ul className="composer-images">

@@ -47,10 +47,13 @@ export function FeedPage() {
         <aside className="home-right" aria-label="Aujourd'hui">
           {student && <TodayCard />}
           {student && <DueSoonCard />}
-          <FreeRoomsCard />
           {user.role === "Delegue" && user.isVerified && <DelegateCard />}
-          {verified && <Suggestions compact />}
-          {verified && <DiscoverClubs />}
+          {/* Téléphone : seulement « Aujourd'hui » au-dessus du fil (le reste est dans Réseau et le menu). */}
+          <div className="home-extras">
+            <FreeRoomsCard />
+            {verified && <Suggestions compact />}
+            {verified && <DiscoverClubs />}
+          </div>
         </aside>
 
         <section className="home-center" aria-label="Fil d'actualité">

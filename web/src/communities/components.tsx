@@ -1,3 +1,4 @@
+import { RichTextEditor } from "../components/RichText";
 import "../resources/resources.css";
 import { useMuteToggle } from "../notifications/notifications";
 import "../announcements/announcements.css";
@@ -318,10 +319,7 @@ export function PostComposer({ community, onPublished }: { community: CommunityD
   const canPublish = (body.trim() || images.length || video || link.trim() || resources.length) && (!event || eventDate) && !busy;
   return (
     <form className="card form composer" onSubmit={(e) => { e.preventDefault(); if (canPublish) publish.mutate(); }}>
-      <label className="field">
-        <span className="sr-only">Texte</span>
-        <textarea rows={4} maxLength={5000} value={body} autoFocus placeholder="Quoi de neuf ? (**gras**, listes, liens)" onChange={(e) => setBody(e.target.value)} />
-      </label>
+      <RichTextEditor value={body} onChange={setBody} label="Texte" placeholder="Quoi de neuf ?" maxLength={5000} autoFocus />
 
       {images.length > 0 && (
         <ul className="composer-images">

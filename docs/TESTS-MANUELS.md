@@ -872,6 +872,18 @@ Le schéma produit est identique à l’ancien (colonnes, index, contraintes, fo
 8. Crée un vrai compte jusqu’au bout → compte créé, code dans Mailpit. Un e-mail déjà utilisé affiche l’erreur à la dernière étape.
 9. Mot de passe oublié et activation par invitation : même mise en page, libellés dans les champs.
 
+## 26. Accueil connecté et éditeur de publication (refonte)
+
+1. Connecte-toi (ordinateur) : l’en-tête est aligné sur le contenu, avec une marge à gauche et à droite.
+2. Toutes les cartes (fil, profil, colonne de droite, Ressources, Emploi du temps…) sont carrées, sans ombre, avec un filet fin. Les fenêtres (publier, confirmer) et les menus restent arrondis.
+3. Les publications du fil sont rapprochées (petit espace entre elles), épinglées comprises.
+4. Fais défiler un long fil : la colonne de droite reste visible ; si elle est plus haute que l’écran, elle défile seule (molette au-dessus d’elle). « À rendre bientôt » n’apparaît que s’il y a quelque chose à rendre.
+5. Téléphone : au-dessus du fil, seulement « Aujourd’hui » (et le bloc délégué) ; plus de salles libres ni de suggestions avant le fil.
+6. « Quoi de neuf ? » : barre Gras · Liste · Liste numérotée · Lien. Tape un mot, clique Gras : il s’affiche en gras, sans « ** ». Fais une liste, ajoute un lien (Ctrl+K aussi). Publie : le rendu dans le fil est identique.
+7. Modifie une ancienne publication qui contient du gras : le gras s’affiche directement dans l’éditeur.
+8. Colle un texte copié d’un site : il arrive en texte simple (pas de couleurs ni de polices).
+9. Même éditeur pour les publications de clubs et groupes et pour les annonces (plus d’onglet « Aperçu »).
+
 ## Couvert uniquement par les tests automatiques
 
 `dotnet test` (Docker requis) : clubs et groupes (nom unique sans accents ni casse, passation obligatoire avant de

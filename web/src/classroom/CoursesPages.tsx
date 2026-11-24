@@ -225,6 +225,7 @@ export function DueSoonCard() {
   const todo = useToDo(7, !!me.data?.showNav && student);
   if (!me.data?.showNav || !student) return null;
   const items = todo.data ?? [];
+  if (!todo.isPending && items.length === 0) return null; // rien à rendre : pas de bloc
   return (
     <section className="side-card cl-due" aria-label="À rendre bientôt">
       <h2 className="side-title"><span>À rendre bientôt</span></h2>

@@ -1,3 +1,4 @@
+import { RichTextEditor } from "../components/RichText";
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { useEffect, useRef, useState } from "react";
 import { Link, useNavigate, useParams } from "react-router";
@@ -14,7 +15,7 @@ import {
   addDaysTunis, attachmentLabel, CATEGORIES, endOfDayTunis, KIND_LABELS, toDayTunis, uploadAttachment, usePublishOptions,
   type AnnouncementCategory, type AnnouncementSummary, type TargetDto, type TargetKind, type TargetRequest,
 } from "./announcements";
-import { AnnouncementCard, Markdown } from "./components";
+import { AnnouncementCard } from "./components";
 
 type Attachment = { id: string; name: string; kind: string; sizeBytes: number; pageCount?: number | null };
 type Target = TargetRequest & { label: string };
@@ -43,7 +44,6 @@ export function ComposePage() {
 
   const [title, setTitle] = useState("");
   const [body, setBody] = useState("");
-  const [previewBody, setPreviewBody] = useState(false);
   const user = useMe();
   const [category, setCategory] = useState<AnnouncementCategory>("Information");
   const [targets, setTargets] = useState<Target[]>([]);
@@ -137,7 +137,7 @@ export function ComposePage() {
             <span>Titre</span>
             <input required minLength={3} maxLength={150} value={title} onChange={(e) => setTitle(e.target.value)} placeholder="Ex. : TP de chimie déplacé à jeudi" />
           </label>
-          <BodyEditor value={body} onChange={setBody} preview={previewBody} setPreview={setPreviewBody} />
+          <BodyEditor value={body} onChange={setBody} />
         </FormSection>
 
         <FormSection step={2} title="Catégorie">
@@ -191,48 +191,13 @@ export function ComposePage() {
 /** Extrait affiché dans l'aperçu : texte sans la mise en forme Markdown. */
 const excerptOf = (md: string) => md.replace(/\*\*/g, "").replace(/\[([^\]]*)\]\([^)]*\)/g, "$1").replace(/^- /gm, "").replace(/\s+/g, " ").trim().slice(0, 220);
 
-/** Texte avec barre « Gras · Liste · Lien » et aperçu du rendu. */
-function BodyEditor({ value, onChange, preview, setPreview }: {
-  value: string; onChange: (v: string) => void; preview: boolean; setPreview: (v: boolean) => void;
-}) {
-  const ref = useRef<HTMLTextAreaElement>(null);
-  const edit = (transform: (selected: string) => string) => {
-    const el = ref.current;
-    if (!el) return;
-    const { selectionStart: start, selectionEnd: end } = el;
-    const replaced = transform(value.slice(start, end));
-    onChange(value.slice(0, start) + replaced + value.slice(end));
-    requestAnimationFrame(() => { el.focus(); el.setSelectionRange(start, start + replaced.length); });
-  };
-  const bold = () => edit((s) => `**${s || "texte en gras"}**`);
-  const list = () => edit((s) => (s || "élément").split("\n").map((l) => (l.startsWith("- ") ? l : `- ${l}`)).join("\n"));
-  const link = () => {
-    const url = prompt("Adresse du lien (https://…)");
-    if (url && /^https?:\/\//i.test(url.trim())) edit((s) => `[${s || "lien"}](${url.trim()})`);
-  };
+/** Texte mis en forme (gras, listes, liens affichés directement, sans symbole à taper). */
+function BodyEditor({ value, onChange }: { value: string; onChange: (v: string) => void }) {
   return (
     <div className="field">
-      <div className="editor-head">
-        <span id="body-label">Texte</span>
-        <div className="tabs editor-tabs" role="group" aria-label="Mode">
-          <button type="button" aria-pressed={!preview} onClick={() => setPreview(false)}>Écrire</button>
-          <button type="button" aria-pressed={preview} onClick={() => setPreview(true)}>Aperçu</button>
-        </div>
-      </div>
-      {preview ? (
-        <div className="editor-preview">{value.trim() ? <Markdown source={value} /> : <p className="muted">Rien à afficher.</p>}</div>
-      ) : (
-        <>
-          <div className="editor-tools" role="toolbar" aria-label="Mise en forme">
-            <button type="button" onClick={bold}><strong>G</strong> Gras</button>
-            <button type="button" onClick={list}>• Liste</button>
-            <button type="button" onClick={link}>Lien</button>
-          </div>
-          <textarea ref={ref} aria-labelledby="body-label" rows={8} maxLength={5000} required value={value} onChange={(e) => onChange(e.target.value)}
-            placeholder={"Bonjour à tous,\n\n- **Quoi** : …\n- **Quand** : …"} />
-          <span className="hint">{value.length}/5000 · **gras**, listes avec « - », liens [texte](https://…)</span>
-        </>
-      )}
+      <span id="body-label" className="field-label">Texte</span>
+      <RichTextEditor value={value} onChange={onChange} label="Texte de l'annonce" rows={8} maxLength={5000}
+        placeholder="Bonjour à tous, …" />
     </div>
   );
 }

@@ -862,12 +862,12 @@ Le schéma produit est identique à l’ancien (colonnes, index, contraintes, fo
 
 ## 25. Connexion et inscription (refonte)
 
-1. Déconnecté, ouvre /connexion et /inscription sur ordinateur et sur téléphone, en clair puis en sombre : logo et formulaire centrés, pas de panneau sur le côté.
+1. Déconnecté, ouvre /connexion et /inscription sur ordinateur et sur téléphone, en clair puis en sombre : logo et formulaire centrés, pas de panneau sur le côté, textes au vouvoiement.
 2. La carte du formulaire est carrée, sans ombre (un simple filet). Plus de « Projet étudiant, non officiel » nulle part.
 3. Les libellés sont dans les champs : au centre quand le champ est vide, ils remontent en haut du champ dès que tu cliques ou tapes.
 4. Aucune page ne défile, même sur un petit téléphone (ex. iPhone SE).
-5. Connexion : « Se connecter » sans rien remplir → « Indique ton e-mail » et « Indique ton mot de passe » (le bouton n’est jamais grisé). L’œil affiche puis masque le mot de passe.
-6. Inscription en 3 étapes (barre de progression) : nom → e-mail et mot de passe → classe. « Continuer » sur une étape incomplète montre ce qui manque ; « Retour » garde ce qui est déjà tapé.
+5. Connexion : « Se connecter » sans rien remplir → « Indiquez votre e-mail » et « Indiquez votre mot de passe » (le bouton n’est jamais grisé). L’œil affiche puis masque le mot de passe.
+6. Inscription en 2 étapes (barre de progression) : prénom, nom, e-mail et mot de passe → classe. « Continuer » sur une étape incomplète montre ce qui manque ; « Retour » garde ce qui est déjà tapé.
 7. Une adresse @fsm.u-monastir.tn comme e-mail personnel est signalée tout de suite.
 8. Crée un vrai compte jusqu’au bout → compte créé, code dans Mailpit. Un e-mail déjà utilisé affiche l’erreur à la dernière étape.
 9. Mot de passe oublié et activation par invitation : même mise en page, libellés dans les champs.

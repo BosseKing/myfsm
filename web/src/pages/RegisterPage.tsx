@@ -8,15 +8,15 @@ import { AuthLayout } from "../components/Layout";
 import { Button, ErrorAlert, PasswordField, TextField } from "../components/ui";
 import { UNIVERSITY_DOMAIN } from "../format";
 
-/** Trois étapes courtes : chaque écran tient sans défiler, même sur un petit téléphone. */
-const STEPS = ["Ton nom", "Ta connexion", "Ta classe"] as const;
+/** Deux étapes courtes : chaque écran tient sans défiler, même sur un petit téléphone. */
+const STEPS = ["Vos informations", "Votre classe"] as const;
 
 export function RegisterPage() {
   const applyAuth = useApplyAuth();
   const [form, setForm] = useState({ firstName: "", lastName: "", email: "", password: "" });
   const [groupId, setGroupId] = useState<string | null>(null);
   const [step, setStep] = useState(0);
-  const [tried, setTried] = useState([false, false, false]);
+  const [tried, setTried] = useState([false, false]);
   const set = (key: keyof typeof form) => (e: React.ChangeEvent<HTMLInputElement>) => setForm({ ...form, [key]: e.target.value });
 
   // Pas de second champ « confirmation » : le bouton « Afficher » permet de vérifier ce qu'on a tapé.
@@ -29,17 +29,17 @@ export function RegisterPage() {
   const email = form.email.trim().toLowerCase();
   const universityEmail = email.endsWith(`@${UNIVERSITY_DOMAIN}`);
   const errors = {
-    firstName: !form.firstName.trim() ? "Indique ton prénom." : undefined,
-    lastName: !form.lastName.trim() ? "Indique ton nom." : undefined,
+    firstName: !form.firstName.trim() ? "Indiquez votre prénom." : undefined,
+    lastName: !form.lastName.trim() ? "Indiquez votre nom." : undefined,
     email: !email
-      ? "Indique ton e-mail personnel."
+      ? "Indiquez votre e-mail personnel."
       : universityEmail
-        ? `Utilise une adresse personnelle (Gmail, Outlook…), pas l'adresse @${UNIVERSITY_DOMAIN}.`
+        ? `Utilisez une adresse personnelle (Gmail, Outlook…), pas l'adresse @${UNIVERSITY_DOMAIN}.`
         : undefined,
     password: form.password.length < 8 ? "8 caractères minimum." : undefined,
-    group: !groupId ? "Choisis ta classe." : undefined,
+    group: !groupId ? "Choisissez votre classe." : undefined,
   };
-  const fieldsOf: (keyof typeof errors)[][] = [["firstName", "lastName"], ["email", "password"], ["group"]];
+  const fieldsOf: (keyof typeof errors)[][] = [["firstName", "lastName", "email", "password"], ["group"]];
   // L'adresse universitaire est signalée tout de suite, sans attendre « Continuer ».
   const show = (key: keyof typeof errors, s: number) =>
     tried[s] || (key === "email" && universityEmail) ? errors[key] : undefined;
@@ -58,11 +58,6 @@ export function RegisterPage() {
       <form className="card form form-float" onSubmit={submit} noValidate>
         <div>
           <h1>Créer mon compte</h1>
-          {step === 0 && (
-            <p className="auth-lede">
-              Réservé aux étudiants de la FSM : tu confirmeras ensuite ton adresse <span className="nowrap">@{UNIVERSITY_DOMAIN}</span>.
-            </p>
-          )}
           <div className="auth-steps" aria-live="polite">
             <span>Étape {step + 1} sur {STEPS.length} · {STEPS[step]}</span>
             <div className="auth-steps-bar" aria-hidden>
@@ -73,13 +68,10 @@ export function RegisterPage() {
 
         {step === 0 && (
           <>
-            <TextField label="Prénom" autoComplete="given-name" value={form.firstName} onChange={set("firstName")} error={show("firstName", 0)} required autoFocus />
-            <TextField label="Nom" autoComplete="family-name" value={form.lastName} onChange={set("lastName")} error={show("lastName", 0)} required />
-          </>
-        )}
-
-        {step === 1 && (
-          <>
+            <div className="auth-row">
+              <TextField label="Prénom" autoComplete="given-name" value={form.firstName} onChange={set("firstName")} error={show("firstName", 0)} required autoFocus />
+              <TextField label="Nom" autoComplete="family-name" value={form.lastName} onChange={set("lastName")} error={show("lastName", 0)} required />
+            </div>
             <TextField
               label="E-mail personnel"
               type="email"
@@ -87,28 +79,27 @@ export function RegisterPage() {
               autoComplete="email"
               value={form.email}
               onChange={set("email")}
-              error={show("email", 1)}
+              error={show("email", 0)}
               required
-              autoFocus
-              hint="Pour te connecter. L'adresse universitaire sert seulement à vérifier que tu es étudiant."
+              hint={<>Pour vous connecter. L'adresse <span className="nowrap">@{UNIVERSITY_DOMAIN}</span> servira seulement à vérifier votre statut.</>}
             />
             <PasswordField
               label="Mot de passe"
               autoComplete="new-password"
               value={form.password}
               onChange={set("password")}
-              error={show("password", 1)}
+              error={show("password", 0)}
               required
               hint="8 caractères minimum."
             />
           </>
         )}
 
-        {step === 2 && (
+        {step === 1 && (
           <div className="auth-group">
             <GroupPicker value={groupId} onChange={setGroupId} />
-            {show("group", 2) && <span className="hint field-error" role="alert">{errors.group}</span>}
-            <p className="muted small">Tu pourras changer de classe librement pendant 24 h.</p>
+            {show("group", 1) && <span className="hint field-error" role="alert">{errors.group}</span>}
+            <p className="muted small">Vous pourrez changer de classe librement pendant 24 h.</p>
           </div>
         )}
 

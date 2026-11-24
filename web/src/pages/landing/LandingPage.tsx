@@ -10,8 +10,8 @@ type Feature = { icon: IconName; tone: "violet" | "mint" | "sky" | "pink"; title
 
 /** Ce que fait la plateforme aujourd'hui : rien d'annoncé, rien d'inventé. */
 const FEATURES: Feature[] = [
-  { icon: "calendar", tone: "violet", title: "Ton emploi du temps", text: "Le cours en cours, le suivant et toute la semaine, récupérés sur EduPage chaque nuit." },
-  { icon: "feed", tone: "pink", title: "Les annonces de ta classe", text: "Enseignants, administration et délégué : tout arrive au même endroit." },
+  { icon: "calendar", tone: "violet", title: "Votre emploi du temps", text: "Le cours en cours, le suivant et toute la semaine, récupérés sur EduPage chaque nuit." },
+  { icon: "feed", tone: "pink", title: "Les annonces de votre classe", text: "Enseignants, administration et délégué : tout arrive au même endroit." },
   { icon: "book", tone: "mint", title: "Cours et TD partagés", text: "Résumés, TD et examens corrigés, classés par matière et par niveau." },
   { icon: "shield", tone: "sky", title: "Entre étudiants de la FSM", text: <>Chaque compte est vérifié par un code envoyé sur l'adresse universitaire <span className="lp-nowrap">@fsm.u-monastir.tn</span>.</> },
 ];
@@ -47,7 +47,7 @@ export function LandingPage() {
             )}
             <h1>Le réseau des étudiants de la <span className="lp-accent">FSM</span>.</h1>
             <p className="lp-lede">
-              Ton emploi du temps toujours à jour, les annonces de ta classe et les cours partagés, sur un réseau réservé aux étudiants de la fac.
+              Votre emploi du temps toujours à jour, les annonces de votre classe et les cours partagés, sur un réseau réservé aux étudiants de la fac.
             </p>
             <div className="actions">
               {connected ? (

@@ -22,8 +22,8 @@ export function LoginPage() {
   });
 
   const errors = {
-    email: !email.trim() ? "Indique ton e-mail." : undefined,
-    password: !password ? "Indique ton mot de passe." : undefined,
+    email: !email.trim() ? "Indiquez votre e-mail." : undefined,
+    password: !password ? "Indiquez votre mot de passe." : undefined,
   };
 
   // Bouton jamais grisé : un clic sur un formulaire incomplet montre ce qui manque.
@@ -40,11 +40,11 @@ export function LoginPage() {
       <form className="card form form-float" onSubmit={submit} noValidate>
         <div>
           <h1>Connexion</h1>
-          <p className="auth-lede">Avec ton e-mail personnel.</p>
+          <p className="auth-lede">Avec votre e-mail personnel.</p>
         </div>
         {notice && <Alert kind="success">{notice}</Alert>}
         {tooMany ? (
-          <Alert kind="error">Trop de tentatives de connexion. Patiente quelques minutes avant de réessayer.</Alert>
+          <Alert kind="error">Trop de tentatives de connexion. Patientez quelques minutes avant de réessayer.</Alert>
         ) : (
           <ErrorAlert error={login.error} />
         )}

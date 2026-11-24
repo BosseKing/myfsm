@@ -53,6 +53,13 @@ public interface IInteractionModule
     Task<IReadOnlySet<Guid>> ExtraModeratedCommentsAsync(Guid viewerId, IReadOnlyCollection<CommentEvent> comments, CancellationToken cancellationToken = default) =>
         Task.FromResult<IReadOnlySet<Guid>>(new HashSet<Guid>());
 
+    /// <summary>
+    /// Commentaires à placer en tête de la file de ce compte (clubs et groupes : ceux transmis à l'administration).
+    /// Par défaut : aucun.
+    /// </summary>
+    Task<IReadOnlySet<Guid>> PriorityCommentsAsync(Guid viewerId, IReadOnlyCollection<CommentEvent> comments, CancellationToken cancellationToken = default) =>
+        Task.FromResult<IReadOnlySet<Guid>>(new HashSet<Guid>());
+
     /// <summary>Nouveau commentaire ou réponse : notifications, compteur du contenu.</summary>
     Task OnCommentAddedAsync(CommentEvent comment, CancellationToken cancellationToken = default);
 

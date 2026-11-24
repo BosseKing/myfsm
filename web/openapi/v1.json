@@ -20070,6 +20070,10 @@
               "null",
               "string"
             ]
+          },
+          "priority": {
+            "type": "boolean",
+            "default": false
           }
         }
       },

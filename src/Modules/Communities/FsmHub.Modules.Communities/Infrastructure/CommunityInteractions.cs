@@ -46,27 +46,39 @@ internal sealed class CommunityInteractions(
         foreach (var (post, c, me) in await posts.ReadableManyAsync(caller, ids, cancellationToken))
         {
             var manager = me is not null && CommunityPolicy.CanManage(me.Role);
-            result[CommunityContent.Ref(post.Id)] = new ContentAccess(true,
-                post.Status == PostStatus.Visible && c.Status == CommunityStatus.Actif, manager, post.AuthorId,
+            // Commenter : club (tout compte qui le lit) ou membre confirmé du groupe ; l'administration qui lit un groupe
+            // pour modérer un signalement n'y commente pas.
+            var canComment = post.Status == PostStatus.Visible && c.Status == CommunityStatus.Actif
+                && (c.IsClub || manager || CommunityPolicy.CanSeeContent(c.Kind, me?.Membership ?? Membership.Aucun));
+            result[CommunityContent.Ref(post.Id)] = new ContentAccess(true, canComment, manager, post.AuthorId,
                 Label: c.Name, CanDeleteComments: post.AuthorId == viewerId, Scope: c.Id.ToString(), ShortAuthorNames: true);
         }
 
         return result;
     }
 
-    /// <summary>Administration de la plateforme : commentaires transmis (Escalade depuis le plus ancien signalement actif).</summary>
+    /// <summary>
+    /// Administration de la plateforme : tout commentaire SIGNALÉ d'un club ou d'un groupe (transmis ou non : cas grave,
+    /// équipe inactive), avec trace et motif. Le contenu non signalé d'un groupe secret reste invisible.
+    /// </summary>
     public async Task<IReadOnlySet<Guid>> ExtraModeratedCommentsAsync(Guid viewerId, IReadOnlyCollection<CommentEvent> comments, CancellationToken cancellationToken = default)
     {
         var caller = await communities.CallerAsync(viewerId, cancellationToken);
-        if (!caller.IsPlatformAdmin)
-        {
-            return new HashSet<Guid>();
-        }
+        return caller.IsPlatformAdmin ? (await ReportedCommentsAsync(comments, cancellationToken)).Select(r => r.Content.Id).ToHashSet() : new HashSet<Guid>();
+    }
 
+    /// <summary>File de l'administration : commentaires transmis (manuellement ou après 72 h) en tête.</summary>
+    public async Task<IReadOnlySet<Guid>> PriorityCommentsAsync(Guid viewerId, IReadOnlyCollection<CommentEvent> comments, CancellationToken cancellationToken = default)
+    {
+        var caller = await communities.CallerAsync(viewerId, cancellationToken);
+        return caller.IsPlatformAdmin ? await posts.EscalatedAsync(await ReportedCommentsAsync(comments, cancellationToken), cancellationToken) : new HashSet<Guid>();
+    }
+
+    private async Task<List<ReportSummary>> ReportedCommentsAsync(IReadOnlyCollection<CommentEvent> comments, CancellationToken ct)
+    {
         var ids = comments.Select(c => c.CommentId).ToHashSet();
-        var open = (await interactions.OpenReportsAsync(Module, includeComments: true, cancellationToken))
+        return (await interactions.OpenReportsAsync(Module, includeComments: true, ct))
             .Where(r => r.Content.Type == CommunityContent.CommentType && ids.Contains(r.Content.Id)).ToList();
-        return await posts.EscalatedAsync(open, cancellationToken);
     }
 
     public async Task OnCommentAddedAsync(CommentEvent comment, CancellationToken cancellationToken = default)

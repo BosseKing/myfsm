@@ -54,6 +54,7 @@ export function CommentsSection({ thread, empty = "Aucun commentaire pour l'inst
   const [replyTo, setReplyTo] = useState<string | null>(null);
   const [reply, setReply] = useState("");
   const [reporting, setReporting] = useState<string | null>(null);
+  const [removing, setRemoving] = useState<string | null>(null);
   const refresh = () => { void queryClient.invalidateQueries({ queryKey: ["interactions"] }); onChanged?.(); };
   const send = useMutation({
     mutationFn: (v: { body: string; parentId: string | null }) => call(api.POST("/api/interactions/comments", { body: { content: thread.content, ...v } })),
@@ -69,9 +70,11 @@ export function CommentsSection({ thread, empty = "Aucun commentaire pour l'inst
     onSuccess: () => { setReporting(null); toast("Merci, ton signalement a été transmis."); refresh(); },
   });
   const decide = useMutation({
-    mutationFn: (v: { id: string; decision: "remove" | "restore" | "dismiss" }) =>
-      call(api.POST("/api/interactions/comments/{id}/moderation/{decision}", { params: { path: { id: v.id, decision: v.decision } }, body: { reason: null, note: null } })),
-    onSuccess: refresh,
+    mutationFn: (v: { id: string; decision: "remove" | "restore" | "dismiss"; reason?: NonNullable<Schemas["ReportReason"]>; note?: string | null }) =>
+      call(api.POST("/api/interactions/comments/{id}/moderation/{decision}", {
+        params: { path: { id: v.id, decision: v.decision } }, body: { reason: v.reason ?? null, note: v.note ?? null },
+      })),
+    onSuccess: (_, v) => { if (v.decision === "remove") { setRemoving(null); toast("Commentaire retiré : son auteur voit le motif."); } refresh(); },
   });
 
   const bubble = (c: Comment, isReply: boolean, rootId: string) => (
@@ -88,6 +91,7 @@ export function CommentsSection({ thread, empty = "Aucun commentaire pour l'inst
         c.canReport && { label: "Signaler", icon: "flag", onSelect: () => setReporting(c.id) },
         c.canModerate && c.status === "Masque" && { label: "Rétablir", icon: "check", onSelect: () => decide.mutate({ id: c.id, decision: "restore" }) },
         c.canModerate && c.status === "Visible" && c.reportCount > 0 && { label: "Rejeter les signalements", icon: "check", onSelect: () => decide.mutate({ id: c.id, decision: "dismiss" }) },
+        c.canModerate && !c.isMine && c.status !== "Supprime" && { label: "Retirer (motif)", icon: "trash", danger: true, onSelect: () => setRemoving(c.id) },
         c.canDelete && { label: "Supprimer", icon: "trash", danger: true, onSelect: () => void confirmAction({ title: "Supprimer ce commentaire ?", danger: true }).then((ok) => { if (ok) remove.mutate(c.id); }) },
       ]} />
   );
@@ -121,6 +125,8 @@ export function CommentsSection({ thread, empty = "Aucun commentaire pour l'inst
       <ErrorAlert error={send.error ?? remove.error ?? decide.error} />
       {reporting && <ReportBox title="Signaler ce commentaire" pending={report.isPending} error={report.error}
         onSubmit={(reason, comment) => report.mutate({ id: reporting, reason, comment })} onCancel={() => setReporting(null)} />}
+      {removing && <ReportBox title="Retirer ce commentaire (motif visible par son auteur, action tracée)" pending={decide.isPending} error={decide.error}
+        onSubmit={(reason, note) => decide.mutate({ id: removing, decision: "remove", reason, note })} onCancel={() => setRemoving(null)} />}
     </>
   );
 }
@@ -168,6 +174,7 @@ function QueueComment({ item, link, extra, onDone }: { item: Schemas["CommentQue
     <article className="mod-item mod-card">
       <p className="ann-line">
         <span className="badge">Commentaire</span>
+        {item.priority && <span className="tag">Transmis</span>}
         <span>{masked ? "Masqué automatiquement" : "Signalé"}</span>
         {item.contentLabel && <><span aria-hidden>·</span><span>{item.contentLabel}</span></>}
         <span aria-hidden>·</span><span>{formatRelative(c.createdAt)}</span>

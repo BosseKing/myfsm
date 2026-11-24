@@ -296,7 +296,8 @@ internal sealed class NetworkPostService(
     {
         var rows = await db.Posts.AsNoTracking()
             .Where(p => ids.Contains(p.Id) && p.Status != NetworkPostStatus.Supprimee && p.Status != NetworkPostStatus.Retiree).ToListAsync(ct);
-        rows = rows.Where(p => !hidden.Contains(p.AuthorId)
+        // Blocage : ne s'applique pas à l'administration (un compte ne peut pas échapper à la modération en la bloquant).
+        rows = rows.Where(p => (!hidden.Contains(p.AuthorId) || caller.IsAdmin)
             && (p.Status != NetworkPostStatus.Masquee || p.AuthorId == caller.UserId || caller.IsAdmin)).ToList();
         var others = rows.Where(p => p.AuthorId != caller.UserId && !caller.IsAdmin).ToList();
         if (others.Count == 0)

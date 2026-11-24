@@ -177,13 +177,12 @@ public sealed class CommunitiesTests(FsmHubApiFactory factory) : IAsyncLifetime
         var scoped = await GetAsync<List<CommentQueueItem>>($"/api/interactions/comments/queue?module=Communities&scope={id}", owner.AccessToken);
         Assert.Contains(scoped, q => q.Comment.Id == comment.Id);
         Assert.Empty(await GetAsync<List<CommentQueueItem>>($"/api/interactions/comments/queue?module=Communities&scope={otherGroup.Community.Id}", owner.AccessToken));
-        Assert.DoesNotContain(await GetAsync<List<CommentQueueItem>>("/api/interactions/comments/queue?module=Communities", _admin), q => q.Comment.Id == comment.Id);
-        Assert.Equal(HttpStatusCode.Forbidden, (await Send(HttpMethod.Post, $"/api/interactions/comments/{comment.Id}/moderation/remove", _admin,
-            new CommentDecisionRequest(null, "Hors sujet"))).StatusCode);
+        // L'administration voit aussi un commentaire signalé NON transmis (cas grave, équipe inactive), mais pas en tête.
+        Assert.False((await GetAsync<List<CommentQueueItem>>("/api/interactions/comments/queue?module=Communities", _admin)).Single(q => q.Comment.Id == comment.Id).Priority);
 
-        // Transmis par l'administrateur du groupe : l'administration le voit et le retire.
+        // Transmis par l'administrateur du groupe : en tête de la file de l'administration, qui le retire.
         Assert.Equal(HttpStatusCode.NoContent, (await Send(HttpMethod.Post, $"/api/community-moderation/Commentaire/{comment.Id}/escalate", owner.AccessToken)).StatusCode);
-        Assert.Contains(await GetAsync<List<CommentQueueItem>>("/api/interactions/comments/queue?module=Communities", _admin), q => q.Comment.Id == comment.Id);
+        Assert.True((await GetAsync<List<CommentQueueItem>>("/api/interactions/comments/queue?module=Communities", _admin)).Single(q => q.Comment.Id == comment.Id).Priority);
         Assert.Equal(HttpStatusCode.NoContent, (await Send(HttpMethod.Post, $"/api/interactions/comments/{comment.Id}/moderation/remove", _admin,
             new CommentDecisionRequest(ReportReason.HorsSujet, "Hors sujet répété"))).StatusCode);
         var removed = (await ThreadAsync(commenter.AccessToken, post.Post.Id))!.Comments.Single();
@@ -194,6 +193,44 @@ public sealed class CommunitiesTests(FsmHubApiFactory factory) : IAsyncLifetime
         var history = await GetAsync<List<CommunityLogDto>>($"/api/communities/{id}/history", owner.AccessToken);
         Assert.Contains(history, h => h.Action == CommunityAction.Escalade);
         Assert.Contains(history, h => h.Action == CommunityAction.Retrait && h.Note == "Hors sujet répété");
+    }
+
+/// <summary>
+    /// L'administration modère tout contenu SIGNALÉ d'un groupe secret, transmis ou non, avec motif et trace ; le
+    /// contenu non signalé de ce groupe lui reste invisible. Un modérateur ne « supprime » pas : il retire, avec motif.
+    /// </summary>
+    [Fact]
+    public async Task Admin_moderates_reported_content_of_a_secret_group_without_seeing_the_rest()
+    {
+        var owner = await UserAsync();
+        var member = await UserAsync("LEEA1TD1TP2");
+        var group = await GroupAsync(owner, GroupVisibility.Secret);
+        var id = group.Community.Id;
+        await AddMemberAsync(id, owner, member);
+        var quiet = await PostAsync(id, owner.AccessToken, Text("Réunion privée"));
+        var reported = await PostAsync(id, member.AccessToken, Text("Message problématique"));
+        var bad = await CommentOkAsync(member, quiet.Post.Id, "Commentaire grave");
+
+        // Rien de signalé : l'administration ne voit ni la publication ni ses commentaires.
+        Assert.Null(await ThreadAsync(_admin, quiet.Post.Id));
+        Assert.Equal(HttpStatusCode.NotFound, (await Send(HttpMethod.Get, $"/api/posts/{quiet.Post.Id}", _admin)).StatusCode);
+
+        // Signalés (non transmis) : l'administration les voit et décide, avec motif.
+        Assert.Equal(HttpStatusCode.NoContent, (await ReportCommentAsync(owner, bad.Id)).StatusCode);
+        Assert.Equal(HttpStatusCode.NoContent, (await ReportPostAsync(owner, reported.Post.Id)).StatusCode);
+        Assert.Contains(await GetAsync<List<ReportedItem>>("/api/moderation/communities", _admin), r => r.TargetId == reported.Post.Id && !r.Escalated);
+        Assert.Contains(await GetAsync<List<CommentQueueItem>>("/api/interactions/comments/queue?module=Communities", _admin), q => q.Comment.Id == bad.Id);
+
+        // « Supprimer » par un modérateur = retirer : motif obligatoire, visible par l'auteur, tracé.
+        Assert.Equal("note_required", await CodeAsync(await Send(HttpMethod.Delete, $"/api/interactions/comments/{bad.Id}", _admin)));
+        Assert.Equal(HttpStatusCode.NoContent, (await Send(HttpMethod.Post, $"/api/interactions/comments/{bad.Id}/moderation/remove", _admin,
+            new CommentDecisionRequest(ReportReason.Inapproprie, "Propos graves"))).StatusCode);
+        var removed = (await ThreadAsync(member.AccessToken, quiet.Post.Id))!.Comments.Single(c => c.Id == bad.Id);
+        Assert.Equal((CommentDeletedBy.Moderation, "Propos graves"), (removed.DeletedBy, removed.RemovalReason));
+        Assert.Equal(HttpStatusCode.NoContent, (await Send(HttpMethod.Post, $"/api/community-moderation/Publication/{reported.Post.Id}/remove", _admin,
+            new CommunityModerationRequest(ReportReason.Inapproprie, "Contenu grave"))).StatusCode);
+        var history = await GetAsync<List<CommunityLogDto>>($"/api/communities/{id}/history", _admin);
+        Assert.Equal(2, history.Count(h => h.Action == CommunityAction.Retrait));
     }
 
     private async Task WaitAsync(Func<Task<bool>> condition)
@@ -588,10 +625,11 @@ public sealed class CommunitiesTests(FsmHubApiFactory factory) : IAsyncLifetime
             Assert.Equal(HttpStatusCode.NoContent, (await ReportPostAsync(m, bad.Post.Id)).StatusCode);
         }
 
-        // Masquée à 3 signalements, dans la file des admins du groupe, pas encore dans celle de la plateforme.
+        // Masquée à 3 signalements, dans la file des admins du groupe.
         Assert.Equal(PostStatus.Masquee, (await GetAsync<PostDto>($"/api/posts/{bad.Post.Id}", owner.AccessToken)).Status);
         Assert.Contains((await GetAsync<List<ReportedItem>>($"/api/communities/{id}/moderation", owner.AccessToken)), r => r.TargetId == bad.Post.Id);
-        Assert.DoesNotContain((await GetAsync<List<ReportedItem>>("/api/moderation/communities", _admin)), r => r.TargetId == bad.Post.Id);
+        // Dans la file de l'administration aussi (tout contenu signalé), mais pas encore en tête : non transmis.
+        Assert.False((await GetAsync<List<ReportedItem>>("/api/moderation/communities", _admin)).Single(r => r.TargetId == bad.Post.Id).Escalated);
 
         Assert.Equal(HttpStatusCode.NoContent, (await Send(HttpMethod.Post, $"/api/community-moderation/Publication/{bad.Post.Id}/escalate", owner.AccessToken)).StatusCode);
         var escalated = (await GetAsync<List<ReportedItem>>("/api/moderation/communities", _admin)).Single(r => r.TargetId == bad.Post.Id);

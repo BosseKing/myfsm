@@ -18,6 +18,19 @@ public sealed class AppConfigTests(FsmHubApiFactory factory)
         Assert.False(config!.FsmBranding);
     }
 
+    /// <summary>Paramètre d'URL invalide (valeur d'énumération inconnue, nombre illisible) : 400, jamais 500.</summary>
+    [Fact]
+    public async Task Malformed_parameters_answer_400_not_500()
+    {
+        var api = new ApiDriver(factory);
+        var admin = await api.LoginAdminAsync();
+        foreach (var url in new[] { "/api/feed?type=Inconnu", "/api/resources?level=abc", "/api/admin/announcements?status=Nimporte" })
+        {
+            var response = await api.SendAsync(HttpMethod.Get, url, accessToken: admin.AccessToken);
+            Assert.True(response.StatusCode == HttpStatusCode.BadRequest, $"{url} : {(int)response.StatusCode}");
+        }
+    }
+
     [Theory]
     [InlineData("mailpit", true)]
     [InlineData("localhost", true)]

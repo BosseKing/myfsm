@@ -491,6 +491,48 @@ public sealed class NetworkTests(FsmHubApiFactory factory) : IAsyncLifetime
         Assert.Equal(CommentDeletedBy.Auteur, deletedBy[byHimself.Id]);
     }
 
+    /// <summary>
+    /// Revue de sécurité : bloquer l'administration ne soustrait pas un commentaire à la modération ; un retrait exige
+    /// un motif ; 30 signalements par heure au plus (anti-inondation des files).
+    /// </summary>
+    [Fact]
+    public async Task Blocking_the_admin_does_not_escape_moderation_and_reports_are_rate_limited()
+    {
+        var author = await StudentAsync();
+        var troll = await StudentAsync();
+        var post = await PostAsync(author, "Sujet du jour");
+        var insult = await CommentOkAsync(troll, post.Id, "Insulte");
+        var adminId = (await _api.LoginAdminAsync()).User.Id;
+        Assert.Equal(HttpStatusCode.NoContent, (await Send(HttpMethod.Put, $"/api/blocks/{adminId}", troll.AccessToken)).StatusCode);
+
+        var forAdmin = await OkAsync<List<InteractionThread>>(await Send(HttpMethod.Post, "/api/interactions/threads", _admin, new ThreadsRequest([PostRef(post.Id)])));
+        Assert.Contains(forAdmin.Single().Comments, c => c.Id == insult.Id);
+        Assert.Equal("note_required", await CodeAsync(await Send(HttpMethod.Post, $"/api/interactions/comments/{insult.Id}/moderation/remove", _admin,
+            new CommentDecisionRequest(null, null))));
+        Assert.Equal(HttpStatusCode.NoContent, (await Send(HttpMethod.Post, $"/api/interactions/comments/{insult.Id}/moderation/remove", _admin,
+            new CommentDecisionRequest(ReportReason.Inapproprie, "Insulte"))).StatusCode);
+
+        // 30 signalements par heure et par module au plus.
+        var reporter = await StudentAsync();
+        var targets = new List<Guid>();
+        foreach (var writer in new[] { await StudentAsync(), await StudentAsync() })
+        {
+            for (var i = 0; i < 16; i++)
+            {
+                targets.Add((await CommentOkAsync(writer, post.Id, $"Commentaire {i}")).Id);
+            }
+        }
+
+        for (var i = 0; i < InteractionRules.ReportsPerHour; i++)
+        {
+            Assert.Equal(HttpStatusCode.NoContent, (await Send(HttpMethod.Post, $"/api/interactions/comments/{targets[i]}/reports", reporter.AccessToken,
+                new InteractionReportRequest(ReportReason.HorsSujet, null))).StatusCode);
+        }
+
+        Assert.Equal("report_rate_limited", await CodeAsync(await Send(HttpMethod.Post, $"/api/interactions/comments/{targets[^1]}/reports", reporter.AccessToken,
+            new InteractionReportRequest(ReportReason.HorsSujet, null))));
+    }
+
     [Fact]
     public async Task Profiles_are_reported_once_never_by_their_owner_and_never_hidden_automatically()
     {

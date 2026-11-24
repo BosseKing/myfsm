@@ -4187,6 +4187,8 @@ export interface components {
             };
             reportComments: string[];
             scope?: null | string;
+            /** @default false */
+            priority: boolean;
         };
         CommentsEnabledRequest: {
             enabled: boolean;

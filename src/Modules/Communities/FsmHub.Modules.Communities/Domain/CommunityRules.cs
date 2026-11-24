@@ -18,6 +18,10 @@ public static class CommunityLimits
     public static readonly TimeSpan EscalateAfter = TimeSpan.FromHours(72);
     public const int PostBodyMax = 5000;
     public const int MaxImages = 10;
+
+    /// <summary>Images envoyées : grand côté en pixels (WebP). Logo d'un club ou image d'un groupe : 400 px.</summary>
+    public const int ImageMax = 1280;
+    public const int LogoMax = 400;
     public const int HourlyPosts = 20;
     public const int SearchMinChars = 3;
     public const int SearchMaxResults = 10;

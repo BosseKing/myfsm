@@ -23,11 +23,7 @@ internal sealed class ClassroomInteractions(ClassroomDbContext db, ClassroomAcce
         var courseIds = posts.Select(p => p.CourseId).Distinct().ToList();
         var courses = await db.Courses.AsNoTracking().Where(c => courseIds.Contains(c.Id)).ToDictionaryAsync(c => c.Id, cancellationToken);
         var caller = await access.CallerAsync(viewerId, string.Empty, cancellationToken);
-        var roles = new Dictionary<Guid, CourseRole>();
-        foreach (var courseId in courseIds)
-        {
-            roles[courseId] = await access.RoleAsync(courseId, caller, cancellationToken);
-        }
+        var roles = await access.RolesAsync(courseIds, caller, cancellationToken);
 
         var result = new Dictionary<ContentRef, ContentAccess>();
         foreach (var p in posts)

@@ -65,6 +65,28 @@ internal sealed class ClassroomAccess(IClassroomDb db, IUserDirectory users)
         return await IsFormerAsync(courseId, caller.UserId, ct) ? CourseRole.Ancien : CourseRole.Aucun;
     }
 
+    /// <summary>Mêmes règles que RoleAsync pour plusieurs cours en quelques requêtes (notifications, commentaires).</summary>
+    public async Task<Dictionary<Guid, CourseRole>> RolesAsync(IReadOnlyCollection<Guid> courseIds, Caller caller, CancellationToken ct)
+    {
+        var ids = courseIds.Distinct().ToList();
+        if (caller.IsAdmin || ids.Count == 0)
+        {
+            return ids.ToDictionary(id => id, _ => CourseRole.Admin);
+        }
+
+        var teaching = await db.Teachers.AsNoTracking().Where(t => ids.Contains(t.CourseId) && t.UserId == caller.UserId)
+            .ToDictionaryAsync(t => t.CourseId, t => t.Role, ct);
+        var enrolled = (await EnrolledCourseIdsAsync(caller, ct)).ToHashSet();
+        var former = ids.Any(id => !teaching.ContainsKey(id) && !enrolled.Contains(id))
+            ? (await FormerCourseIdsAsync(caller.UserId, ct)).ToHashSet()
+            : [];
+        return ids.ToDictionary(id => id, id =>
+            teaching.TryGetValue(id, out var role) ? (role == TeacherRole.Proprietaire ? CourseRole.Proprietaire : CourseRole.CoEnseignant)
+            : enrolled.Contains(id) ? CourseRole.Etudiant
+            : former.Contains(id) ? CourseRole.Ancien
+            : CourseRole.Aucun);
+    }
+
     public async Task<bool> IsEnrolledAsync(Guid courseId, Caller caller, CancellationToken ct)
     {
         if (!caller.IsStudent || !caller.IsVerified)

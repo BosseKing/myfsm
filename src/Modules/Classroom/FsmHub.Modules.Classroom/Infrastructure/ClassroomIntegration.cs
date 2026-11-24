@@ -72,26 +72,30 @@ internal sealed class ClassroomNotificationSources(ClassroomDbContext db, Classr
     {
         var caller = await access.CallerAsync(viewerId, string.Empty, cancellationToken);
         var result = new HashSet<string>();
+        // Par lots : cours des publications et des devoirs, puis rôles de l'appelant dans tous ces cours.
+        var ids = sources.Select(s => (s.Type, Id: Guid.TryParse(s.Id, out var g) ? g : Guid.Empty)).Where(x => x.Id != Guid.Empty).ToList();
+        var postIds = ids.Where(x => x.Type == "Post").Select(x => x.Id).ToList();
+        var assignmentIds = ids.Where(x => x.Type == "Assignment").Select(x => x.Id).ToList();
+        var postCourses = postIds.Count == 0 ? [] : await db.Posts.AsNoTracking().Where(p => postIds.Contains(p.Id) && !p.Deleted)
+            .ToDictionaryAsync(p => p.Id, p => p.CourseId, cancellationToken);
+        var assignmentCourses = assignmentIds.Count == 0 ? [] : await db.Assignments.AsNoTracking().Where(a => assignmentIds.Contains(a.Id) && !a.Deleted)
+            .ToDictionaryAsync(a => a.Id, a => a.CourseId, cancellationToken);
+        Guid? CourseOf(string type, Guid id) => type switch
+        {
+            "Course" => id,
+            "Post" => postCourses.TryGetValue(id, out var c) ? c : null,
+            "Assignment" => assignmentCourses.TryGetValue(id, out var c) ? c : null,
+            _ => null,
+        };
+        var roles = await access.RolesAsync(ids.Select(x => CourseOf(x.Type, x.Id)).OfType<Guid>().ToList(), caller, cancellationToken);
         foreach (var s in sources)
         {
-            if (!Guid.TryParse(s.Id, out var id))
+            if (!Guid.TryParse(s.Id, out var id) || CourseOf(s.Type, id) is not { } courseId)
             {
                 continue;
             }
 
-            Guid? courseId = s.Type switch
-            {
-                "Course" => id,
-                "Post" => await db.Posts.Where(p => p.Id == id && !p.Deleted).Select(p => (Guid?)p.CourseId).FirstOrDefaultAsync(cancellationToken),
-                "Assignment" => await db.Assignments.Where(a => a.Id == id && !a.Deleted).Select(a => (Guid?)a.CourseId).FirstOrDefaultAsync(cancellationToken),
-                _ => null,
-            };
-            if (courseId is null)
-            {
-                continue;
-            }
-
-            var role = await access.RoleAsync(courseId.Value, caller, cancellationToken);
+            var role = roles[courseId];
             // Ancien inscrit : ses devoirs (rendus, notes) restent consultables ; le flux et les supports non.
             if (role.CanRead() || (role == CourseRole.Ancien && s.Type == "Assignment"))
             {

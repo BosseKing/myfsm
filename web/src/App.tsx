@@ -1,48 +1,39 @@
+import type { ComponentType } from "react";
 import { createBrowserRouter, Link, Navigate, RouterProvider } from "react-router";
 import { GuestOnly, RequireAuth, RequireRole } from "./auth/guards";
-import { AppLayout, AuthLayout } from "./components/Layout";
-import { AdminInvitePage } from "./pages/admin/AdminInvitePage";
-import { AdminSyncPage } from "./pages/admin/AdminSyncPage";
-import { AdminUsersPage } from "./pages/admin/AdminUsersPage";
-import { ChangeGroupPage } from "./pages/ChangeGroupPage";
-import { ChangePasswordPage } from "./pages/ChangePasswordPage";
-import { DelegatePage } from "./pages/DelegatePage";
-import { ForgotPasswordPage } from "./pages/ForgotPasswordPage";
-import { InvitationPage } from "./pages/InvitationPage";
-import { LandingPage } from "./pages/landing/LandingPage";
-import { LoginPage } from "./pages/LoginPage";
-import { ProfilePage } from "./pages/ProfilePage";
-import { MemberPage, MyProfileRedirect } from "./network/MemberPage";
-import { NetworkPage } from "./network/NetworkPage";
-import { NetworkPostPage } from "./network/posts";
-import { SearchPage } from "./search/SearchPage";
-import { NotificationsPage, OpenNotificationPage } from "./notifications/NotificationsUI";
-import { CourseFormPage, CoursesPage, ToDoPage } from "./classroom/CoursesPages";
-import { CoursePage } from "./classroom/CoursePage";
-import { AssignmentFormPage, AssignmentPage } from "./classroom/AssignmentPage";
-import { AdminClassroomPage } from "./classroom/AdminClassroom";
-import { RegisterPage } from "./pages/RegisterPage";
-import { VerificationPage } from "./pages/VerificationPage";
-import { ResourcesHomePage, SubjectPage } from "./resources/BrowsePages";
-import { DepositPage } from "./resources/DepositPage";
-import { MyResourcesPage } from "./resources/ManagePages";
-import { AnnouncementPage } from "./announcements/AnnouncementPage";
-import { ComposePage } from "./announcements/ComposePage";
-import { FeedPage } from "./announcements/FeedPage";
-import { TeacherHomePage } from "./announcements/TeacherHomePage";
-import { AdminAnnouncementsPage, AdminResourcesPage } from "./pages/admin/AdminContentPages";
-import { AdminDashboardPage } from "./pages/admin/AdminDashboardPage";
-import { useCurrentUser } from "./auth/session";
-import { CommunityPage, ManagePage } from "./communities/CommunityPage";
-import { ClubsPage, GroupsPage, NewCommunityPage, PostPage } from "./communities/DirectoryPages";
-import { AdminCommunitiesPage } from "./pages/admin/AdminCommunitiesPage";
-import { ExpiredAnnouncementsPage, ModerationPage, MyAnnouncementsPage } from "./announcements/ManagePages";
-import { ResourcePage } from "./resources/ResourcePage";
-import { WeekPage } from "./timetable/WeekPage";
-import { RoomPage, RoomsPage } from "./timetable/RoomsPages";
-import { AdminClosuresPage, AdminRoomsPage } from "./pages/admin/AdminRoomsPage";
 import { AppError } from "./components/AppError";
 import { ConfirmHost, Toaster } from "./components/Feedback";
+import { AppLayout, AuthLayout } from "./components/Layout";
+import { LandingPage } from "./pages/landing/LandingPage";
+import { LoginPage } from "./pages/LoginPage";
+
+/**
+ * Page chargée à la demande (un fichier par partie de l'appli) : la page de connexion et l'en-tête ne téléchargent
+ * pas le code des cours, de l'administration, des clubs… avant qu'on y aille.
+ */
+function page<M, P extends object>(load: () => Promise<M>, pick: (m: M) => ComponentType<P>, props?: P) {
+  return {
+    lazy: async () => {
+      const Component = pick(await load());
+      return { Component: () => <Component {...(props ?? ({} as P))} /> };
+    },
+  };
+}
+
+const announcements = () => import("./announcements/pages");
+const communities = () => import("./communities/pages");
+const classroom = () => import("./classroom/pages");
+const network = () => import("./network/pages");
+const resources = () => import("./resources/pages");
+const admin = () => import("./pages/admin/pages");
+const account = () => import("./pages/accountPages");
+const timetable = () => import("./timetable/pages");
+
+// L'accueil (fil) est la page suivante presque toujours : son code est préchargé dès que le navigateur est libre.
+if (typeof window !== "undefined") {
+  const preload = () => void announcements();
+  if ("requestIdleCallback" in window) window.requestIdleCallback(preload, { timeout: 3000 }); else setTimeout(preload, 1500);
+}
 
 const router = createBrowserRouter([
   {
@@ -50,11 +41,11 @@ const router = createBrowserRouter([
     errorElement: <AppError />,
     children: [
       { path: "/connexion", element: <LoginPage /> },
-      { path: "/inscription", element: <RegisterPage /> },
-      { path: "/mot-de-passe-oublie", element: <ForgotPasswordPage /> },
+      { path: "/inscription", ...page(account, (m) => m.RegisterPage) },
+      { path: "/mot-de-passe-oublie", ...page(account, (m) => m.ForgotPasswordPage) },
     ],
   },
-  { path: "/invitation", element: <InvitationPage /> },
+  { path: "/invitation", ...page(account, (m) => m.InvitationPage) },
   { path: "/accueil", element: <LandingPage /> },
   {
     element: <RequireAuth />,
@@ -63,71 +54,71 @@ const router = createBrowserRouter([
         element: <AppLayout />,
         errorElement: <AppError />,
         children: [{ errorElement: <AppError />, children: [
-          { path: "/", element: <HomeRoute /> },
-          { path: "/annonces/nouvelle", element: <ComposePage /> },
-          { path: "/annonces/mes-annonces", element: <MyAnnouncementsPage /> },
-          { path: "/annonces/expirees", element: <ExpiredAnnouncementsPage /> },
-          { path: "/annonces/:id", element: <AnnouncementPage /> },
-          { path: "/annonces/:id/modifier", element: <ComposePage /> },
-          { path: "/moderation", element: <ModerationPage /> },
-          { path: "/clubs", element: <ClubsPage /> },
-          { path: "/clubs/nouveau", element: <NewCommunityPage kind="Club" /> },
-          { path: "/clubs/:slug", element: <CommunityPage kind="Club" /> },
-          { path: "/clubs/:slug/gerer", element: <ManagePage kind="Club" /> },
-          { path: "/groupes", element: <GroupsPage /> },
-          { path: "/groupes/nouveau", element: <NewCommunityPage kind="Groupe" /> },
-          { path: "/groupes/:slug", element: <CommunityPage kind="Groupe" /> },
-          { path: "/groupes/:slug/gerer", element: <ManagePage kind="Groupe" /> },
-          { path: "/publications/:id", element: <PostPage /> },
-          { path: "/emploi-du-temps", element: <WeekPage /> },
-          { path: "/salles", element: <RoomsPage /> },
-          { path: "/salles/:key", element: <RoomPage /> },
+          { path: "/", ...page(announcements, (m) => m.HomeRoute) },
+          { path: "/annonces/nouvelle", ...page(announcements, (m) => m.ComposePage) },
+          { path: "/annonces/mes-annonces", ...page(announcements, (m) => m.MyAnnouncementsPage) },
+          { path: "/annonces/expirees", ...page(announcements, (m) => m.ExpiredAnnouncementsPage) },
+          { path: "/annonces/:id", ...page(announcements, (m) => m.AnnouncementPage) },
+          { path: "/annonces/:id/modifier", ...page(announcements, (m) => m.ComposePage) },
+          { path: "/moderation", ...page(announcements, (m) => m.ModerationPage) },
+          { path: "/clubs", ...page(communities, (m) => m.ClubsPage) },
+          { path: "/clubs/nouveau", ...page(communities, (m) => m.NewCommunityPage, { kind: "Club" }) },
+          { path: "/clubs/:slug", ...page(communities, (m) => m.CommunityPage, { kind: "Club" }) },
+          { path: "/clubs/:slug/gerer", ...page(communities, (m) => m.ManagePage, { kind: "Club" }) },
+          { path: "/groupes", ...page(communities, (m) => m.GroupsPage) },
+          { path: "/groupes/nouveau", ...page(communities, (m) => m.NewCommunityPage, { kind: "Groupe" }) },
+          { path: "/groupes/:slug", ...page(communities, (m) => m.CommunityPage, { kind: "Groupe" }) },
+          { path: "/groupes/:slug/gerer", ...page(communities, (m) => m.ManagePage, { kind: "Groupe" }) },
+          { path: "/publications/:id", ...page(communities, (m) => m.PostPage) },
+          { path: "/emploi-du-temps", ...page(timetable, (m) => m.WeekPage) },
+          { path: "/salles", ...page(timetable, (m) => m.RoomsPage) },
+          { path: "/salles/:key", ...page(timetable, (m) => m.RoomPage) },
           { path: "/emploi-du-temps/salles", element: <Navigate to="/salles" replace /> },
-          { path: "/parametres", element: <ProfilePage /> },
-          { path: "/profil", element: <MyProfileRedirect /> },
-          { path: "/membres/:handle", element: <MemberPage /> },
-          { path: "/reseau", element: <NetworkPage /> },
-          { path: "/recherche", element: <SearchPage /> },
-          { path: "/notifications", element: <NotificationsPage /> },
-          { path: "/notifications/:id", element: <OpenNotificationPage /> },
-          { path: "/cours", element: <CoursesPage /> },
-          { path: "/cours/nouveau", element: <CourseFormPage /> },
-          { path: "/cours/a-rendre", element: <ToDoPage /> },
-          { path: "/cours/:id", element: <CoursePage /> },
-          { path: "/cours/:id/modifier", element: <CourseFormPage /> },
-          { path: "/cours/:id/devoirs/nouveau", element: <AssignmentFormPage /> },
-          { path: "/cours/:id/devoirs/:aid", element: <AssignmentPage /> },
-          { path: "/cours/:id/devoirs/:aid/modifier", element: <AssignmentFormPage /> },
-          { path: "/reseau/publications/:id", element: <NetworkPostPage /> },
-          { path: "/ressources", element: <ResourcesHomePage /> },
-          { path: "/ressources/matiere/:subject", element: <SubjectPage /> },
-          { path: "/ressources/deposer", element: <DepositPage /> },
-          { path: "/ressources/mes-depots", element: <MyResourcesPage /> },
+          { path: "/parametres", ...page(account, (m) => m.ProfilePage) },
+          { path: "/profil", ...page(network, (m) => m.MyProfileRedirect) },
+          { path: "/membres/:handle", ...page(network, (m) => m.MemberPage) },
+          { path: "/reseau", ...page(network, (m) => m.NetworkPage) },
+          { path: "/recherche", ...page(network, (m) => m.SearchPage) },
+          { path: "/notifications", ...page(network, (m) => m.NotificationsPage) },
+          { path: "/notifications/:id", ...page(network, (m) => m.OpenNotificationPage) },
+          { path: "/cours", ...page(classroom, (m) => m.CoursesPage) },
+          { path: "/cours/nouveau", ...page(classroom, (m) => m.CourseFormPage) },
+          { path: "/cours/a-rendre", ...page(classroom, (m) => m.ToDoPage) },
+          { path: "/cours/:id", ...page(classroom, (m) => m.CoursePage) },
+          { path: "/cours/:id/modifier", ...page(classroom, (m) => m.CourseFormPage) },
+          { path: "/cours/:id/devoirs/nouveau", ...page(classroom, (m) => m.AssignmentFormPage) },
+          { path: "/cours/:id/devoirs/:aid", ...page(classroom, (m) => m.AssignmentPage) },
+          { path: "/cours/:id/devoirs/:aid/modifier", ...page(classroom, (m) => m.AssignmentFormPage) },
+          { path: "/reseau/publications/:id", ...page(network, (m) => m.NetworkPostPage) },
+          { path: "/ressources", ...page(resources, (m) => m.ResourcesHomePage) },
+          { path: "/ressources/matiere/:subject", ...page(resources, (m) => m.SubjectPage) },
+          { path: "/ressources/deposer", ...page(resources, (m) => m.DepositPage) },
+          { path: "/ressources/mes-depots", ...page(resources, (m) => m.MyResourcesPage) },
           { path: "/ressources/moderation", element: <Navigate to="/moderation" replace /> },
-          { path: "/ressources/:id", element: <ResourcePage /> },
-          { path: "/ressources/:id/modifier", element: <DepositPage /> },
-          { path: "/verification", element: <VerificationPage /> },
-          { path: "/classe", element: <ChangeGroupPage /> },
-          { path: "/mot-de-passe", element: <ChangePasswordPage /> },
+          { path: "/ressources/:id", ...page(resources, (m) => m.ResourcePage) },
+          { path: "/ressources/:id/modifier", ...page(resources, (m) => m.DepositPage) },
+          { path: "/verification", ...page(account, (m) => m.VerificationPage) },
+          { path: "/classe", ...page(account, (m) => m.ChangeGroupPage) },
+          { path: "/mot-de-passe", ...page(account, (m) => m.ChangePasswordPage) },
           {
             element: <RequireRole roles={["Delegue"]} verified />,
-            children: [{ path: "/delegue", element: <DelegatePage /> }],
+            children: [{ path: "/delegue", ...page(account, (m) => m.DelegatePage) }],
           },
           {
             element: <RequireRole roles={["Admin"]} />,
             children: [
-              { path: "/admin", element: <AdminDashboardPage /> },
-              { path: "/admin/annonces", element: <AdminAnnouncementsPage /> },
-              { path: "/admin/moderation", element: <ModerationPage /> },
-              { path: "/admin/ressources", element: <AdminResourcesPage /> },
-              { path: "/admin/clubs", element: <AdminCommunitiesPage /> },
-              { path: "/admin/comptes", element: <AdminUsersPage /> },
-              { path: "/admin/invitations", element: <AdminInvitePage /> },
-              { path: "/admin/synchro", element: <AdminSyncPage /> },
-              { path: "/admin/salles", element: <AdminRoomsPage /> },
-              { path: "/admin/classroom", element: <AdminClassroomPage /> },
-              { path: "/admin/classroom/nouveau-cours", element: <CourseFormPage admin /> },
-              { path: "/admin/jours-sans-cours", element: <AdminClosuresPage /> },
+              { path: "/admin", ...page(admin, (m) => m.AdminDashboardPage) },
+              { path: "/admin/annonces", ...page(admin, (m) => m.AdminAnnouncementsPage) },
+              { path: "/admin/moderation", ...page(announcements, (m) => m.ModerationPage) },
+              { path: "/admin/ressources", ...page(admin, (m) => m.AdminResourcesPage) },
+              { path: "/admin/clubs", ...page(admin, (m) => m.AdminCommunitiesPage) },
+              { path: "/admin/comptes", ...page(admin, (m) => m.AdminUsersPage) },
+              { path: "/admin/invitations", ...page(admin, (m) => m.AdminInvitePage) },
+              { path: "/admin/synchro", ...page(admin, (m) => m.AdminSyncPage) },
+              { path: "/admin/salles", ...page(admin, (m) => m.AdminRoomsPage) },
+              { path: "/admin/classroom", ...page(classroom, (m) => m.AdminClassroomPage) },
+              { path: "/admin/classroom/nouveau-cours", ...page(classroom, (m) => m.CourseFormPage, { admin: true }) },
+              { path: "/admin/jours-sans-cours", ...page(admin, (m) => m.AdminClosuresPage) },
             ],
           },
         ] }],
@@ -147,14 +138,6 @@ const router = createBrowserRouter([
     ),
   },
 ]);
-
-/** Accueil selon le rôle : tableau de bord admin, tableau de bord enseignant, fil pour les étudiants. */
-function HomeRoute() {
-  const user = useCurrentUser();
-  if (user.role === "Admin") return <Navigate to="/admin" replace />;
-  if (user.role === "Enseignant") return <TeacherHomePage />;
-  return <FeedPage />;
-}
 
 export function App() {
   return (

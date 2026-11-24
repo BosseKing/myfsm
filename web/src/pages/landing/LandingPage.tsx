@@ -61,9 +61,12 @@ export function LandingPage() {
             </div>
           </div>
 
-          <figure className="lp-phone">
-            <img src={todayShot} width={780} height={1688} alt="L'accueil de myFsm sur téléphone : le cours en cours, la journée et le réseau." />
-          </figure>
+          <div className="lp-hero-visual">
+            <div className="lp-blob" aria-hidden />
+            <figure className="lp-phone">
+              <img src={todayShot} width={780} height={1688} alt="L'accueil de myFsm sur téléphone : le cours en cours, la journée et le réseau." />
+            </figure>
+          </div>
         </section>
 
         <section className="lp-features" aria-label="Fonctionnalités">
@@ -80,9 +83,7 @@ export function LandingPage() {
       <footer className="lp-footer">
         <div className="lp-footer-inner">
           <span className="brand"><img src="/icon.svg" alt="" /> myFsm</span>
-          <span className="lp-footer-fac">
-            {fsm && <img src="/fsm-logo.webp" alt="" width={28} height={28} />} Fait par et pour les étudiants de la Faculté des Sciences de Monastir.
-          </span>
+          {fsm && <img className="lp-footer-fac" src="/fsm-logo.webp" alt="Faculté des Sciences de Monastir" width={28} height={28} />}
         </div>
       </footer>
     </div>

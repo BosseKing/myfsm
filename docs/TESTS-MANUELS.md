@@ -847,8 +847,8 @@ rappel 24 h avant la date limite **seulement si rien n'est rendu** (pendant les 
 1. Déconnecté, ouvre http://localhost:3000/accueil sur téléphone et sur ordinateur, en thème clair puis sombre.
 2. Le logo est le « m. » blanc et jaune sur fond violet (onglet du navigateur, en-tête, pied de page, écran de chargement).
 3. L’en-tête est aligné sur le contenu, avec une marge à gauche et à droite (pas collé aux bords).
-4. À droite (ou en dessous sur téléphone) : une vraie capture de l’application, sans étiquettes ni formes autour.
-5. Plus de « Projet étudiant, non officiel », de chiffres (classes, filières), de bloc « Bientôt » ni de « Ta place est prête ».
+4. À droite (ou en dessous sur téléphone) : une vraie capture de l’application posée sur la forme violette (rond jaune, carré vert), sans étiquettes autour.
+5. Plus de « Projet étudiant, non officiel », de chiffres (classes, filières), de bloc « Bientôt » ni de « Ta place est prête » ; le pied de page n’a plus de phrase, seulement le logo.
 6. Quatre fonctionnalités sous une ligne fine ; l’adresse @fsm.u-monastir.tn n’est jamais coupée.
 7. Installe l’appli (PWA) sur téléphone : la nouvelle icône apparaît sur l’écran d’accueil.
 

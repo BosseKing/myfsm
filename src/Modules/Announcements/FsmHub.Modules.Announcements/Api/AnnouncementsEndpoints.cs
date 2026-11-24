@@ -18,7 +18,6 @@ internal static class AnnouncementsEndpoints
     public static IEndpointRouteBuilder MapAnnouncementsEndpoints(this IEndpointRouteBuilder app)
     {
         MapAnnouncements(Group(app, "/api/announcements", "Announcements"));
-        MapComments(Group(app, "/api/comments", "Comments"));
         MapModeration(Group(app, "/api/moderation", "Moderation"));
         MapFeed(Group(app, "/api/feed", "Feed"));
         MapAdmin(Group(app, "/api/admin", "Announcements"));
@@ -118,26 +117,6 @@ internal static class AnnouncementsEndpoints
             .WithName("GetAnnouncementFileDownloadUrl")
             .ProducesProblem(StatusCodes.Status429TooManyRequests);
 
-        g.MapGet("/{id:guid}/comments", async (ClaimsPrincipal user, AnnouncementService s, CommentService comments, Guid id, CancellationToken ct) =>
-                TypedResults.Ok(await comments.ListAsync(await Caller(user, s, ct), id, ct)))
-            .WithName("GetComments");
-
-        g.MapPost("/{id:guid}/comments", async (ClaimsPrincipal user, AnnouncementService s, CommentService comments, Guid id, CommentRequest request, CancellationToken ct) =>
-                TypedResults.Ok(await comments.CreateAsync(await Caller(user, s, ct), id, request, ct)))
-            .WithName("CreateComment")
-            .WithSummary("Commenter. 409 comments_disabled ; 429 au-delà de 30 commentaires par heure.")
-            .ProducesProblem(StatusCodes.Status409Conflict)
-            .ProducesProblem(StatusCodes.Status429TooManyRequests);
-
-        g.MapPost("/{id:guid}/reports", async (ClaimsPrincipal user, AnnouncementService s, Guid id, ContentReportRequest request, CancellationToken ct) =>
-            {
-                await s.ReportAsync(await Caller(user, s, ct), id, request, ct);
-                return TypedResults.NoContent();
-            })
-            .WithName("ReportAnnouncement")
-            .WithSummary("Signaler : pas de masquage automatique, l'annonce va dans la file de l'administration.")
-            .ProducesProblem(StatusCodes.Status409Conflict);
-
         g.MapPost("/{id:guid}/moderation/remove", async (ClaimsPrincipal user, AnnouncementService s, Guid id, ContentModerationRequest request, CancellationToken ct) =>
                 TypedResults.Ok(await s.RemoveAsync(await Caller(user, s, ct), id, request, ct)))
             .WithName("RemoveAnnouncement")
@@ -149,46 +128,8 @@ internal static class AnnouncementsEndpoints
             .WithSummary("Classer les signalements sans suite (admin) : l'annonce reste en ligne.");
 
         g.MapGet("/{id:guid}/moderation/history", async (ClaimsPrincipal user, AnnouncementService s, Guid id, CancellationToken ct) =>
-                TypedResults.Ok(await s.HistoryAsync(await Caller(user, s, ct), ReportedContent.Annonce, id, ct)))
+                TypedResults.Ok(await s.HistoryAsync(await Caller(user, s, ct), id, ct)))
             .WithName("GetAnnouncementModerationHistory");
-    }
-
-    private static void MapComments(RouteGroupBuilder g)
-    {
-        g.MapDelete("/{id:guid}", async (ClaimsPrincipal user, AnnouncementService s, CommentService comments, Guid id, CancellationToken ct) =>
-            {
-                await comments.DeleteAsync(await Caller(user, s, ct), id, ct);
-                return TypedResults.NoContent();
-            })
-            .WithName("DeleteComment")
-            .WithSummary("Supprimer : auteur du commentaire, ou auteur de l'annonce (tracé).");
-
-        g.MapPost("/{id:guid}/reports", async (ClaimsPrincipal user, AnnouncementService s, CommentService comments, Guid id, ContentReportRequest request, CancellationToken ct) =>
-            {
-                await comments.ReportAsync(await Caller(user, s, ct), id, request, ct);
-                return TypedResults.NoContent();
-            })
-            .WithName("ReportComment")
-            .WithSummary("Signaler. Masquage automatique à 3 comptes différents.")
-            .ProducesProblem(StatusCodes.Status409Conflict);
-
-        g.MapPost("/{id:guid}/moderation/remove", async (ClaimsPrincipal user, AnnouncementService s, CommentService comments, Guid id, ContentModerationRequest request, CancellationToken ct) =>
-            {
-                await comments.RemoveAsync(await Caller(user, s, ct), id, request, ct);
-                return TypedResults.NoContent();
-            })
-            .WithName("RemoveComment");
-
-        g.MapPost("/{id:guid}/moderation/restore", async (ClaimsPrincipal user, AnnouncementService s, CommentService comments, Guid id, ContentModerationRequest request, CancellationToken ct) =>
-            {
-                await comments.RestoreAsync(await Caller(user, s, ct), id, request, ct);
-                return TypedResults.NoContent();
-            })
-            .WithName("RestoreComment");
-
-        g.MapGet("/{id:guid}/moderation/history", async (ClaimsPrincipal user, AnnouncementService s, CommentService comments, Guid id, CancellationToken ct) =>
-                TypedResults.Ok(await comments.HistoryAsync(await Caller(user, s, ct), id, ct)))
-            .WithName("GetCommentModerationHistory");
     }
 
     private static void MapModeration(RouteGroupBuilder g)
@@ -198,10 +139,6 @@ internal static class AnnouncementsEndpoints
             .WithName("GetReportedAnnouncements")
             .WithSummary("Annonces signalées (admin).");
 
-        g.MapGet("/comments", async (ClaimsPrincipal user, AnnouncementService s, CommentService comments, CancellationToken ct) =>
-                TypedResults.Ok(await comments.QueueAsync(await Caller(user, s, ct), ct)))
-            .WithName("GetReportedComments")
-            .WithSummary("Commentaires masqués ou signalés : délégué (auteurs de sa filière et de son niveau) ou admin.");
     }
 
     private static void MapAdmin(RouteGroupBuilder g)

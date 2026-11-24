@@ -12,8 +12,6 @@ internal interface IClassroomDb
     DbSet<CourseClass> Classes { get; }
     DbSet<CourseMember> Members { get; }
     DbSet<CoursePost> Posts { get; }
-    DbSet<PostComment> Comments { get; }
-    DbSet<CommentReport> CommentReports { get; }
     DbSet<Chapter> Chapters { get; }
     DbSet<Material> Materials { get; }
     DbSet<CourseFile> Files { get; }
@@ -115,18 +113,8 @@ public sealed record CourseFileUrl(string Url, string FileName, DateTimeOffset E
 
 public sealed record CoursePostRequest(string Body);
 
-public sealed record CourseCommentRequest(string Body, Guid? ParentId);
-
-public sealed record CourseReportRequest(ReportReason Reason);
-
 // Body : Null pour un commentaire masqué (sauf pour les enseignants du cours).
-public sealed record CourseCommentDto(
-    Guid Id, Guid? ParentId, PersonRef Author, bool AuthorIsTeacher, string? Body, CourseCommentStatus Status, DateTimeOffset CreatedAt,
-    bool CanDelete, bool CanReport, bool ReportedByMe);
-
-public sealed record CoursePostDto(
-    Guid Id, PersonRef Author, string Body, DateTimeOffset CreatedAt, DateTimeOffset? EditedAt, bool CanEdit, bool CanComment,
-    IReadOnlyList<CourseCommentDto> Comments);
+public sealed record CoursePostDto(Guid Id, PersonRef Author, string Body, DateTimeOffset CreatedAt, DateTimeOffset? EditedAt, bool CanEdit, bool CanComment);
 
 public sealed record ChapterRequest(string Title);
 

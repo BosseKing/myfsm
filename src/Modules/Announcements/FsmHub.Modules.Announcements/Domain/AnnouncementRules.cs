@@ -21,9 +21,6 @@ public static class AnnouncementLimits
     /// <summary>Un délégué ne peut avoir qu'une seule annonce épinglée active.</summary>
     public const int MaxActivePinsForDelegate = 1;
 
-    public const int CommentMax = 1000;
-    public const int HourlyComments = 30;
-    public const int ReportCommentMax = 500;
     public const int FeedPageSize = 20;
 }
 

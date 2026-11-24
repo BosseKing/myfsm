@@ -16,6 +16,7 @@ public sealed class ModuleBoundaryTests
     private static readonly Assembly Search = typeof(FsmHub.Modules.Search.SearchModule).Assembly;
     private static readonly Assembly Notifications = typeof(FsmHub.Modules.Notifications.NotificationsModule).Assembly;
     private static readonly Assembly Classroom = typeof(FsmHub.Modules.Classroom.ClassroomModule).Assembly;
+    private static readonly Assembly Interactions = typeof(FsmHub.Modules.Interactions.InteractionsModule).Assembly;
 
     public static TheoryData<string, string> Modules => new()
     {
@@ -29,6 +30,7 @@ public sealed class ModuleBoundaryTests
         { "Search", "FsmHub.Modules.Search" },
         { "Notifications", "FsmHub.Modules.Notifications" },
         { "Classroom", "FsmHub.Modules.Classroom" },
+        { "Interactions", "FsmHub.Modules.Interactions" },
     };
 
     private static Assembly AssemblyOf(string module) => module switch
@@ -42,6 +44,7 @@ public sealed class ModuleBoundaryTests
         "Search" => Search,
         "Notifications" => Notifications,
         "Classroom" => Classroom,
+        "Interactions" => Interactions,
         _ => Timetable,
     };
 
@@ -183,6 +186,24 @@ public sealed class AnnouncementsBoundaryTests
     }
 }
 
+public sealed class InteractionsBoundaryTests
+{
+    /// <summary>Le moteur d'interactions ne connaît aucun module : il ne passe que par les contrats (accès décidés par chaque module).</summary>
+    [Fact]
+    public void Interactions_only_use_public_contracts()
+    {
+        var result = Types.InAssembly(typeof(FsmHub.Modules.Interactions.InteractionsModule).Assembly)
+            .ShouldNot().HaveDependencyOnAny(
+                "FsmHub.Modules.Identity.Domain", "FsmHub.Modules.Identity.Application", "FsmHub.Modules.Identity.Infrastructure",
+                "FsmHub.Modules.Network.Domain", "FsmHub.Modules.Network.Application", "FsmHub.Modules.Network.Infrastructure",
+                "FsmHub.Modules.Groups", "FsmHub.Modules.Timetable", "FsmHub.Modules.Resources", "FsmHub.Modules.Announcements",
+                "FsmHub.Modules.Communities", "FsmHub.Modules.Search", "FsmHub.Modules.Classroom", "FsmHub.Modules.Notifications")
+            .GetResult();
+
+        Assert.True(result.IsSuccessful, "Types en infraction : " + string.Join(", ", result.FailingTypeNames ?? []));
+    }
+}
+
 public sealed class ClassroomBoundaryTests
 {
     /// <summary>Le Classroom n'accède aux autres modules que par leurs contrats (comptes, classes, matières, notifications).</summary>
@@ -308,6 +329,7 @@ public sealed class OpenApiSchemaNameTests
             typeof(FsmHub.Modules.Announcements.AnnouncementsModule).Assembly, typeof(FsmHub.Modules.Communities.CommunitiesModule).Assembly,
             typeof(FsmHub.Modules.Network.NetworkModule).Assembly, typeof(FsmHub.Modules.Search.SearchModule).Assembly,
             typeof(FsmHub.Modules.Notifications.NotificationsModule).Assembly, typeof(FsmHub.Modules.Classroom.ClassroomModule).Assembly,
+            typeof(FsmHub.Modules.Interactions.InteractionsModule).Assembly,
         };
         var duplicates = assemblies.SelectMany(a => a.GetReferencedAssemblies().Where(r => r.Name!.StartsWith("FsmHub.Modules.", StringComparison.Ordinal))
                 .Select(System.Reflection.Assembly.Load).Append(a))

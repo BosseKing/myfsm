@@ -2,7 +2,7 @@ import "../resources/resources.css";
 import { useMuteToggle } from "../notifications/notifications";
 import "../announcements/announcements.css";
 import "./communities.css";
-import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
+import { useMutation, useQueryClient } from "@tanstack/react-query";
 import { useRef, useState, type ReactNode } from "react";
 import { Link } from "react-router";
 import { api, call } from "../api/client";
@@ -11,7 +11,7 @@ import { Markdown, ReportBox } from "../announcements/components";
 import { Icon } from "../components/Icon";
 import type { MenuItem } from "../components/Menu";
 import { PersonAvatar, SocialAction, SocialCard } from "../components/Social";
-import { buildThreads, CommentBubble, CommentComposer, CommentSection, ReplyList } from "../components/Comments";
+import { CommentsSection, useThreads } from "../interactions/Comments";
 import { Skeleton, toast } from "../components/Feedback";
 import type { Schemas } from "../api/client";
 import { Alert, Button, ErrorAlert } from "../components/ui";
@@ -224,7 +224,7 @@ export function PostItem({ dto, showCommunity = true, onChange, onDeleted }: {
   });
   const report = useMutation({
     mutationFn: (v: { reason: Schemas["ReportReason"]; comment: string | null }) =>
-      call(api.POST("/api/posts/{id}/reports", { params: { path: { id: dto.post.id } }, body: v })),
+      call(api.POST("/api/interactions/reports", { body: { content: { module: "Communities", type: "Post", id: dto.post.id }, ...v } })),
     onSuccess: () => { setReporting(false); void queryClient.invalidateQueries({ queryKey: ["posts"] }); toast("Merci, ton signalement a été transmis."); },
   });
   const reported = dto.reportedByMe || report.isSuccess;
@@ -375,67 +375,15 @@ export function PostComposer({ community, onPublished }: { community: CommunityD
   );
 }
 
-/** Commentaires d'une publication (même présentation que les annonces : saisie en haut, bulles, menu ⋯). */
+/** Commentaires d'une publication de club ou de groupe (moteur d'interactions). */
 export function PostComments({ postId }: { postId: string }) {
   const queryClient = useQueryClient();
-  const key = ["posts", "comments", postId];
-  const comments = useQuery({ queryKey: key, queryFn: () => call(api.GET("/api/posts/{id}/comments", { params: { path: { id: postId } } })) });
-  const [body, setBody] = useState("");
-  const [reply, setReply] = useState<{ rootId: string; to: string; name: string } | null>(null);
-  const [replyBody, setReplyBody] = useState("");
-  const refresh = () => { void queryClient.invalidateQueries({ queryKey: key }); void queryClient.invalidateQueries({ queryKey: ["posts", "detail", postId] }); };
-  const post = useMutation({
-    mutationFn: (v: { body: string; parentId: string | null }) => call(api.POST("/api/posts/{id}/comments", { params: { path: { id: postId } }, body: v })),
-    onSuccess: (_, v) => { if (v.parentId) { setReply(null); setReplyBody(""); } else setBody(""); refresh(); },
-  });
-  const startReply = (rootId: string, c: Schemas["PostCommentDto"]) => { setReply({ rootId, to: c.id, name: c.authorName }); setReplyBody(""); };
-  const list = comments.data ?? [];
-  return (
-    <CommentSection count={list.filter((c) => c.status === "Visible").length}
-      composer={<><CommentComposer value={body} onChange={setBody} onSubmit={() => post.mutate({ body, parentId: null })} pending={post.isPending && !post.variables?.parentId} /><ErrorAlert error={post.error} /></>}
-      empty={comments.isPending ? undefined : comments.isError ? <ErrorAlert error={comments.error} /> : "Sois le premier à commenter."}>
-      {comments.isPending
-        ? <li><Skeleton width="70%" height={44} radius={14} /></li>
-        : buildThreads(list).map(({ root, replies }) => (
-          <CommentRow key={root.id} c={root} onChange={refresh} onReply={root.status === "Visible" ? () => startReply(root.id, root) : undefined}>
-            <ReplyList composer={reply?.rootId === root.id
-              ? <CommentComposer small autoFocus value={replyBody} onChange={setReplyBody} placeholder={`Répondre à ${reply.name}…`}
-                  onSubmit={() => post.mutate({ body: replyBody, parentId: reply.to })} onCancel={() => setReply(null)} pending={post.isPending && !!post.variables?.parentId} />
-              : undefined}>
-              {replies.length > 0 && replies.map((r) => <CommentRow key={r.id} c={r} reply onChange={refresh} onReply={r.status === "Visible" ? () => startReply(root.id, r) : undefined} />)}
-            </ReplyList>
-          </CommentRow>
-        ))}
-    </CommentSection>
-  );
-}
-
-function CommentRow({ c, onChange, onReply, reply, children }: { c: Schemas["PostCommentDto"]; onChange: () => void; onReply?: () => void; reply?: boolean; children?: ReactNode }) {
-  const [reporting, setReporting] = useState(false);
-  const remove = useMutation({
-    mutationFn: () => call(api.DELETE("/api/post-comments/{id}", { params: { path: { id: c.id } } })),
-    onSuccess: () => { onChange(); toast("Commentaire supprimé."); },
-  });
-  const report = useMutation({
-    mutationFn: (v: { reason: Schemas["ReportReason"]; comment: string | null }) =>
-      call(api.POST("/api/post-comments/{id}/reports", { params: { path: { id: c.id } }, body: v })),
-    onSuccess: () => { setReporting(false); onChange(); toast("Merci, ton signalement a été transmis."); },
-  });
-  return (
-    <CommentBubble author={c.authorName} time={formatRelative(c.createdAt)} body={c.body} onReply={onReply} reply={reply}
-      avatarUrl={c.authorAvatarUrl} profile={c.authorHandle ? `/membres/${c.authorHandle}` : null}
-      note={c.status === "Masque" ? "Masqué après des signalements : en attente de modération." : undefined}
-      footer={c.reportedByMe ? <span>· Signalé</span> : undefined}
-      menu={[
-        c.canReport && !c.reportedByMe && { label: "Signaler", icon: "flag", onSelect: () => setReporting(true) },
-        c.canDelete && { label: "Supprimer", icon: "trash", danger: true, onSelect: () => void confirmAction({ title: "Supprimer ce commentaire ?", danger: true }).then((ok) => { if (ok) remove.mutate(); }) },
-      ]}>
-      {reporting && <ReportBox title="Signaler ce commentaire" pending={report.isPending} error={report.error}
-        onSubmit={(reason, comment) => report.mutate({ reason, comment })} onCancel={() => setReporting(false)} />}
-      <ErrorAlert error={remove.error} />
-      {children}
-    </CommentBubble>
-  );
+  const threads = useThreads([{ module: "Communities", type: "Post", id: postId }]);
+  const thread = threads.data?.get(`Communities:Post:${postId}`);
+  if (threads.isPending) return <Skeleton width="70%" height={44} radius={14} />;
+  if (!thread) return <ErrorAlert error={threads.error} />;
+  return <CommentsSection thread={thread} empty="Sois le premier à commenter." closed="Les commentaires sont fermés pour cette publication."
+    onChanged={() => void queryClient.invalidateQueries({ queryKey: ["posts", "detail", postId] })} />;
 }
 
 export const formatEventDate = (iso: string) => formatDateTime(iso);

@@ -118,14 +118,6 @@ public enum VideoProvider
     Facebook,
 }
 
-public enum PostCommentStatus
-{
-    Visible,
-    Masque,
-    Supprime,
-    Retire,
-}
-
 public enum ReportTarget
 {
     Publication,
@@ -228,8 +220,10 @@ public sealed class Post
     public string? EventPlace { get; set; }
     public PostStatus Status { get; set; }
     public int InterestedCount { get; set; }
+
+    /// <summary>Commentaires visibles (recopié du moteur d'interactions à chaque changement, pour les listes).</summary>
     public int CommentCount { get; set; }
-    public int ReportCount { get; set; }
+
     public DateTimeOffset CreatedAt { get; set; }
     public DateTimeOffset? EditedAt { get; set; }
     public DateTimeOffset UpdatedAt { get; set; }
@@ -280,43 +274,6 @@ public sealed class EventInterest
     public Guid PostId { get; set; }
     public Guid UserId { get; set; }
     public DateTimeOffset CreatedAt { get; set; }
-}
-
-public sealed class PostComment
-{
-    public Guid Id { get; set; }
-    public Guid PostId { get; set; }
-
-    /// <summary>Réponse à un commentaire (un seul niveau : toujours le commentaire d'origine).</summary>
-    public Guid? ParentId { get; set; }
-
-    public Guid CommunityId { get; set; }
-    public Guid AuthorId { get; set; }
-    public string AuthorFirstName { get; set; } = string.Empty;
-    public string AuthorLastName { get; set; } = string.Empty;
-    public string AuthorRole { get; set; } = string.Empty;
-    public string Body { get; set; } = string.Empty;
-    public PostCommentStatus Status { get; set; }
-    public int ReportCount { get; set; }
-    public DateTimeOffset CreatedAt { get; set; }
-    public DateTimeOffset UpdatedAt { get; set; }
-}
-
-/// <summary>Signalement d'une publication ou d'un commentaire (un seul actif par compte et par contenu).</summary>
-public sealed class CommunityReport
-{
-    public Guid Id { get; set; }
-    public Guid CommunityId { get; set; }
-    public ReportTarget TargetType { get; set; }
-    public Guid TargetId { get; set; }
-    public Guid ReporterId { get; set; }
-    public FsmHub.SharedKernel.Moderation.ReportReason Reason { get; set; }
-    public string? Comment { get; set; }
-    public DateTimeOffset CreatedAt { get; set; }
-    public bool Active { get; set; } = true;
-
-    /// <summary>Groupe : transmis à l'administration (par un admin du groupe, ou après 72 h sans traitement).</summary>
-    public DateTimeOffset? EscalatedAt { get; set; }
 }
 
 /// <summary>Trace permanente : qui, quand, quoi, pourquoi (communauté, membres, publications, commentaires).</summary>

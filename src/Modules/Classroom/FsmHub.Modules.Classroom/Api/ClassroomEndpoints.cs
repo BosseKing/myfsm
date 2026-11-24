@@ -171,19 +171,6 @@ internal static class ClassroomEndpoints
                 return TypedResults.NoContent();
             })
             .WithName("DeleteCoursePost");
-        g.MapPost("/posts/{id:guid}/comments", async (ClaimsPrincipal u, ClassroomAccess a, ContentService s, Guid id, CourseCommentRequest r, CancellationToken ct) =>
-                TypedResults.Ok(await s.CommentAsync(await Caller(u, a, ct), id, r, ct)))
-            .WithName("CommentCoursePost");
-        g.MapDelete("/comments/{id:guid}", async (ClaimsPrincipal u, ClassroomAccess a, ContentService s, Guid id, CancellationToken ct) =>
-                TypedResults.Ok(await s.DeleteCommentAsync(await Caller(u, a, ct), id, ct)))
-            .WithName("DeleteCourseComment");
-        g.MapPost("/comments/{id:guid}/reports", async (ClaimsPrincipal u, ClassroomAccess a, ContentService s, Guid id, CourseReportRequest r, CancellationToken ct) =>
-                TypedResults.Ok(await s.ReportCommentAsync(await Caller(u, a, ct), id, r, ct)))
-            .WithName("ReportCourseComment");
-        g.MapPost("/comments/{id:guid}/restore", async (ClaimsPrincipal u, ClassroomAccess a, ContentService s, Guid id, CancellationToken ct) =>
-                TypedResults.Ok(await s.RestoreCommentAsync(await Caller(u, a, ct), id, ct)))
-            .WithName("RestoreCourseComment");
-
         g.MapGet("/courses/{id:guid}/chapters", async (ClaimsPrincipal u, ClassroomAccess a, ContentService s, Guid id, CancellationToken ct) =>
                 TypedResults.Ok(await s.ChaptersAsync(await Caller(u, a, ct), id, ct)))
             .WithName("GetCourseChapters");

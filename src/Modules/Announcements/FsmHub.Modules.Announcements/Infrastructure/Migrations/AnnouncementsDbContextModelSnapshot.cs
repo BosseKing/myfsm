@@ -96,10 +96,6 @@ namespace FsmHub.Modules.Announcements.Infrastructure.Migrations
                         .HasColumnType("timestamp with time zone")
                         .HasColumnName("pinned_until");
 
-                    b.Property<int>("ReportCount")
-                        .HasColumnType("integer")
-                        .HasColumnName("report_count");
-
                     b.Property<NpgsqlTsVector>("SearchVector")
                         .ValueGeneratedOnAddOrUpdate()
                         .HasColumnType("tsvector")
@@ -313,140 +309,6 @@ namespace FsmHub.Modules.Announcements.Infrastructure.Migrations
                     b.ToTable("announcement_targets", "announcements");
                 });
 
-            modelBuilder.Entity("FsmHub.Modules.Announcements.Domain.Comment", b =>
-                {
-                    b.Property<Guid>("Id")
-                        .HasColumnType("uuid")
-                        .HasColumnName("id");
-
-                    b.Property<Guid>("AnnouncementId")
-                        .HasColumnType("uuid")
-                        .HasColumnName("announcement_id");
-
-                    b.Property<string>("AuthorFirstName")
-                        .IsRequired()
-                        .HasMaxLength(100)
-                        .HasColumnType("character varying(100)")
-                        .HasColumnName("author_first_name");
-
-                    b.Property<Guid>("AuthorId")
-                        .HasColumnType("uuid")
-                        .HasColumnName("author_id");
-
-                    b.Property<string>("AuthorLastName")
-                        .IsRequired()
-                        .HasMaxLength(100)
-                        .HasColumnType("character varying(100)")
-                        .HasColumnName("author_last_name");
-
-                    b.Property<int?>("AuthorLevel")
-                        .HasColumnType("integer")
-                        .HasColumnName("author_level");
-
-                    b.Property<string>("AuthorProgram")
-                        .HasMaxLength(32)
-                        .HasColumnType("character varying(32)")
-                        .HasColumnName("author_program");
-
-                    b.Property<string>("AuthorRole")
-                        .IsRequired()
-                        .HasMaxLength(16)
-                        .HasColumnType("character varying(16)")
-                        .HasColumnName("author_role");
-
-                    b.Property<string>("Body")
-                        .IsRequired()
-                        .HasMaxLength(1000)
-                        .HasColumnType("character varying(1000)")
-                        .HasColumnName("body");
-
-                    b.Property<DateTimeOffset>("CreatedAt")
-                        .HasColumnType("timestamp with time zone")
-                        .HasColumnName("created_at");
-
-                    b.Property<Guid?>("ParentId")
-                        .HasColumnType("uuid")
-                        .HasColumnName("parent_id");
-
-                    b.Property<int>("ReportCount")
-                        .HasColumnType("integer")
-                        .HasColumnName("report_count");
-
-                    b.Property<string>("Status")
-                        .IsRequired()
-                        .HasMaxLength(32)
-                        .HasColumnType("character varying(32)")
-                        .HasColumnName("status");
-
-                    b.Property<DateTimeOffset>("UpdatedAt")
-                        .HasColumnType("timestamp with time zone")
-                        .HasColumnName("updated_at");
-
-                    b.HasKey("Id")
-                        .HasName("pk_comments");
-
-                    b.HasIndex("AnnouncementId", "CreatedAt")
-                        .HasDatabaseName("ix_comments_announcement_id_created_at");
-
-                    b.HasIndex("AuthorId", "CreatedAt")
-                        .HasDatabaseName("ix_comments_author_id_created_at");
-
-                    b.HasIndex("AuthorProgram", "AuthorLevel", "Status")
-                        .HasDatabaseName("ix_comments_author_program_author_level_status");
-
-                    b.ToTable("comments", "announcements");
-                });
-
-            modelBuilder.Entity("FsmHub.Modules.Announcements.Domain.ContentReport", b =>
-                {
-                    b.Property<Guid>("Id")
-                        .HasColumnType("uuid")
-                        .HasColumnName("id");
-
-                    b.Property<bool>("Active")
-                        .HasColumnType("boolean")
-                        .HasColumnName("active");
-
-                    b.Property<string>("Comment")
-                        .HasMaxLength(500)
-                        .HasColumnType("character varying(500)")
-                        .HasColumnName("comment");
-
-                    b.Property<DateTimeOffset>("CreatedAt")
-                        .HasColumnType("timestamp with time zone")
-                        .HasColumnName("created_at");
-
-                    b.Property<string>("Reason")
-                        .IsRequired()
-                        .HasMaxLength(24)
-                        .HasColumnType("character varying(24)")
-                        .HasColumnName("reason");
-
-                    b.Property<Guid>("ReporterId")
-                        .HasColumnType("uuid")
-                        .HasColumnName("reporter_id");
-
-                    b.Property<Guid>("TargetId")
-                        .HasColumnType("uuid")
-                        .HasColumnName("target_id");
-
-                    b.Property<string>("TargetType")
-                        .IsRequired()
-                        .HasMaxLength(16)
-                        .HasColumnType("character varying(16)")
-                        .HasColumnName("target_type");
-
-                    b.HasKey("Id")
-                        .HasName("pk_content_reports");
-
-                    b.HasIndex("TargetType", "TargetId", "ReporterId")
-                        .IsUnique()
-                        .HasDatabaseName("ix_content_reports_target_type_target_id_reporter_id")
-                        .HasFilter("active");
-
-                    b.ToTable("content_reports", "announcements");
-                });
-
             modelBuilder.Entity("FsmHub.Modules.Announcements.Domain.FeedVisit", b =>
                 {
                     b.Property<Guid>("UserId")
@@ -461,61 +323,6 @@ namespace FsmHub.Modules.Announcements.Infrastructure.Migrations
                         .HasName("pk_feed_visits");
 
                     b.ToTable("feed_visits", "announcements");
-                });
-
-            modelBuilder.Entity("FsmHub.Modules.Announcements.Domain.ModerationLog", b =>
-                {
-                    b.Property<Guid>("Id")
-                        .HasColumnType("uuid")
-                        .HasColumnName("id");
-
-                    b.Property<string>("Action")
-                        .IsRequired()
-                        .HasMaxLength(24)
-                        .HasColumnType("character varying(24)")
-                        .HasColumnName("action");
-
-                    b.Property<DateTimeOffset>("CreatedAt")
-                        .HasColumnType("timestamp with time zone")
-                        .HasColumnName("created_at");
-
-                    b.Property<Guid?>("ModeratorId")
-                        .HasColumnType("uuid")
-                        .HasColumnName("moderator_id");
-
-                    b.Property<string>("ModeratorName")
-                        .IsRequired()
-                        .HasMaxLength(200)
-                        .HasColumnType("character varying(200)")
-                        .HasColumnName("moderator_name");
-
-                    b.Property<string>("Note")
-                        .HasMaxLength(500)
-                        .HasColumnType("character varying(500)")
-                        .HasColumnName("note");
-
-                    b.Property<string>("Reason")
-                        .HasMaxLength(24)
-                        .HasColumnType("character varying(24)")
-                        .HasColumnName("reason");
-
-                    b.Property<Guid>("TargetId")
-                        .HasColumnType("uuid")
-                        .HasColumnName("target_id");
-
-                    b.Property<string>("TargetType")
-                        .IsRequired()
-                        .HasMaxLength(16)
-                        .HasColumnType("character varying(16)")
-                        .HasColumnName("target_type");
-
-                    b.HasKey("Id")
-                        .HasName("pk_moderation_actions");
-
-                    b.HasIndex("TargetType", "TargetId")
-                        .HasDatabaseName("ix_moderation_actions_target_type_target_id");
-
-                    b.ToTable("moderation_actions", "announcements");
                 });
 
             modelBuilder.Entity("FsmHub.Modules.Announcements.Domain.AnnouncementFile", b =>
@@ -535,16 +342,6 @@ namespace FsmHub.Modules.Announcements.Infrastructure.Migrations
                         .OnDelete(DeleteBehavior.Cascade)
                         .IsRequired()
                         .HasConstraintName("fk_announcement_targets_announcements_announcement_id");
-                });
-
-            modelBuilder.Entity("FsmHub.Modules.Announcements.Domain.Comment", b =>
-                {
-                    b.HasOne("FsmHub.Modules.Announcements.Domain.Announcement", null)
-                        .WithMany()
-                        .HasForeignKey("AnnouncementId")
-                        .OnDelete(DeleteBehavior.Restrict)
-                        .IsRequired()
-                        .HasConstraintName("fk_comments_announcements_announcement_id");
                 });
 
             modelBuilder.Entity("FsmHub.Modules.Announcements.Domain.Announcement", b =>

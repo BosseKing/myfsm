@@ -36,31 +36,13 @@ public enum RequestStatus
     Expiree,
 }
 
+/// <summary>Contenus signalables du réseau (type du contenu pour le moteur d'interactions ; l'identifiant d'un profil, d'une photo ou d'une bannière est celui du compte).</summary>
 public enum NetworkReportTarget
 {
     Profil,
     Photo,
     Banniere,
     Publication,
-    Commentaire,
-}
-
-public enum NetworkCommentStatus
-{
-    Visible,
-    Masque,
-    Retire,
-    Supprime,
-}
-
-public enum NetworkAction
-{
-    MasquageAutomatique,
-    Retrait,
-    Restauration,
-    SignalementsIgnores,
-    SuspensionPublication,
-    FinSuspension,
 }
 
 /// <summary>Profil public : créé automatiquement (adresse générée et fixe) au premier besoin.</summary>
@@ -134,8 +116,9 @@ public sealed class Post
     public NetworkPostStatus Status { get; set; }
     public bool CommentsEnabled { get; set; } = true;
     public int LikeCount { get; set; }
+
+    /// <summary>Commentaires visibles (recopié du moteur d'interactions à chaque changement, pour les listes).</summary>
     public int CommentCount { get; set; }
-    public int ReportCount { get; set; }
     public DateTimeOffset CreatedAt { get; set; }
     public DateTimeOffset? EditedAt { get; set; }
     public List<PostImage> Images { get; set; } = [];
@@ -161,50 +144,5 @@ public sealed class PostLike
 {
     public Guid PostId { get; set; }
     public Guid UserId { get; set; }
-    public DateTimeOffset CreatedAt { get; set; }
-}
-
-public sealed class Comment
-{
-    public Guid Id { get; set; }
-    public Guid PostId { get; set; }
-
-    /// <summary>Réponse à un commentaire (un seul niveau).</summary>
-    public Guid? ParentId { get; set; }
-
-    public Guid AuthorId { get; set; }
-    public string Body { get; set; } = string.Empty;
-    public NetworkCommentStatus Status { get; set; }
-    public int ReportCount { get; set; }
-    public DateTimeOffset CreatedAt { get; set; }
-}
-
-public sealed class Report
-{
-    public Guid Id { get; set; }
-    public NetworkReportTarget TargetType { get; set; }
-
-    /// <summary>Publication ou commentaire ; pour un profil, une photo ou une bannière : le compte.</summary>
-    public Guid TargetId { get; set; }
-
-    public Guid TargetUserId { get; set; }
-    public Guid ReporterId { get; set; }
-    public ReportReason Reason { get; set; }
-    public string? Comment { get; set; }
-    public bool Active { get; set; } = true;
-    public DateTimeOffset CreatedAt { get; set; }
-}
-
-/// <summary>Trace de chaque action de modération : qui, quand, quoi, pourquoi.</summary>
-public sealed class ModerationEntry
-{
-    public Guid Id { get; set; }
-    public Guid? ActorId { get; set; }
-    public string ActorName { get; set; } = string.Empty;
-    public NetworkAction Action { get; set; }
-    public NetworkReportTarget? TargetType { get; set; }
-    public Guid? TargetId { get; set; }
-    public Guid TargetUserId { get; set; }
-    public string? Note { get; set; }
     public DateTimeOffset CreatedAt { get; set; }
 }

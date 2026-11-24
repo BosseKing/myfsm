@@ -113,15 +113,6 @@ internal static class ResourcesEndpoints
             })
             .WithName("DeleteResource");
 
-        group.MapPost("/{id:guid}/reports", async (ClaimsPrincipal user, ResourceService s, Guid id, ReportRequest request, CancellationToken ct) =>
-            {
-                await s.ReportAsync(await Caller(user, s, ct), id, request, ct);
-                return TypedResults.NoContent();
-            })
-            .WithName("ReportResource")
-            .WithSummary("Signaler (un signalement actif par compte). Masquage automatique à 3 comptes différents.")
-            .ProducesProblem(StatusCodes.Status409Conflict);
-
         group.MapPost("/{id:guid}/moderation/remove", async (ClaimsPrincipal user, ResourceService s, Guid id, ModerationRequest request, CancellationToken ct) =>
                 TypedResults.Ok(await s.RemoveAsync(await Caller(user, s, ct), id, request, ct)))
             .WithName("RemoveResource")

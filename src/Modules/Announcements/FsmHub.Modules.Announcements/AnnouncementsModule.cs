@@ -18,7 +18,7 @@ public static class AnnouncementsModule
             ?? throw new InvalidOperationException("ConnectionStrings:Postgres manquant.")));
         services.AddScoped<IAnnouncementsDb>(sp => sp.GetRequiredService<AnnouncementsDbContext>());
         services.AddScoped<AnnouncementService>();
-        services.AddScoped<CommentService>();
+        services.AddScoped<FsmHub.Modules.Interactions.Contracts.IInteractionModule, AnnouncementInteractions>();
         services.AddScoped<FeedService>();
         services.AddScoped<AnnouncementNotifications>();
         services.AddScoped<FsmHub.Modules.Notifications.Contracts.INotificationSourceProvider, AnnouncementNotificationSources>();

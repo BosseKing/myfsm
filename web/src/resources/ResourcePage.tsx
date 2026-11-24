@@ -151,7 +151,7 @@ function PreviewPlaceholder({ text }: { text: string }) {
 
 function ReportForm({ id, onDone, onCancel }: { id: string; onDone: () => void; onCancel: () => void }) {
   const report = useMutation({
-    mutationFn: (v: { reason: ReportReason; comment: string | null }) => call(api.POST("/api/resources/{id}/reports", { params: { path: { id } }, body: v })),
+    mutationFn: (v: { reason: ReportReason; comment: string | null }) => call(api.POST("/api/interactions/reports", { body: { content: { module: "Resources", type: "Ressource", id }, ...v } })),
     onSuccess: onDone,
   });
   return (
@@ -205,7 +205,7 @@ function ModerationPanel({ id, status, reportCount, onChange }: { id: string; st
         <ol className="res-history">
           {history.data.map((h, i) => (
             <li key={i}>
-              <strong>{h.action === "Retrait" ? "Retirée" : h.action === "Restauration" ? "Remise en ligne" : "Masquée automatiquement"}</strong>
+              <strong>{h.action === "Retrait" ? "Retirée" : h.action === "Retablissement" ? "Remise en ligne" : h.action === "SignalementsRejetes" ? "Signalements classés" : "Masquée automatiquement"}</strong>
               <span className="muted small"> · {h.moderatorName} · {formatDateTime(h.createdAt)}</span>
               {(h.reason || h.note) && <p className="small">{[h.reason ? reasonLabel(h.reason) : null, h.note].filter(Boolean).join(" — ")}</p>}
             </li>

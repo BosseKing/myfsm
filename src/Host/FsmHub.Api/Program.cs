@@ -11,6 +11,7 @@ using FsmHub.Modules.Network;
 using FsmHub.Modules.Search;
 using FsmHub.Modules.Notifications;
 using FsmHub.Modules.Classroom;
+using FsmHub.Modules.Interactions;
 using FsmHub.Modules.Groups;
 using FsmHub.Modules.Identity;
 using FsmHub.Modules.Resources;
@@ -34,6 +35,7 @@ builder.Services.AddNetworkModule(config);
 builder.Services.AddSearchModule(config);
 builder.Services.AddNotificationsModule(config);
 builder.Services.AddClassroomModule(config);
+builder.Services.AddInteractionsModule(config);
 
 builder.Services.AddAuthentication()
     .AddScheme<AuthenticationSchemeOptions, ApiKeyAuthenticationHandler>(ApiKeyAuthenticationHandler.SchemeName, null);
@@ -119,6 +121,7 @@ if (config.GetValue("Database:MigrateOnStartup", false))
     await using var scope = app.Services.CreateAsyncScope();
     await scope.ServiceProvider.MigrateGroupsDatabaseAsync();   // en premier : users.group_id → groups.student_groups
     await scope.ServiceProvider.MigrateIdentityDatabaseAsync();
+    await scope.ServiceProvider.MigrateInteractionsDatabaseAsync(); // avant les modules : ils y recopient leurs commentaires
     await scope.ServiceProvider.MigrateTimetableDatabaseAsync();
     await scope.ServiceProvider.MigrateResourcesDatabaseAsync();
     await scope.ServiceProvider.MigrateAnnouncementsDatabaseAsync();
@@ -169,6 +172,7 @@ app.MapNetworkModule();
 app.MapSearchModule();
 app.MapNotificationsModule();
 app.MapClassroomModule();
+app.MapInteractionsModule();
 app.MapHealthChecks("/health").AllowAnonymous();
 
 // Réglages publics de l'interface, lus aussi par les pages publiques (aucun secret).

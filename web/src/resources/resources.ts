@@ -7,7 +7,7 @@ export type ResourceItem = Schemas["ResourceListItem"];
 export type ResourceDetail = Schemas["ResourceDetail"];
 export type ResourceType = Schemas["ResourceType"];
 export type ExamSession = Schemas["ExamSession"];
-export type ReportReason = Schemas["ReportReason"];
+export type ReportReason = NonNullable<Schemas["ReportReason"]>;
 export type UploadedFile = Schemas["UploadedFileResponse"];
 
 export const TYPES: [ResourceType, string][] = [

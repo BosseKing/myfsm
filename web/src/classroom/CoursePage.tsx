@@ -4,10 +4,10 @@ import { useState } from "react";
 import { Link, useParams, useSearchParams } from "react-router";
 import { api, call, refreshSession, type Schemas } from "../api/client";
 import { ApiError } from "../api/errors";
-import { sessionStore, useCurrentUser } from "../auth/session";
+import { sessionStore } from "../auth/session";
 import { Markdown } from "../announcements/components";
 import { formatRelative } from "../announcements/announcements";
-import { buildThreads, CommentBubble, CommentComposer, ReplyList } from "../components/Comments";
+import { CommentsSection, useThreads, type Thread } from "../interactions/Comments";
 import { confirmAction, EmptyState, SkeletonRows, toast } from "../components/Feedback";
 import { Icon } from "../components/Icon";
 import { Menu } from "../components/Menu";
@@ -76,6 +76,8 @@ function Feed({ c }: { c: CourseDetail }) {
   const queryClient = useQueryClient();
   const key = ["classroom", "feed", c.summary.id];
   const feed = useQuery({ queryKey: key, queryFn: () => call(api.GET("/api/classroom/courses/{id}/posts", { params: { path: { id: c.summary.id } } })) });
+  // Tous les fils de commentaires de la page en un seul appel.
+  const threads = useThreads((feed.data ?? []).map((p) => ({ module: "Classroom", type: "Post", id: p.id })));
   const [body, setBody] = useState("");
   const publish = useMutation({
     mutationFn: () => call(api.POST("/api/classroom/courses/{id}/posts", { params: { path: { id: c.summary.id } }, body: { body } })),
@@ -94,21 +96,16 @@ function Feed({ c }: { c: CourseDetail }) {
       )}
       {feed.isPending ? <SkeletonRows count={3} /> : feed.isError ? <ErrorAlert error={feed.error} />
         : feed.data.length === 0 ? <EmptyState icon="feed" title="Aucune annonce pour l'instant">{c.isTeacher ? "Tes annonces apparaîtront ici, avec les commentaires des étudiants." : "Les annonces de tes enseignants apparaîtront ici."}</EmptyState>
-          : feed.data.map((p) => <PostCard key={p.id} p={p} courseId={c.summary.id} isTeacher={c.isTeacher} />)}
+          : feed.data.map((p) => <PostCard key={p.id} p={p} courseId={c.summary.id} thread={threads.data?.get(`Classroom:Post:${p.id}`)} />)}
     </div>
   );
 }
 
-function PostCard({ p, courseId, isTeacher }: { p: Post; courseId: string; isTeacher: boolean }) {
+function PostCard({ p, courseId, thread }: { p: Post; courseId: string; thread?: Thread }) {
   const queryClient = useQueryClient();
   const key = ["classroom", "feed", courseId];
-  const user = useCurrentUser();
   const [editing, setEditing] = useState(false);
   const [text, setText] = useState(p.body);
-  const [comment, setComment] = useState("");
-  const [replyTo, setReplyTo] = useState<string | null>(null);
-  const [reply, setReply] = useState("");
-  const set = (data: Post[]) => queryClient.setQueryData(key, data);
   const update = useMutation({
     mutationFn: () => call(api.PUT("/api/classroom/posts/{id}", { params: { path: { id: p.id } }, body: { body: text } })),
     onSuccess: () => { setEditing(false); void queryClient.invalidateQueries({ queryKey: key }); },
@@ -117,30 +114,6 @@ function PostCard({ p, courseId, isTeacher }: { p: Post; courseId: string; isTea
     mutationFn: () => call(api.DELETE("/api/classroom/posts/{id}", { params: { path: { id: p.id } } })),
     onSuccess: () => void queryClient.invalidateQueries({ queryKey: key }),
   });
-  const send = useMutation({
-    mutationFn: (v: { body: string; parentId: string | null }) => call(api.POST("/api/classroom/posts/{id}/comments", { params: { path: { id: p.id } }, body: v })),
-    onSuccess: (data, v) => { set(data); if (v.parentId) { setReply(""); setReplyTo(null); } else setComment(""); },
-  });
-  const action = useMutation({
-    mutationFn: ({ id, what }: { id: string; what: "delete" | "report" | "restore" }) =>
-      what === "delete" ? call(api.DELETE("/api/classroom/comments/{id}", { params: { path: { id } } }))
-        : what === "restore" ? call(api.POST("/api/classroom/comments/{id}/restore", { params: { path: { id } } }))
-          : call(api.POST("/api/classroom/comments/{id}/reports", { params: { path: { id } }, body: { reason: "Inapproprie" } })),
-    onSuccess: (data, v) => { set(data); if (v.what === "report") toast("Merci, ton signalement a été transmis."); },
-  });
-  const threads = buildThreads(p.comments);
-  const bubble = (cm: Post["comments"][number], isReply: boolean) => (
-    <CommentBubble key={cm.id} author={cm.author.name} reply={isReply} time={formatRelative(cm.createdAt)}
-      badge={cm.authorIsTeacher ? <span className="badge badge-primary">Enseignant</span> : undefined}
-      body={cm.body ?? "Commentaire masqué après des signalements."}
-      note={cm.status === "Masque" && isTeacher ? "Masqué après des signalements (visible par les enseignants)." : undefined}
-      onReply={p.canComment && !isReply ? () => setReplyTo(cm.id) : undefined}
-      menu={[
-        cm.canReport && { label: "Signaler", icon: "flag", onSelect: () => action.mutate({ id: cm.id, what: "report" }) },
-        isTeacher && cm.status === "Masque" && { label: "Rétablir", icon: "check", onSelect: () => action.mutate({ id: cm.id, what: "restore" }) },
-        cm.canDelete && { label: "Supprimer", icon: "trash", danger: true, onSelect: () => void confirmAction({ title: "Supprimer ce commentaire ?", danger: true }).then((ok) => { if (ok) action.mutate({ id: cm.id, what: "delete" }); }) },
-      ]} />
-  );
   return (
     <article className="card cl-post" id={`post-${p.id}`}>
       <header className="cl-post-head">
@@ -159,25 +132,7 @@ function PostCard({ p, courseId, isTeacher }: { p: Post; courseId: string; isTea
           <div className="actions"><Button type="submit" size="small" loading={update.isPending}>Enregistrer</Button><Button type="button" size="small" variant="secondary" onClick={() => setEditing(false)}>Annuler</Button></div>
         </form>
       ) : <div className="cl-post-body"><Markdown source={p.body} /></div>}
-      <section className="cl-comments" aria-label="Commentaires">
-        {threads.length > 0 && (
-          <ul className="cm-list">
-            {threads.map(({ root, replies }) => (
-              <li key={root.id} className="cl-thread">
-                <ul className="cm-list">{bubble(root, false)}</ul>
-                <ReplyList composer={replyTo === root.id ? (
-                  <CommentComposer small autoFocus value={reply} onChange={setReply} pending={send.isPending} placeholder={`Répondre à ${root.author.name}…`}
-                    onCancel={() => setReplyTo(null)} onSubmit={() => send.mutate({ body: reply, parentId: root.id })} />
-                ) : undefined}>
-                  {replies.length > 0 ? replies.map((r) => bubble(r, true)) : undefined}
-                </ReplyList>
-              </li>
-            ))}
-          </ul>
-        )}
-        {p.canComment && user && <CommentComposer value={comment} onChange={setComment} pending={send.isPending && !replyTo} onSubmit={() => send.mutate({ body: comment, parentId: null })} />}
-        <ErrorAlert error={send.error ?? action.error} />
-      </section>
+      {thread && <section className="cl-comments" aria-label="Commentaires"><CommentsSection thread={thread} compact /></section>}
     </article>
   );
 }

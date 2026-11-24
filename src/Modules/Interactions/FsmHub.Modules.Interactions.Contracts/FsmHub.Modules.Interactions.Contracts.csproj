@@ -1,0 +1,3 @@
+<Project Sdk="Microsoft.NET.Sdk">
+  <!-- API publique du module Interactions : contrat d'accès de chaque module, lecture des signalements et de la trace. -->
+</Project>

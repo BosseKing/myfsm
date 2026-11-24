@@ -216,7 +216,8 @@ public sealed class SearchTests(FsmHubApiFactory factory) : IAsyncLifetime
         for (var i = 0; i < ModerationRules.ReportsToHide; i++)
         {
             var reporter = await StudentAsync();
-            await Send(HttpMethod.Post, $"/api/network/posts/{masked.Id}/reports", reporter.AccessToken, new NetworkReportRequest(ReportReason.Inapproprie, null));
+            await Send(HttpMethod.Post, "/api/interactions/reports", reporter.AccessToken,
+                new FsmHub.Modules.Interactions.Application.InteractionContentReport(new("Network", "Publication", masked.Id), ReportReason.Inapproprie, null));
         }
 
         await AssertFoundAsync(stranger, m, SearchType.Publications, connectionsOnly.Id.ToString(), expected: false);
@@ -344,8 +345,8 @@ public sealed class SearchTests(FsmHubApiFactory factory) : IAsyncLifetime
             await identity.Database.ExecuteSqlRawAsync("ANALYZE identity.users;");
             var network = scope.ServiceProvider.GetRequiredService<FsmHub.Modules.Network.Infrastructure.NetworkDbContext>();
             await network.Database.ExecuteSqlAsync($"""
-                INSERT INTO network.posts (id, author_id, body, visibility, status, comments_enabled, like_count, comment_count, report_count, created_at)
-                SELECT gen_random_uuid(), {viewer.User.Id}, 'Publication de charge numéro ' || g || ' sur la thermodynamique', 'Fsm', 'Visible', true, 0, 0, 0, now()
+                INSERT INTO network.posts (id, author_id, body, visibility, status, comments_enabled, like_count, comment_count, created_at)
+                SELECT gen_random_uuid(), {viewer.User.Id}, 'Publication de charge numéro ' || g || ' sur la thermodynamique', 'Fsm', 'Visible', true, 0, 0, now()
                 FROM generate_series(1, 5000) g
                 """);
             await network.Database.ExecuteSqlRawAsync("ANALYZE network.posts;");

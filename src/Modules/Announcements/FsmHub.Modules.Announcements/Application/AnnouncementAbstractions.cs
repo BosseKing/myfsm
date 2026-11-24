@@ -9,9 +9,6 @@ internal interface IAnnouncementsDb
     DbSet<AnnouncementTarget> Targets { get; }
     DbSet<AnnouncementRevision> Revisions { get; }
     DbSet<AnnouncementFile> Files { get; }
-    DbSet<Comment> Comments { get; }
-    DbSet<ContentReport> Reports { get; }
-    DbSet<ModerationLog> Moderation { get; }
     DbSet<FeedVisit> FeedVisits { get; }
 
     Task<int> SaveChangesAsync(CancellationToken cancellationToken = default);

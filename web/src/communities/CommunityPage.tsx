@@ -5,6 +5,7 @@ import { Link, useNavigate, useParams, useSearchParams } from "react-router";
 import { api, call } from "../api/client";
 import { Icon } from "../components/Icon";
 import { Alert, Button, ErrorAlert } from "../components/ui";
+import { CommentQueue } from "../interactions/Comments";
 import { formatDate, formatDateTime } from "../format";
 import {
   categoryLabel, communityPath, followerCount, formatBytes, memberCount, roleLabel, useCommunity,
@@ -443,12 +444,14 @@ export function CommunityModeration({ d }: { d: CommunityDetail }) {
   });
   if (queue.isPending) return <SkeletonRows count={3} />;
   if (queue.isError) return <ErrorAlert error={queue.error} />;
+  const isGroup = d.community.kind === "Groupe";
   return (
     <section className="res-list">
-      <p className="muted small">{d.community.kind === "Club"
+      <p className="muted small">{!isGroup
         ? "Commentaires signalés sous les publications du club. Les publications du club signalées sont examinées par l'administration."
         : "Publications et commentaires signalés. Masqués automatiquement à 3 signalements. Sans traitement sous 72 h, ils sont transmis à l'administration."}</p>
-      {queue.data.length === 0 ? <p className="res-empty">Rien à modérer.</p> : queue.data.map((r) => (
+      {isGroup && <h3 className="feed-section-title">Publications</h3>}
+      {!isGroup ? null : queue.data.length === 0 ? <p className="res-empty">Aucune publication signalée.</p> : queue.data.map((r) => (
         <article key={r.targetId} className="card mod-card">
           <p className="ann-line"><span>{r.targetType === "Publication" ? "Publication" : "Commentaire"}</span><span aria-hidden>·</span><span>{r.authorName}</span>
             {r.escalated && <span className="tag">Transmis à l'administration</span>}</p>
@@ -463,6 +466,10 @@ export function CommunityModeration({ d }: { d: CommunityDetail }) {
         </article>
       ))}
       <ErrorAlert error={act.error} />
+      <h3 className="feed-section-title">Commentaires</h3>
+      <CommentQueue module="Communities" scope={d.community.id} linkTo={(c) => `/publications/${c.id}#commentaires`}
+        actions={isGroup ? (i) => <Button size="small" variant="secondary" loading={act.isPending}
+          onClick={() => act.mutate({ type: "Commentaire", targetId: i.comment.id, action: "escalate" })}>Transmettre</Button> : undefined} />
     </section>
   );
 }

@@ -246,7 +246,7 @@ else {
 
     # 3 signalements de comptes différents : masquage automatique, visible dans la file du délégué.
     foreach ($reporter in @(@{ Email = 'delegue@example.com'; Pwd = $Password }, @{ Email = $teacherEmail; Pwd = $Password }, @{ Email = $adminEmail; Pwd = $AdminPassword })) {
-        $r = Invoke-Api POST "$ApiUrl/api/resources/$flagged/reports" @{ reason = 'ContenuProtege'; comment = 'Livre sous droit d''auteur' } (Get-Token $reporter.Email $reporter.Pwd)
+        $r = Invoke-Api POST "$ApiUrl/api/interactions/reports" @{ content = @{ module = 'Resources'; type = 'Ressource'; id = $flagged }; reason = 'ContenuProtege'; comment = 'Livre sous droit d''auteur' } (Get-Token $reporter.Email $reporter.Pwd)
         if (@(204, 409, 404) -notcontains $r.Status) { Assert-Status $r 204 "Signalement par $($reporter.Email)" }
     }
     Write-Host '  ressource à modérer : signalée 3 fois (masquée, file de modération du délégué)'
@@ -304,14 +304,17 @@ else {
         body = "Ordre du jour :`n`n1. Calendrier des examens`n2. Sortie pédagogique"
     } 'délégué, sa classe'
 
-    $null = Invoke-Api POST "$ApiUrl/api/announcements/$exam/comments" @{ body = 'La calculatrice est-elle autorisée ?' } $studentToken
-    $null = Invoke-Api POST "$ApiUrl/api/announcements/$exam/comments" @{ body = 'Oui, non programmable seulement.' } $teacherToken
-    $spam = Invoke-Api POST "$ApiUrl/api/announcements/$exam/comments" @{ body = 'Vends sujets corrigés, contactez-moi en privé !' } $studentToken
+    # Commentaires et signalements : moteur d'interactions (contenu « Announcements / Annonce »).
+    $examRef = @{ module = 'Announcements'; type = 'Annonce'; id = $exam }
+    $null = Invoke-Api POST "$ApiUrl/api/interactions/comments" @{ content = $examRef; body = 'La calculatrice est-elle autorisée ?'; parentId = $null } $studentToken
+    $null = Invoke-Api POST "$ApiUrl/api/interactions/comments" @{ content = $examRef; body = 'Oui, non programmable seulement.'; parentId = $null } $teacherToken
+    $spamThread = Invoke-Api POST "$ApiUrl/api/interactions/comments" @{ content = $examRef; body = 'Vends sujets corrigés, contactez-moi en privé !'; parentId = $null } $studentToken
+    $spam = @($spamThread.Body.comments) | Where-Object { $_.isMine -and $_.body -like 'Vends sujets*' } | Select-Object -First 1
     foreach ($reporter in @($delegateToken, $teacherToken, $adminToken)) {
-        $null = Invoke-Api POST "$ApiUrl/api/comments/$($spam.Body.id)/reports" @{ reason = 'Inapproprie'; comment = 'Vente de sujets' } $reporter
+        $null = Invoke-Api POST "$ApiUrl/api/interactions/comments/$($spam.id)/reports" @{ reason = 'Inapproprie'; comment = 'Vente de sujets' } $reporter
     }
     Write-Host '  commentaire signalé 3 fois (masqué, file du délégué : Modération > Commentaires)'
-    $null = Invoke-Api POST "$ApiUrl/api/announcements/$meeting/reports" @{ reason = 'HorsSujet'; comment = 'Pas une annonce officielle' } $studentToken
+    $null = Invoke-Api POST "$ApiUrl/api/interactions/reports" @{ content = @{ module = 'Announcements'; type = 'Annonce'; id = $meeting }; reason = 'HorsSujet'; comment = 'Pas une annonce officielle' } $studentToken
     Write-Host '  annonce du délégué signalée (file de l''admin : Modération > Annonces)'
 }
 
@@ -468,7 +471,7 @@ else {
     $event = Publish $tok['club.admin'] $robot @{ kind = 'Evenement'; eventStartsAt = $start; eventPlace = 'Salle 105, bloc A'; body = "Atelier **Arduino pour débutants** :`n`n- matériel fourni`n- 2 heures`n- places limitées" }
     $null = Invoke-Api PUT "$ApiUrl/api/posts/$event/interest" $null $tok['etudiant.verifie']
     $null = Invoke-Api PUT "$ApiUrl/api/posts/$event/interest" $null $tok['delegue']
-    $null = Invoke-Api POST "$ApiUrl/api/posts/$event/comments" @{ body = 'Je viens avec un ami de L2, c''est possible ?' } $tok['etudiant.verifie']
+    $null = Invoke-Api POST "$ApiUrl/api/interactions/comments" @{ content = @{ module = 'Communities'; type = 'Post'; id = $event }; body = 'Je viens avec un ami de L2, c''est possible ?'; parentId = $null } $tok['etudiant.verifie']
     Write-Host '  Club Robotique FSM : responsable, admin, rédacteur, 3 membres (+1 en attente), 3 abonnés, vidéo YouTube, événement'
 
     # Club Théâtre : publication avec une image.
@@ -494,7 +497,7 @@ else {
     $null = Invoke-Api POST "$ApiUrl/api/communities/$rev/join" $null $tok['etudiant.mpsd']
     $null = Publish $tok['delegue'] $rev @{ body = "Séance de révision **samedi 10 h** à la BU.`n`n1. Suites`n2. Intégrales`n3. Annales 2025" }
     $spam = Publish $tok['etudiant.td2'] $rev @{ body = 'Vends corrigés des examens, contactez-moi.' }
-    foreach ($e in 'etudiant.verifie', 'delegue') { $null = Invoke-Api POST "$ApiUrl/api/posts/$spam/reports" @{ reason = 'Inapproprie'; comment = 'Vente de corrigés' } $tok[$e] }
+    foreach ($e in 'etudiant.verifie', 'delegue') { $null = Invoke-Api POST "$ApiUrl/api/interactions/reports" @{ content = @{ module = 'Communities'; type = 'Post'; id = $spam }; reason = 'Inapproprie'; comment = 'Vente de corrigés' } $tok[$e] }
     Write-Host '  Révisions Analyse 1 : groupe visible, 4 membres, 1 demande en attente, 1 publication signalée'
 
     # Groupe secret : invitation en attente.
@@ -562,8 +565,12 @@ if (@($existing.Body.items).Count -eq 0) {
     $null = Post-Network 'club.responsable' 'La finale de la compétition de robotique de l''an dernier, pour se motiver :' 'Fsm' 'https://www.youtube.com/watch?v=dQw4w9WgXcQ'
     $null = Post-Network 'etudiant.td2' 'Quelqu''un a les corrigés du TD 3 de circuits ? Je partage les miens en échange.' 'Connexions'
     foreach ($who in 'delegue', 'club.responsable', 'etudiant.td2') { $null = Invoke-Api PUT "$ApiUrl/api/network/posts/$p1/like" $null $tok[$who] }
-    $c = Invoke-Api POST "$ApiUrl/api/network/posts/$p1/comments" @{ body = 'Bravo ! Il sera prêt pour la compétition ?'; parentId = $null } $tok['delegue']
-    $null = Invoke-Api POST "$ApiUrl/api/network/posts/$p1/comments" @{ body = "On l'espère, il reste les capteurs à régler."; parentId = $c.Body.id } $tok['etudiant.verifie']
+    # Commentaires et signalements : moteur d'interactions (contenu « Network / Publication »).
+    $robotRef = @{ module = 'Network'; type = 'Publication'; id = $p1 }
+    $c = Invoke-Api POST "$ApiUrl/api/interactions/comments" @{ content = $robotRef; body = 'Bravo ! Il sera prêt pour la compétition ?'; parentId = $null } $tok['delegue']
+    Assert-Status $c 200 'Commentaire réseau'
+    $first = @($c.Body.comments) | Where-Object { $_.isMine } | Select-Object -Last 1
+    $null = Invoke-Api POST "$ApiUrl/api/interactions/comments" @{ content = $robotRef; body = "On l'espère, il reste les capteurs à régler."; parentId = $first.id } $tok['etudiant.verifie']
     $null = Invoke-Api PUT "$ApiUrl/api/network/posts/$p2/like" $null $tok['etudiant.verifie']
 }
 Write-Host '  6 connexions, 2 demandes en attente (reçue et envoyée par etudiant.verifie), 1 blocage (etudiant.verifie → etudiant.invite), 4 publications (Toute la FSM / Mes connexions)'
@@ -584,7 +591,21 @@ if ($robot) {
         $null = Invoke-Api PUT "$ApiUrl/api/network/posts/$($robot.id)/like" $null $tok[$who]
     }
 }
+# Un commentaire signalé une fois sous la publication du robot : bloc « Commentaires » de Administration → Modération
+# → Réseau (recréé ou de nouveau signalé à chaque exécution si l'admin l'a traité).
+if ($robot) {
+    $robotRef = @{ module = 'Network'; type = 'Publication'; id = $robot.id }
+    $thread = Invoke-Api POST "$ApiUrl/api/interactions/threads" @{ contents = @($robotRef) } $tok['etudiant.td2']
+    $spam = @(@($thread.Body)[0].comments) | Where-Object { $_.body -like 'Vends corrigés*' } | Select-Object -First 1
+    if (-not $spam) {
+        $ad = Invoke-Api POST "$ApiUrl/api/interactions/comments" @{ content = $robotRef; body = 'Vends corrigés de tous les TD, 20 DT, écrivez-moi.'; parentId = $null } $tok['etudiant.td2']
+        Assert-Status $ad 200 'Commentaire à modérer'
+        $spam = @($ad.Body.comments) | Where-Object { $_.isMine -and $_.body -like 'Vends corrigés*' } | Select-Object -First 1
+    }
+    $null = Invoke-Api POST "$ApiUrl/api/interactions/comments/$($spam.id)/reports" @{ reason = 'Inapproprie'; comment = 'Vente de corrigés' } $tok['club.responsable']
+}
 Write-Host '  etudiant.verifie : réglages par défaut, J''aime regroupés (3), commentaire et réponse, demande de connexion reçue'
+Write-Host '  réseau : 1 commentaire signalé (file Commentaires de Modération → Réseau)'
 
 
 $s = Invoke-Api POST "$ApiUrl/api/admin/users/$($ids.suspendu)/suspend" $null $adminToken
@@ -663,7 +684,7 @@ else {
         # Flux : une annonce, un commentaire.
         $post = Invoke-Api POST "$ApiUrl/api/classroom/courses/$courseId/posts" @{ body = "Bienvenue ! Le premier TP a lieu **jeudi à 10 h** en salle 102. Pensez à imprimer l'énoncé." } $teacherToken
         Assert-Status $post 200 'Annonce du cours'
-        $null = Invoke-Api POST "$ApiUrl/api/classroom/posts/$($post.Body.id)/comments" @{ body = 'Faut-il apporter une calculatrice ?'; parentId = $null } $tok['etudiant.verifie']
+        $null = Invoke-Api POST "$ApiUrl/api/interactions/comments" @{ content = @{ module = 'Classroom'; type = 'Post'; id = $post.Body.id }; body = 'Faut-il apporter une calculatrice ?'; parentId = $null } $tok['etudiant.verifie']
 
         # Supports : deux chapitres (fichier, lien, texte).
         $chapters = (Invoke-Api POST "$ApiUrl/api/classroom/courses/$courseId/chapters" @{ title = 'Chapitre 1 — Les diodes' } $teacherToken).Body

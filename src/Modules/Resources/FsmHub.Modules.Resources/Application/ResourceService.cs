@@ -22,6 +22,7 @@ internal sealed partial class ResourceService(
     IGroupLookup groups,
     IUserDirectory users,
     FsmHub.Modules.Notifications.Contracts.INotifier notifier,
+    FsmHub.Modules.Interactions.Contracts.IInteractions interactions,
     TimeProvider clock,
     ILogger<ResourceService> logger)
 {
@@ -78,18 +79,20 @@ internal sealed partial class ResourceService(
     public async Task<ResourceDetail> GetAsync(CallerProfile caller, Guid id, CancellationToken ct)
     {
         var r = await LoadVisibleToAsync(caller, id, ct);
-        var reportedByMe = await db.Reports.AnyAsync(x => x.ResourceId == id && x.ReporterId == caller.UserId && x.Active, ct);
+        var target = ResourceContent.Ref(id);
+        var reportedByMe = (await interactions.ReportedByAsync(caller.UserId, ResourceContent.Module, ResourceContent.Type, [id], ct)).Count > 0;
         string? removal = null;
         if (r.Status == ResourceStatus.Retiree)
         {
-            removal = await db.Moderation.AsNoTracking()
-                .Where(m => m.ResourceId == id && m.Action == ModerationActionType.Retrait)
-                .OrderByDescending(m => m.CreatedAt).Select(m => m.Note).FirstOrDefaultAsync(ct);
+            removal = (await interactions.HistoryAsync(ResourceContent.Module, target, 20, ct)).FirstOrDefault(m => m.Action == "Retrait")?.Note;
         }
 
         var canModerate = CanModerate(caller, r);
+        var reports = canModerate || r.UploaderId == caller.UserId
+            ? (await interactions.OpenReportsAsync(ResourceContent.Module, cancellationToken: ct)).FirstOrDefault(x => x.Content == target)?.Count ?? 0
+            : 0;
         return new ResourceDetail(ToItem(r, Reveal(caller, r)), r.Description, r.Anonymous, r.UploaderId == caller.UserId,
-            canModerate, canModerate || r.UploaderId == caller.UserId ? r.ReportCount : 0, reportedByMe, removal);
+            canModerate, reports, reportedByMe, removal);
     }
 
     public async Task<FileUrlResponse> FileUrlAsync(CallerProfile caller, Guid id, bool download, CancellationToken ct)
@@ -346,6 +349,7 @@ internal sealed partial class ResourceService(
     public async Task<ResourceStatsResponse> StatsAsync(CancellationToken ct)
     {
         var weekAgo = clock.GetUtcNow().AddDays(-7);
+        var reported = (await interactions.OpenReportsAsync(ResourceContent.Module, cancellationToken: ct)).Select(x => x.Content.Id).ToList();
         var all = db.Resources.AsNoTracking();
         var visible = all.Where(r => r.Status == ResourceStatus.Visible);
         var byProgram = await visible
@@ -359,67 +363,16 @@ internal sealed partial class ResourceService(
             await visible.CountAsync(ct),
             await visible.CountAsync(r => r.CreatedAt >= weekAgo, ct),
             await all.CountAsync(r => r.Status == ResourceStatus.Masquee, ct),
-            await visible.CountAsync(r => r.ReportCount > 0, ct),
+            await visible.CountAsync(r => reported.Contains(r.Id), ct),
             await all.CountAsync(r => r.Status == ResourceStatus.Retiree, ct),
             await visible.SumAsync(r => (long)r.DownloadCount, ct),
             byProgram.OrderBy(p => p.Program).ThenBy(p => p.Level).ToList(),
             top.Select(r => ToItem(r, reveal: true)).ToList());
     }
 
-    // ======================= Signalements et modération =======================
+    // ======================= Modération (signalements : moteur d'interactions) =======================
 
-    /// <summary>Ne renvoie rien : au 3e signalement la ressource est masquée et le signaleur ne peut plus la voir.</summary>
-    public async Task ReportAsync(CallerProfile caller, Guid id, ReportRequest request, CancellationToken ct)
-    {
-        var r = await db.Resources.Include(x => x.File).FirstOrDefaultAsync(x => x.Id == id && x.Status == ResourceStatus.Visible, ct)
-            ?? throw NotFound();
-        if (r.UploaderId == caller.UserId)
-        {
-            throw new ResourceException(400, "own_resource", "Tu ne peux pas signaler ta propre ressource.");
-        }
-
-        if (await db.Reports.AnyAsync(x => x.ResourceId == id && x.ReporterId == caller.UserId && x.Active, ct))
-        {
-            throw new ResourceException(409, "already_reported", "Tu as déjà signalé cette ressource.");
-        }
-
-        var now = clock.GetUtcNow();
-        db.Reports.Add(new ResourceReport
-        {
-            Id = Guid.CreateVersion7(now),
-            ResourceId = id,
-            ReporterId = caller.UserId,
-            Reason = request.Reason,
-            Comment = string.IsNullOrWhiteSpace(request.Comment) ? null : Truncate(request.Comment.Trim(), 500),
-            CreatedAt = now,
-        });
-        r.ReportCount++;
-
-        // Masquage automatique à 3 signalements de comptes différents (un seul signalement actif par compte).
-        if (r.ReportCount >= ResourceLimits.ReportsToHide)
-        {
-            r.Status = ResourceStatus.Masquee;
-            db.Moderation.Add(new ModerationEntry
-            {
-                Id = Guid.CreateVersion7(now),
-                ResourceId = id,
-                ModeratorName = "Automatique",
-                Action = ModerationActionType.MasquageAutomatique,
-                Note = $"{r.ReportCount} signalements",
-                CreatedAt = now,
-            });
-            LogAutoHidden(id, r.ReportCount);
-        }
-
-        await db.SaveChangesAsync(ct);
-        if (r.Status == ResourceStatus.Masquee && r.ReportCount == ResourceLimits.ReportsToHide)
-        {
-            await ResourceNotifications.HiddenAsync(notifier, r, ct);
-        }
-
-        await ResourceNotifications.QueueAsync(notifier, r.Program, r.Level, ct);
-    }
-
+    /// <summary>Ressources masquées ou signalées, de la filière et du niveau du délégué (tout pour l'administration).</summary>
     public async Task<IReadOnlyList<ModerationItem>> ModerationQueueAsync(CallerProfile caller, CancellationToken ct)
     {
         if (!caller.IsAdmin && !(caller.IsDelegate && caller.Program is not null))
@@ -427,26 +380,26 @@ internal sealed partial class ResourceService(
             throw new ResourceException(403, "not_moderator", "Réservé aux délégués et à l'administration.");
         }
 
+        var open = (await interactions.OpenReportsAsync(ResourceContent.Module, cancellationToken: ct)).ToDictionary(x => x.Content.Id);
+        var reportedIds = open.Keys.ToList();
         var query = db.Resources.AsNoTracking().Include(r => r.File)
-            .Where(r => r.Status == ResourceStatus.Masquee || (r.Status == ResourceStatus.Visible && r.ReportCount > 0));
+            .Where(r => r.Status == ResourceStatus.Masquee || (r.Status == ResourceStatus.Visible && reportedIds.Contains(r.Id)));
         if (!caller.IsAdmin)
         {
             query = query.Where(r => r.Program == caller.Program && r.Level == caller.Level);
         }
 
-        var items = await query.OrderByDescending(r => r.Status == ResourceStatus.Masquee).ThenByDescending(r => r.ReportCount).Take(100).ToListAsync(ct);
-        var ids = items.Select(r => r.Id).ToList();
-        var reports = await db.Reports.AsNoTracking().Where(x => ids.Contains(x.ResourceId) && x.Active).ToListAsync(ct);
+        var items = await query.Take(300).ToListAsync(ct);
         return items.Select(r =>
         {
-            var mine = reports.Where(x => x.ResourceId == r.Id).ToList();
+            var summary = open.GetValueOrDefault(r.Id);
             return new ModerationItem(
                 ToItem(r, reveal: true),
                 UploaderNames.Display(r.UploaderFirstName, r.UploaderLastName, teacher: true),
-                mine.Count,
-                mine.GroupBy(x => x.Reason).ToDictionary(g => g.Key, g => g.Count()),
-                mine.Where(x => x.Comment is not null).Select(x => x.Comment!).ToList());
-        }).ToList();
+                summary?.Count ?? 0,
+                summary?.Reasons.ToDictionary(k => Enum.Parse<ReportReason>(k.Key), k => k.Value) ?? [],
+                summary?.Comments ?? []);
+        }).OrderByDescending(i => i.Resource.Status == ResourceStatus.Masquee).ThenByDescending(i => i.ReportCount).Take(100).ToList();
     }
 
     public async Task<ResourceDetail> RemoveAsync(CallerProfile caller, Guid id, ModerationRequest request, CancellationToken ct)
@@ -463,16 +416,14 @@ internal sealed partial class ResourceService(
         }
 
         r.Status = ResourceStatus.Retiree;
-        r.ReportCount = 0; // signalements traités (gardés en base, inactifs)
         r.UpdatedAt = clock.GetUtcNow();
         if (request.Reason == ReportReason.ContenuProtege)
         {
             r.File.Blocked = true; // l'empreinte empêche de redéposer le même fichier
         }
 
-        await AddEntryAsync(caller, r, ModerationActionType.Retrait, request, ct);
-        await DeactivateReportsAsync(id, ct);
         await db.SaveChangesAsync(ct);
+        await DecideAsync(caller, r, "Retrait", request, ct);
         await ReleaseFileAsync(r.FileId, ct);
         LogRemoved(id, caller.UserId, request.Reason);
         await ResourceNotifications.RemovedAsync(notifier, r, request.Note, ct);
@@ -487,21 +438,20 @@ internal sealed partial class ResourceService(
             throw new ResourceException(409, "not_restorable", "Seule une ressource masquée ou signalée peut être restaurée.");
         }
 
+        var action = r.Status == ResourceStatus.Masquee ? "Retablissement" : "SignalementsRejetes";
         r.Status = ResourceStatus.Visible;
-        r.ReportCount = 0;
         r.UpdatedAt = clock.GetUtcNow();
-        await AddEntryAsync(caller, r, ModerationActionType.Restauration, request, ct);
-        await DeactivateReportsAsync(id, ct);
         await db.SaveChangesAsync(ct);
+        await DecideAsync(caller, r, action, request, ct);
         return await GetAsync(caller, id, ct);
     }
 
     public async Task<IReadOnlyList<ModerationEntryDto>> HistoryAsync(CallerProfile caller, Guid id, CancellationToken ct)
     {
         await LoadForModerationAsync(caller, id, ct);
-        return await db.Moderation.AsNoTracking().Where(m => m.ResourceId == id).OrderByDescending(m => m.CreatedAt)
-            .Select(m => new ModerationEntryDto(m.Action, m.ModeratorName, m.Reason, m.Note, m.CreatedAt))
-            .ToListAsync(ct);
+        return (await interactions.HistoryAsync(ResourceContent.Module, ResourceContent.Ref(id), 200, ct))
+            .Select(m => new ModerationEntryDto(m.Action, m.ActorName, Enum.TryParse<ReportReason>(m.Reason, out var reason) ? reason : null, m.Note, m.At))
+            .ToList();
     }
 
     // ======================= Utilitaires =======================
@@ -535,7 +485,7 @@ internal sealed partial class ResourceService(
             : throw new ResourceException(403, "not_moderator", "Tu ne modères pas cette filière et ce niveau.");
     }
 
-    private static bool CanModerate(CallerProfile caller, Resource r) =>
+    internal static bool CanModerate(CallerProfile caller, Resource r) =>
         ModerationPolicy.CanModerate(caller.IsAdmin, caller.IsDelegate, caller.Program, caller.Level, r.Program, r.Level);
 
     private static bool Reveal(CallerProfile caller, Resource r) => r.UploaderId == caller.UserId || CanModerate(caller, r);
@@ -597,29 +547,15 @@ internal sealed partial class ResourceService(
         return (t, d);
     }
 
-    private async Task AddEntryAsync(CallerProfile caller, Resource r, ModerationActionType action, ModerationRequest request, CancellationToken ct)
+    /// <summary>Décision prise : signalements classés, action tracée (moteur d'interactions).</summary>
+    private async Task DecideAsync(CallerProfile caller, Resource r, string action, ModerationRequest request, CancellationToken ct)
     {
         var me = await users.FindAsync(caller.UserId, ct);
-        var now = clock.GetUtcNow();
-        db.Moderation.Add(new ModerationEntry
-        {
-            Id = Guid.CreateVersion7(now),
-            ResourceId = r.Id,
-            ModeratorId = caller.UserId,
-            ModeratorName = me is null ? caller.Role : $"{me.FirstName} {me.LastName} ({(caller.IsAdmin ? "admin" : "délégué")})",
-            Action = action,
-            Reason = request.Reason,
-            Note = string.IsNullOrWhiteSpace(request.Note) ? null : Truncate(request.Note.Trim(), 500),
-            CreatedAt = now,
-        });
-    }
-
-    private async Task DeactivateReportsAsync(Guid id, CancellationToken ct)
-    {
-        foreach (var report in await db.Reports.Where(x => x.ResourceId == id && x.Active).ToListAsync(ct))
-        {
-            report.Active = false;
-        }
+        var target = ResourceContent.Ref(r.Id);
+        await interactions.ClearReportsAsync(target, ct);
+        await interactions.LogAsync(new FsmHub.Modules.Interactions.Contracts.ModerationEntry(target, r.UploaderId, caller.UserId,
+            me is null ? caller.Role : $"{me.FirstName} {me.LastName} ({(caller.IsAdmin ? "admin" : "délégué")})", action, request.Reason?.ToString(),
+            string.IsNullOrWhiteSpace(request.Note) ? null : Truncate(request.Note.Trim(), 500), clock.GetUtcNow()), ct);
     }
 
     /// <summary>Plus aucune ressource en ligne n'utilise le fichier : on l'efface de S3 (l'empreinte reste en base).</summary>
@@ -666,9 +602,6 @@ internal sealed partial class ResourceService(
 
     private static ResourceException TooLarge() =>
         new(413, "file_too_large", $"Fichier trop lourd : {ResourceLimits.MaxFileBytes / 1024 / 1024} Mo au maximum.");
-
-    [LoggerMessage(Level = LogLevel.Information, Message = "Ressource {ResourceId} masquée automatiquement ({Reports} signalements).")]
-    private partial void LogAutoHidden(Guid resourceId, int reports);
 
     [LoggerMessage(Level = LogLevel.Information, Message = "Ressource {ResourceId} retirée par {ModeratorId} (motif : {Reason}).")]
     private partial void LogRemoved(Guid resourceId, Guid moderatorId, ReportReason? reason);

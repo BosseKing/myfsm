@@ -1,15 +1,14 @@
-import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
+import { useQuery } from "@tanstack/react-query";
 import { NetworkModerationQueue } from "../network/AdminNetwork";
-import { useState } from "react";
 import { Link, useSearchParams } from "react-router";
 import { api, call } from "../api/client";
 import { useMe } from "../auth/useMe";
 import { Icon } from "../components/Icon";
-import { Button, ErrorAlert } from "../components/ui";
-import { formatDateTime } from "../format";
+import { ErrorAlert } from "../components/ui";
 import { ResourceModerationQueue } from "../resources/ManagePages";
 import { CommunityPlatformQueue } from "../pages/admin/AdminCommunitiesPage";
-import { contentReasonLabel, type ReportedComment, type ReportReason } from "./announcements";
+import { contentReasonLabel, type ReportReason } from "./announcements";
+import { CommentQueue as SharedCommentQueue } from "../interactions/Comments";
 import { AnnouncementCard } from "./components";
 import { EmptyState, SkeletonRows } from "../components/Feedback";
 import { BackLink } from "../components/Social";
@@ -104,51 +103,9 @@ function Reasons({ count, reasons, comments }: { count: number; reasons: Record<
   );
 }
 
-/** Commentaires masqués (3 signalements) ou signalés : retirer (explication obligatoire) ou remettre en ligne. */
+/** Commentaires masqués (3 signalements) ou signalés sous les annonces : file commune du moteur d'interactions. */
 function CommentQueue() {
-  const queryClient = useQueryClient();
-  const queue = useQuery({ queryKey: ["moderation", "comments"], queryFn: () => call(api.GET("/api/moderation/comments")), retry: false });
-  const refresh = () => void queryClient.invalidateQueries({ queryKey: ["moderation", "comments"] });
-  if (queue.isPending) return <SkeletonRows count={3} />;
-  if (queue.isError) return <ErrorAlert error={queue.error} />;
-  if (queue.data.length === 0) return <EmptyState icon="check" title="Rien à modérer">Aucun commentaire signalé pour l'instant.</EmptyState>;
-  return (
-    <div className="res-list">
-      {queue.data.map((c) => <CommentModerationItem key={c.commentId} item={c} onDone={refresh} />)}
-    </div>
-  );
-}
-
-function CommentModerationItem({ item, onDone }: { item: ReportedComment; onDone: () => void }) {
-  const [note, setNote] = useState("");
-  const removeIt = useMutation({
-    mutationFn: () => call(api.POST("/api/comments/{id}/moderation/remove", { params: { path: { id: item.commentId } }, body: { reason: topReason(item.reasons), note } })),
-    onSuccess: onDone,
-  });
-  const restore = useMutation({
-    mutationFn: () => call(api.POST("/api/comments/{id}/moderation/restore", { params: { path: { id: item.commentId } }, body: { reason: null, note: note || null } })),
-    onSuccess: onDone,
-  });
-  return (
-    <article className="mod-item mod-card">
-      <p className="ann-line">
-        <span>{item.status === "Masque" ? "Masqué automatiquement" : "Signalé"}</span><span aria-hidden>·</span>
-        <Link to={`/annonces/${item.announcementId}`}>{item.announcementTitle}</Link>
-      </p>
-      <p className="comment-head"><strong>{item.authorName}</strong>
-        <span className="muted small">{item.authorProgram ? `${item.authorProgram} ${item.authorLevel}` : ""} · {formatDateTime(item.createdAt)}</span>
-      </p>
-      <p className="comment-body">{item.body}</p>
-      <Reasons count={item.reportCount} reasons={item.reasons} comments={item.comments} />
-      <div className="mod-actions">
-        <input aria-label="Explication (obligatoire pour retirer)" placeholder="Explication (obligatoire pour retirer)" maxLength={500}
-          value={note} onChange={(e) => setNote(e.target.value)} />
-        <Button size="small" disabled={!note.trim()} loading={removeIt.isPending} onClick={() => removeIt.mutate()}>Retirer</Button>
-        <Button size="small" variant="secondary" loading={restore.isPending} onClick={() => restore.mutate()}>Remettre en ligne</Button>
-      </div>
-      <ErrorAlert error={removeIt.error ?? restore.error} />
-    </article>
-  );
+  return <SharedCommentQueue module="Announcements" linkTo={(c) => `/annonces/${c.id}#commentaires`} />;
 }
 
 /** Annonces signalées (pas de masquage automatique) : l'admin les ouvre pour retirer ou classer. */
@@ -169,5 +126,3 @@ function AnnouncementQueue() {
   );
 }
 
-const topReason = (reasons: Record<string, number>): ReportReason | null =>
-  (Object.entries(reasons).sort((a, b) => b[1] - a[1])[0]?.[0] as ReportReason | undefined) ?? null;

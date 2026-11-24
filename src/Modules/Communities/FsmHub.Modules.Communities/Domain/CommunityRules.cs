@@ -19,8 +19,6 @@ public static class CommunityLimits
     public const int PostBodyMax = 5000;
     public const int MaxImages = 10;
     public const int HourlyPosts = 20;
-    public const int CommentMax = 1000;
-    public const int HourlyComments = 30;
     public const int SearchMinChars = 3;
     public const int SearchMaxResults = 10;
     public const int HourlySearches = 30;

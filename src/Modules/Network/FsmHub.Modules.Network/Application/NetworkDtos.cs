@@ -142,17 +142,6 @@ public sealed record NetworkCommentsEnabledRequest(bool Enabled);
 
 public sealed record LikeState(int LikeCount, bool LikedByMe);
 
-public sealed record NetworkCommentDto(
-    Guid Id, Guid? ParentId, NetworkAuthor Author, string Body, DateTimeOffset CreatedAt, NetworkCommentStatus Status,
-    bool IsMine, bool CanDelete, bool CanReport, bool ReportedByMe);
-
-public sealed record NetworkCommentRequest([property: Required, MaxLength(NetworkLimits.CommentMax)] string Body, Guid? ParentId);
-
-public sealed record NetworkReportRequest(ReportReason Reason, [property: MaxLength(NetworkLimits.ReasonMax)] string? Comment);
-
-/// <summary>Target : Profil, Photo ou Banniere.</summary>
-public sealed record ProfileReportRequest(NetworkReportTarget Target, ReportReason Reason, [property: MaxLength(NetworkLimits.ReasonMax)] string? Comment);
-
 // ======================= Modération =======================
 
 /// <summary>
@@ -175,8 +164,9 @@ public sealed record NetworkReportedItem(
 
 public sealed record ModerationDecision([property: MaxLength(NetworkLimits.ReasonMax)] string? Reason);
 
+/// <summary>Action : MasquageAutomatique, Retrait, Retablissement, SignalementsRejetes, Suppression, SuspensionPublication, FinSuspension. TargetType : Publication, Comment, Profil, Photo, Banniere, Compte.</summary>
 public sealed record NetworkModerationLogDto(
-    Guid Id, string ActorName, NetworkAction Action, NetworkReportTarget? TargetType, Guid? TargetId, PersonCard Person, string? Note, DateTimeOffset CreatedAt);
+    string ActorName, string Action, string TargetType, Guid TargetId, PersonCard? Person, string? Reason, string? Note, DateTimeOffset CreatedAt);
 
 /// <summary>Until : fin de la suspension (dans le futur) ; Reason : motif (obligatoire, montré au compte).</summary>
 public sealed record PostingSuspensionRequest(DateTimeOffset Until, [property: Required, MaxLength(NetworkLimits.ReasonMax)] string Reason);

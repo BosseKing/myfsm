@@ -39,29 +39,6 @@ public enum AnnouncementStatus
     Supprimee,
 }
 
-public enum CommentStatus
-{
-    Visible,
-
-    /// <summary>Masqué automatiquement (3 signalements) : en attente d'un modérateur.</summary>
-    Masque,
-
-    /// <summary>Supprimé par son auteur.</summary>
-    Supprime,
-
-    /// <summary>Supprimé par l'auteur de l'annonce.</summary>
-    SupprimeParAuteurAnnonce,
-
-    /// <summary>Retiré par un modérateur.</summary>
-    Retire,
-}
-
-public enum ReportedContent
-{
-    Annonce,
-    Commentaire,
-}
-
 public sealed class Announcement
 {
     public Guid Id { get; set; }
@@ -86,9 +63,7 @@ public sealed class Announcement
     public bool CommentsEnabled { get; set; } = true;
     public AnnouncementStatus Status { get; set; }
 
-    /// <summary>Signalements actifs (file de l'administration, sans masquage automatique).</summary>
-    public int ReportCount { get; set; }
-
+    /// <summary>Commentaires visibles (recopié du moteur d'interactions à chaque changement, pour les listes).</summary>
     public int CommentCount { get; set; }
 
     /// <summary>Dernier commentaire publié (tableau de bord de l'auteur).</summary>
@@ -162,57 +137,6 @@ public sealed class AnnouncementFile
 
     /// <summary>Contenu effacé de S3 (annonce supprimée ou retirée) ; la ligne est gardée.</summary>
     public bool BlobDeleted { get; set; }
-}
-
-public sealed class Comment
-{
-    public Guid Id { get; set; }
-    public Guid AnnouncementId { get; set; }
-
-    /// <summary>Réponse à un commentaire (un seul niveau : toujours le commentaire d'origine).</summary>
-    public Guid? ParentId { get; set; }
-
-    public Guid AuthorId { get; set; }
-    public string AuthorFirstName { get; set; } = string.Empty;
-    public string AuthorLastName { get; set; } = string.Empty;
-    public string AuthorRole { get; set; } = string.Empty;
-
-    /// <summary>Filière et niveau de l'auteur à l'écriture : le délégué de ce niveau modère le commentaire.</summary>
-    public string? AuthorProgram { get; set; }
-
-    public int? AuthorLevel { get; set; }
-    public string Body { get; set; } = string.Empty;
-    public CommentStatus Status { get; set; }
-    public int ReportCount { get; set; }
-    public DateTimeOffset CreatedAt { get; set; }
-    public DateTimeOffset UpdatedAt { get; set; }
-}
-
-/// <summary>Signalement d'une annonce ou d'un commentaire (un seul actif par compte et par contenu).</summary>
-public sealed class ContentReport
-{
-    public Guid Id { get; set; }
-    public ReportedContent TargetType { get; set; }
-    public Guid TargetId { get; set; }
-    public Guid ReporterId { get; set; }
-    public ReportReason Reason { get; set; }
-    public string? Comment { get; set; }
-    public DateTimeOffset CreatedAt { get; set; }
-    public bool Active { get; set; } = true;
-}
-
-/// <summary>Trace permanente : qui, quand, quoi, pourquoi.</summary>
-public sealed class ModerationLog
-{
-    public Guid Id { get; set; }
-    public ReportedContent TargetType { get; set; }
-    public Guid TargetId { get; set; }
-    public Guid? ModeratorId { get; set; }
-    public string ModeratorName { get; set; } = string.Empty;
-    public ModerationActionType Action { get; set; }
-    public ReportReason? Reason { get; set; }
-    public string? Note { get; set; }
-    public DateTimeOffset CreatedAt { get; set; }
 }
 
 /// <summary>Dernière visite du fil : pastilles « Nouveau » et compteur de l'onglet.</summary>

@@ -96,13 +96,6 @@ public enum SubmissionStatus
     Note,
 }
 
-public enum CourseCommentStatus
-{
-    Visible,
-    Masque,
-    Supprime,
-}
-
 public enum ExportStatus
 {
     EnAttente,
@@ -183,30 +176,6 @@ public sealed class CoursePost
     public bool Deleted { get; set; }
     public DateTimeOffset CreatedAt { get; set; }
     public DateTimeOffset? EditedAt { get; set; }
-}
-
-public sealed class PostComment
-{
-    public Guid Id { get; set; }
-    public Guid PostId { get; set; }
-    public Guid CourseId { get; set; }
-    public Guid AuthorId { get; set; }
-
-    /// <summary>Réponse à un commentaire (un seul niveau).</summary>
-    public Guid? ParentId { get; set; }
-
-    public string Body { get; set; } = string.Empty;
-    public CourseCommentStatus Status { get; set; }
-    public int ReportCount { get; set; }
-    public DateTimeOffset CreatedAt { get; set; }
-}
-
-public sealed class CommentReport
-{
-    public Guid CommentId { get; set; }
-    public Guid ReporterId { get; set; }
-    public ReportReason Reason { get; set; }
-    public DateTimeOffset CreatedAt { get; set; }
 }
 
 public sealed class Chapter
@@ -411,7 +380,6 @@ public static class ClassroomRules
     public const int DescriptionMax = 4000;
     public const int StatementMax = 10000;
     public const int PostMax = 5000;
-    public const int CommentMax = 1000;
     public const int GradeCommentMax = 2000;
 
     /// <summary>Moyenne montrée aux étudiants seulement à partir de 5 notes publiées (sinon on devinerait les notes).</summary>

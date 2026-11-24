@@ -92,3 +92,7 @@
 .cm-composer.is-small .cm-send { width: 28px; height: 28px; bottom: 4px; right: 4px; }
 .cm-composer { flex-wrap: wrap; }
 .cm-cancel { flex-basis: 100%; text-align: left; margin-left: calc(28px + var(--space-3)); color: var(--color-text-secondary); }
+
+/* Commentaires en version compacte (sous une publication) */
+.cm-compact { display: flex; flex-direction: column; gap: var(--space-2); }
+.cm-thread { list-style: none; }

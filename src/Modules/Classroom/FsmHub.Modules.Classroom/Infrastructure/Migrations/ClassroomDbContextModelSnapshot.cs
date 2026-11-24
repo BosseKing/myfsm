@@ -170,32 +170,6 @@ namespace FsmHub.Modules.Classroom.Infrastructure.Migrations
                     b.ToTable("chapters", "classroom");
                 });
 
-            modelBuilder.Entity("FsmHub.Modules.Classroom.Domain.CommentReport", b =>
-                {
-                    b.Property<Guid>("CommentId")
-                        .HasColumnType("uuid")
-                        .HasColumnName("comment_id");
-
-                    b.Property<Guid>("ReporterId")
-                        .HasColumnType("uuid")
-                        .HasColumnName("reporter_id");
-
-                    b.Property<DateTimeOffset>("CreatedAt")
-                        .HasColumnType("timestamp with time zone")
-                        .HasColumnName("created_at");
-
-                    b.Property<string>("Reason")
-                        .IsRequired()
-                        .HasMaxLength(24)
-                        .HasColumnType("character varying(24)")
-                        .HasColumnName("reason");
-
-                    b.HasKey("CommentId", "ReporterId")
-                        .HasName("pk_comment_reports");
-
-                    b.ToTable("comment_reports", "classroom");
-                });
-
             modelBuilder.Entity("FsmHub.Modules.Classroom.Domain.Course", b =>
                 {
                     b.Property<Guid>("Id")
@@ -762,57 +736,6 @@ namespace FsmHub.Modules.Classroom.Infrastructure.Migrations
                         .HasName("pk_pilot_teachers");
 
                     b.ToTable("pilot_teachers", "classroom");
-                });
-
-            modelBuilder.Entity("FsmHub.Modules.Classroom.Domain.PostComment", b =>
-                {
-                    b.Property<Guid>("Id")
-                        .HasColumnType("uuid")
-                        .HasColumnName("id");
-
-                    b.Property<Guid>("AuthorId")
-                        .HasColumnType("uuid")
-                        .HasColumnName("author_id");
-
-                    b.Property<string>("Body")
-                        .IsRequired()
-                        .HasMaxLength(1000)
-                        .HasColumnType("character varying(1000)")
-                        .HasColumnName("body");
-
-                    b.Property<Guid>("CourseId")
-                        .HasColumnType("uuid")
-                        .HasColumnName("course_id");
-
-                    b.Property<DateTimeOffset>("CreatedAt")
-                        .HasColumnType("timestamp with time zone")
-                        .HasColumnName("created_at");
-
-                    b.Property<Guid?>("ParentId")
-                        .HasColumnType("uuid")
-                        .HasColumnName("parent_id");
-
-                    b.Property<Guid>("PostId")
-                        .HasColumnType("uuid")
-                        .HasColumnName("post_id");
-
-                    b.Property<int>("ReportCount")
-                        .HasColumnType("integer")
-                        .HasColumnName("report_count");
-
-                    b.Property<string>("Status")
-                        .IsRequired()
-                        .HasMaxLength(10)
-                        .HasColumnType("character varying(10)")
-                        .HasColumnName("status");
-
-                    b.HasKey("Id")
-                        .HasName("pk_post_comments");
-
-                    b.HasIndex("PostId", "CreatedAt")
-                        .HasDatabaseName("ix_post_comments_post_id_created_at");
-
-                    b.ToTable("post_comments", "classroom");
                 });
 
             modelBuilder.Entity("FsmHub.Modules.Classroom.Domain.StudentGroup", b =>

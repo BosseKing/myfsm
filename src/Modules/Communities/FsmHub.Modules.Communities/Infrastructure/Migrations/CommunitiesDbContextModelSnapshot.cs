@@ -231,6 +231,9 @@ namespace FsmHub.Modules.Communities.Infrastructure.Migrations
                     b.HasIndex("CommunityId", "CreatedAt")
                         .HasDatabaseName("ix_community_logs_community_id_created_at");
 
+                    b.HasIndex("TargetId", "Action")
+                        .HasDatabaseName("ix_community_logs_target_id_action");
+
                     b.ToTable("community_logs", "communities");
                 });
 
@@ -299,67 +302,6 @@ namespace FsmHub.Modules.Communities.Infrastructure.Migrations
                         .HasDatabaseName("ix_community_people_user_id_membership");
 
                     b.ToTable("community_people", "communities");
-                });
-
-            modelBuilder.Entity("FsmHub.Modules.Communities.Domain.CommunityReport", b =>
-                {
-                    b.Property<Guid>("Id")
-                        .HasColumnType("uuid")
-                        .HasColumnName("id");
-
-                    b.Property<bool>("Active")
-                        .HasColumnType("boolean")
-                        .HasColumnName("active");
-
-                    b.Property<string>("Comment")
-                        .HasMaxLength(500)
-                        .HasColumnType("character varying(500)")
-                        .HasColumnName("comment");
-
-                    b.Property<Guid>("CommunityId")
-                        .HasColumnType("uuid")
-                        .HasColumnName("community_id");
-
-                    b.Property<DateTimeOffset>("CreatedAt")
-                        .HasColumnType("timestamp with time zone")
-                        .HasColumnName("created_at");
-
-                    b.Property<DateTimeOffset?>("EscalatedAt")
-                        .HasColumnType("timestamp with time zone")
-                        .HasColumnName("escalated_at");
-
-                    b.Property<string>("Reason")
-                        .IsRequired()
-                        .HasMaxLength(24)
-                        .HasColumnType("character varying(24)")
-                        .HasColumnName("reason");
-
-                    b.Property<Guid>("ReporterId")
-                        .HasColumnType("uuid")
-                        .HasColumnName("reporter_id");
-
-                    b.Property<Guid>("TargetId")
-                        .HasColumnType("uuid")
-                        .HasColumnName("target_id");
-
-                    b.Property<string>("TargetType")
-                        .IsRequired()
-                        .HasMaxLength(12)
-                        .HasColumnType("character varying(12)")
-                        .HasColumnName("target_type");
-
-                    b.HasKey("Id")
-                        .HasName("pk_community_reports");
-
-                    b.HasIndex("CommunityId", "Active")
-                        .HasDatabaseName("ix_community_reports_community_id_active");
-
-                    b.HasIndex("TargetType", "TargetId", "ReporterId")
-                        .IsUnique()
-                        .HasDatabaseName("ix_community_reports_target_type_target_id_reporter_id")
-                        .HasFilter("active");
-
-                    b.ToTable("community_reports", "communities");
                 });
 
             modelBuilder.Entity("FsmHub.Modules.Communities.Domain.EventInterest", b =>
@@ -451,10 +393,6 @@ namespace FsmHub.Modules.Communities.Infrastructure.Migrations
                         .HasColumnType("character varying(10)")
                         .HasColumnName("kind");
 
-                    b.Property<int>("ReportCount")
-                        .HasColumnType("integer")
-                        .HasColumnName("report_count");
-
                     b.Property<string>("Status")
                         .IsRequired()
                         .HasMaxLength(14)
@@ -485,82 +423,6 @@ namespace FsmHub.Modules.Communities.Infrastructure.Migrations
                         .HasDatabaseName("ix_posts_community_id_status_created_at");
 
                     b.ToTable("posts", "communities");
-                });
-
-            modelBuilder.Entity("FsmHub.Modules.Communities.Domain.PostComment", b =>
-                {
-                    b.Property<Guid>("Id")
-                        .HasColumnType("uuid")
-                        .HasColumnName("id");
-
-                    b.Property<string>("AuthorFirstName")
-                        .IsRequired()
-                        .HasMaxLength(100)
-                        .HasColumnType("character varying(100)")
-                        .HasColumnName("author_first_name");
-
-                    b.Property<Guid>("AuthorId")
-                        .HasColumnType("uuid")
-                        .HasColumnName("author_id");
-
-                    b.Property<string>("AuthorLastName")
-                        .IsRequired()
-                        .HasMaxLength(100)
-                        .HasColumnType("character varying(100)")
-                        .HasColumnName("author_last_name");
-
-                    b.Property<string>("AuthorRole")
-                        .IsRequired()
-                        .HasMaxLength(16)
-                        .HasColumnType("character varying(16)")
-                        .HasColumnName("author_role");
-
-                    b.Property<string>("Body")
-                        .IsRequired()
-                        .HasMaxLength(1000)
-                        .HasColumnType("character varying(1000)")
-                        .HasColumnName("body");
-
-                    b.Property<Guid>("CommunityId")
-                        .HasColumnType("uuid")
-                        .HasColumnName("community_id");
-
-                    b.Property<DateTimeOffset>("CreatedAt")
-                        .HasColumnType("timestamp with time zone")
-                        .HasColumnName("created_at");
-
-                    b.Property<Guid?>("ParentId")
-                        .HasColumnType("uuid")
-                        .HasColumnName("parent_id");
-
-                    b.Property<Guid>("PostId")
-                        .HasColumnType("uuid")
-                        .HasColumnName("post_id");
-
-                    b.Property<int>("ReportCount")
-                        .HasColumnType("integer")
-                        .HasColumnName("report_count");
-
-                    b.Property<string>("Status")
-                        .IsRequired()
-                        .HasMaxLength(10)
-                        .HasColumnType("character varying(10)")
-                        .HasColumnName("status");
-
-                    b.Property<DateTimeOffset>("UpdatedAt")
-                        .HasColumnType("timestamp with time zone")
-                        .HasColumnName("updated_at");
-
-                    b.HasKey("Id")
-                        .HasName("pk_post_comments");
-
-                    b.HasIndex("AuthorId", "CreatedAt")
-                        .HasDatabaseName("ix_post_comments_author_id_created_at");
-
-                    b.HasIndex("PostId", "CreatedAt")
-                        .HasDatabaseName("ix_post_comments_post_id_created_at");
-
-                    b.ToTable("post_comments", "communities");
                 });
 
             modelBuilder.Entity("FsmHub.Modules.Communities.Domain.PostMedia", b =>

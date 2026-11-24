@@ -316,7 +316,8 @@ Changement d'emploi du temps, Absence, Événement sont des libellés gris ; seu
    ressources. Faire défiler : ✅ les annonces suivantes se chargent seules (20 par page).
 5. Ouvrir l'annonce d'examen → ✅ texte mis en forme (gras, liste, lien cliquable qui s'ouvre dans un nouvel onglet),
    pièce jointe : **Aperçu** (PDF dans la page) et téléchargement, « Épinglée jusqu'au … ». Commentaires : ✅ le
-   commentaire masqué par le seed n'apparaît pas ; écrire un commentaire → il s'affiche ; **Supprimer** le sien.
+   commentaire masqué par le seed apparaît comme « Commentaire masqué après des signalements » (texte caché) ;
+   écrire un commentaire → il s'affiche ; **Supprimer** le sien. Un étudiant y apparaît « Prénom N. ».
 6. **Signaler** l'annonce (motif + précision) → ✅ « Merci, ton signalement a été transmis à l'administration » ;
    l'annonce **reste visible** (pas de masquage automatique pour une annonce).
 7. Publier (enseignant) : `enseignant@example.com` → Accueil → **Publier une annonce** → titre, texte avec les boutons
@@ -338,13 +339,15 @@ Changement d'emploi du temps, Absence, Événement sont des libellés gris ; seu
     lien ; en bas du fil, **Voir les annonces expirées**.
 12. Modération (`delegue@example.com` → Accueil → **Modération**, ou Ressources → Modération) → onglet
     **Commentaires** → ✅ le commentaire masqué par le seed (3 signalements), avec les motifs ; écrire une explication
-    → **Retirer** → ✅ il quitte la file (trace : qui, quand, pourquoi). **Remettre en ligne** fait l'inverse.
+    → **Retirer** → ✅ il quitte la file (trace : qui, quand, pourquoi) ; son auteur (`etudiant.verifie`) voit
+    « Retiré par la modération : … ». **Rétablir** remet en ligne un commentaire masqué ; **Rejeter les signalements**
+    classe un commentaire signalé encore visible. Un délégué d'un autre niveau (`delegue2`) ne le voit pas.
 13. `admin@fsmhub.local` → Admin → **Modération** → onglet **Annonces** → ✅ la réunion du délégué signalée par le
     seed ; l'ouvrir → panneau **Modération** : **Retirer** (motif + explication obligatoire) ou **Classer sans
     suite**. Une fois retirée : ✅ invisible pour les étudiants ; le délégué voit « Retirée par l'administration »
     avec le motif dans **Mes annonces**.
-14. Anti-spam : au 31e commentaire en une heure → ✅ « Tu as écrit 30 commentaires en une heure » (testé
-    automatiquement).
+14. Anti-spam : au 31e commentaire en une heure → ✅ « 30 commentaires par heure au plus » (même limite partout :
+    réseau, clubs, annonces, cours ; testé automatiquement).
 
 ## 14. Clubs et groupes (onglet **Clubs**)
 
@@ -401,6 +404,13 @@ types de groupe sont des libellés gris ; l'accent ne sert qu'aux actions princi
     la masque. Créateur → Gérer → **Modération** → ✅ Retirer (explication obligatoire), Remettre en ligne ou
     **Transmettre** à l'administration (automatique après 72 h). Admin → Modération → onglet **Clubs & groupes** →
     ✅ les contenus transmis et les publications de club signalées.
+14 bis. Commentaires (moteur commun) : sous une publication du groupe, un étudiant apparaît « Prénom N. ». Signaler
+    un commentaire → Gérer → **Modération** → bloc **Commentaires** → ✅ il y est (seulement les commentaires de CE
+    groupe) avec **Rejeter les signalements**, **Retirer** (motif) et **Transmettre**. Avant transmission, l'admin ne
+    le voit pas (Modération → Clubs & groupes → **Commentaires transmis** vide) ; après **Transmettre** → ✅ il y
+    apparaît. Retirer avec un motif → ✅ l'auteur du commentaire voit « Retiré par la modération : motif », les autres
+    ne le voient plus ; Gérer → Paramètres → historique : « Transmission » et « Retrait ». L'auteur d'une publication
+    peut **Supprimer** un commentaire sous sa publication.
 15. Compte suspendu : `etudiant.suspendu@example.com` → ✅ connexion refusée ; il n'apparaît pas dans les membres
     de Révisions Analyse 1. Admin → Comptes → réactiver → ✅ il réapparaît, avec son rôle.
 
@@ -585,7 +595,10 @@ Seed : `etudiant.verifie` est connectée à `delegue`, `club.responsable` et `et
 
 16. Accueil → **Quoi de neuf, Yasmine ?** → texte (Markdown), jusqu'à 10 images, lien YouTube / Facebook (lecteur au
     clic), **Mes connexions / Toute la FSM** (mémorisé) → Publier → ✅ en tête du fil, filtre **Réseau**.
-17. **J'aime** → compteur ; clic sur le compteur → ✅ liste des personnes. **Commenter**, répondre à un commentaire.
+17. **J'aime** → compteur ; clic sur le compteur → ✅ liste des personnes. **Commenter**, répondre à un commentaire
+    (✅ le compteur « N commentaires » de la publication suit). Sur **sa** publication, menu ⋯ d'un commentaire d'un
+    autre → ✅ **Supprimer** (pas **Rétablir** : la modération reste à l'admin). Signaler deux fois le même
+    commentaire → ✅ « Tu as déjà signalé ce contenu ».
 18. Menu ⋯ de sa publication : **Modifier** (✅ « modifiée »), **Désactiver les commentaires** (✅ « Commentaires
     fermés »), **Supprimer**. Sur la publication d'un autre : **Signaler**, **Bloquer**.
 19. Limites : compte vérifié depuis moins de 24 h → ✅ 3 publications par jour au plus ; sinon 10 par heure, 30
@@ -596,6 +609,11 @@ Seed : `etudiant.verifie` est connectée à `delegue`, `club.responsable` et `et
 20. 3 comptes différents signalent une publication → ✅ elle disparaît partout (fil, profil, lien direct) sauf pour son
     auteur (« Masquée après des signalements ») et l'admin. Admin → **Modération → Réseau** → ✅ la publication, les
     motifs ; **Remettre en ligne** ou **Retirer** (motif obligatoire) ; ✅ journal en bas (qui, quand, quoi, pourquoi).
+20 bis. Même page, bloc **Commentaires** → ✅ le commentaire « Vends corrigés… » du seed (1 signalement, motif « Vente de
+    corrigés »), **Ouvrir** mène à la publication. **Rejeter les signalements** → ✅ il disparaît de la file, le journal
+    indique « Signalements classés · Commentaire ». Un commentaire signalé par 3 comptes → ✅ masqué pour les autres
+    (« Commentaire masqué… »), visible par son auteur et l'admin, dans la file avec **Rétablir** ; **Retirer** (motif)
+    → ✅ l'auteur reçoit « retiré par la modération ».
 21. Signaler une **photo** depuis le menu ⋯ d'un profil → Modération → Réseau → **Retirer la photo** → ✅ initiales.
 22. Admin → **Comptes** → ⋯ **Suspendre la publication** (24 h / 7 jours / 30 jours / date, motif) → ✅ badge
     « Publication suspendue jusqu'au … » ; le compte lit toujours tout, mais publier ou commenter → message avec la date

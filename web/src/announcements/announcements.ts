@@ -11,13 +11,11 @@ export type AuthorRole = Schemas["AuthorRole"];
 export type TargetKind = Schemas["TargetKind"];
 export type TargetRequest = Schemas["TargetRequest"];
 export type TargetDto = Schemas["TargetDto"];
-export type CommentDto = Schemas["CommentDto"];
 export type FeedItem = Schemas["FeedItem"];
 export type FeedPage = Schemas["FeedPage"];
 export type FeedFilter = Schemas["FeedFilter"];
 export type UploadedAttachment = Schemas["UploadedAttachmentResponse"];
-export type ReportReason = Schemas["ReportReason"];
-export type ReportedComment = Schemas["ReportedCommentItem"];
+export type ReportReason = NonNullable<Schemas["ReportReason"]>;
 
 export const CATEGORIES: [AnnouncementCategory, string][] = [
   ["Information", "Information"],

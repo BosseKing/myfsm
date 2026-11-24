@@ -55,8 +55,6 @@ public sealed class Resource
     public ResourceStatus Status { get; set; }
     public int DownloadCount { get; set; }
 
-    /// <summary>Signalements actifs (remis à zéro quand un modérateur restaure la ressource).</summary>
-    public int ReportCount { get; set; }
 
     public DateTimeOffset CreatedAt { get; set; }
     public DateTimeOffset UpdatedAt { get; set; }
@@ -94,31 +92,3 @@ public sealed class ResourceDownload
     public DateTimeOffset FirstAt { get; set; }
 }
 
-public sealed class ResourceReport
-{
-    public Guid Id { get; set; }
-    public Guid ResourceId { get; set; }
-    public Guid ReporterId { get; set; }
-    public ReportReason Reason { get; set; }
-    public string? Comment { get; set; }
-    public DateTimeOffset CreatedAt { get; set; }
-
-    /// <summary>False après une restauration par un modérateur.</summary>
-    public bool Active { get; set; } = true;
-}
-
-/// <summary>Trace permanente d'une action de modération : qui, quand, quoi, pourquoi.</summary>
-public sealed class ModerationEntry
-{
-    public Guid Id { get; set; }
-    public Guid ResourceId { get; set; }
-
-    /// <summary>Null pour le masquage automatique.</summary>
-    public Guid? ModeratorId { get; set; }
-
-    public string ModeratorName { get; set; } = string.Empty;
-    public ModerationActionType Action { get; set; }
-    public ReportReason? Reason { get; set; }
-    public string? Note { get; set; }
-    public DateTimeOffset CreatedAt { get; set; }
-}

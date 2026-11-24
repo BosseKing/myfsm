@@ -6,6 +6,7 @@ import { api, call, type Schemas } from "../../api/client";
 import { categoryLabel, communityPath, memberCount } from "../../communities/communities";
 import { CommunityAvatar } from "../../communities/components";
 import { Alert, Button, ErrorAlert } from "../../components/ui";
+import { CommentQueue } from "../../interactions/Comments";
 import { formatDate } from "../../format";
 import { confirmAction, SkeletonRows } from "../../components/Feedback";
 
@@ -135,7 +136,7 @@ export function CommunityPlatformQueue() {
   return (
     <div className="res-list">
       <p className="muted small mod-intro">Publications de club signalées, et contenus de groupe transmis par leurs administrateurs (ou sans traitement depuis 72 h). Seuls ces éléments sont visibles, même dans un groupe secret.</p>
-      {queue.data.length === 0 ? <p className="res-empty">Rien à modérer.</p> : queue.data.map((r) => (
+      {queue.data.length === 0 ? <p className="res-empty">Aucune publication à modérer.</p> : queue.data.map((r) => (
         <article key={r.targetId} className="card mod-card">
           <p className="ann-line">
             <span>{r.communityKind === "Club" ? "Club" : "Groupe"} · {r.communityName}</span><span aria-hidden>·</span>
@@ -152,6 +153,8 @@ export function CommunityPlatformQueue() {
         </article>
       ))}
       <ErrorAlert error={act.error} />
+      <h2 className="feed-section-title">Commentaires transmis</h2>
+      <CommentQueue module="Communities" linkTo={(c) => `/publications/${c.id}#commentaires`} />
     </div>
   );
 }

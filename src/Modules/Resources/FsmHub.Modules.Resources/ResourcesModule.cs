@@ -20,6 +20,7 @@ public static class ResourcesModule
         services.AddScoped<IResourcesDb>(sp => sp.GetRequiredService<ResourcesDbContext>());
         services.AddScoped<IResourceSearch, ResourceSearch>();
         services.AddScoped<ResourceService>();
+        services.AddScoped<FsmHub.Modules.Interactions.Contracts.IInteractionModule, ResourceInteractions>();
         services.AddScoped<IResourceFeed, ResourceFeed>();
         services.AddScoped<FsmHub.SharedKernel.Abstractions.IStorageUsage, ResourceStorageUsage>();
         services.AddScoped<FsmHub.Modules.Notifications.Contracts.INotificationSourceProvider, ResourceNotificationSources>();

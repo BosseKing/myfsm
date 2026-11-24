@@ -24,55 +24,6 @@ namespace FsmHub.Modules.Resources.Infrastructure.Migrations
 
             NpgsqlModelBuilderExtensions.UseIdentityByDefaultColumns(modelBuilder);
 
-            modelBuilder.Entity("FsmHub.Modules.Resources.Domain.ModerationEntry", b =>
-                {
-                    b.Property<Guid>("Id")
-                        .HasColumnType("uuid")
-                        .HasColumnName("id");
-
-                    b.Property<string>("Action")
-                        .IsRequired()
-                        .HasMaxLength(24)
-                        .HasColumnType("character varying(24)")
-                        .HasColumnName("action");
-
-                    b.Property<DateTimeOffset>("CreatedAt")
-                        .HasColumnType("timestamp with time zone")
-                        .HasColumnName("created_at");
-
-                    b.Property<Guid?>("ModeratorId")
-                        .HasColumnType("uuid")
-                        .HasColumnName("moderator_id");
-
-                    b.Property<string>("ModeratorName")
-                        .IsRequired()
-                        .HasMaxLength(200)
-                        .HasColumnType("character varying(200)")
-                        .HasColumnName("moderator_name");
-
-                    b.Property<string>("Note")
-                        .HasMaxLength(500)
-                        .HasColumnType("character varying(500)")
-                        .HasColumnName("note");
-
-                    b.Property<string>("Reason")
-                        .HasMaxLength(24)
-                        .HasColumnType("character varying(24)")
-                        .HasColumnName("reason");
-
-                    b.Property<Guid>("ResourceId")
-                        .HasColumnType("uuid")
-                        .HasColumnName("resource_id");
-
-                    b.HasKey("Id")
-                        .HasName("pk_moderation_actions");
-
-                    b.HasIndex("ResourceId")
-                        .HasDatabaseName("ix_moderation_actions_resource_id");
-
-                    b.ToTable("moderation_actions", "resources");
-                });
-
             modelBuilder.Entity("FsmHub.Modules.Resources.Domain.Resource", b =>
                 {
                     b.Property<Guid>("Id")
@@ -118,10 +69,6 @@ namespace FsmHub.Modules.Resources.Infrastructure.Migrations
                         .HasMaxLength(32)
                         .HasColumnType("character varying(32)")
                         .HasColumnName("program");
-
-                    b.Property<int>("ReportCount")
-                        .HasColumnType("integer")
-                        .HasColumnName("report_count");
 
                     b.Property<NpgsqlTsVector>("SearchVector")
                         .ValueGeneratedOnAddOrUpdate()
@@ -221,50 +168,6 @@ namespace FsmHub.Modules.Resources.Infrastructure.Migrations
                         .HasName("pk_resource_downloads");
 
                     b.ToTable("resource_downloads", "resources");
-                });
-
-            modelBuilder.Entity("FsmHub.Modules.Resources.Domain.ResourceReport", b =>
-                {
-                    b.Property<Guid>("Id")
-                        .HasColumnType("uuid")
-                        .HasColumnName("id");
-
-                    b.Property<bool>("Active")
-                        .HasColumnType("boolean")
-                        .HasColumnName("active");
-
-                    b.Property<string>("Comment")
-                        .HasMaxLength(500)
-                        .HasColumnType("character varying(500)")
-                        .HasColumnName("comment");
-
-                    b.Property<DateTimeOffset>("CreatedAt")
-                        .HasColumnType("timestamp with time zone")
-                        .HasColumnName("created_at");
-
-                    b.Property<string>("Reason")
-                        .IsRequired()
-                        .HasMaxLength(24)
-                        .HasColumnType("character varying(24)")
-                        .HasColumnName("reason");
-
-                    b.Property<Guid>("ReporterId")
-                        .HasColumnType("uuid")
-                        .HasColumnName("reporter_id");
-
-                    b.Property<Guid>("ResourceId")
-                        .HasColumnType("uuid")
-                        .HasColumnName("resource_id");
-
-                    b.HasKey("Id")
-                        .HasName("pk_resource_reports");
-
-                    b.HasIndex("ResourceId", "ReporterId")
-                        .IsUnique()
-                        .HasDatabaseName("ix_resource_reports_resource_id_reporter_id")
-                        .HasFilter("active");
-
-                    b.ToTable("resource_reports", "resources");
                 });
 
             modelBuilder.Entity("FsmHub.Modules.Resources.Domain.StoredFile", b =>

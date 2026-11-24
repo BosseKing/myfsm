@@ -8,8 +8,6 @@ internal interface IResourcesDb
     DbSet<Resource> Resources { get; }
     DbSet<StoredFile> Files { get; }
     DbSet<ResourceDownload> Downloads { get; }
-    DbSet<ResourceReport> Reports { get; }
-    DbSet<ModerationEntry> Moderation { get; }
 
     Task<int> SaveChangesAsync(CancellationToken cancellationToken = default);
 }

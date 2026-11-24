@@ -22,6 +22,7 @@ public static class CommunitiesModule
         services.AddScoped<CommunityService>();
         services.AddScoped<FsmHub.SharedKernel.Abstractions.IStorageUsage, CommunityStorageUsage>();
         services.AddScoped<PostService>();
+        services.AddScoped<FsmHub.Modules.Interactions.Contracts.IInteractionModule, CommunityInteractions>();
         services.AddScoped<ICommunityFeed, CommunityFeed>();
         services.AddScoped<IClubDirectory, ClubDirectory>();
         services.AddScoped<CommunityNotifications>();

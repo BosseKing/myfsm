@@ -6,6 +6,9 @@ using FsmHub.Modules.Announcements.Application;
 using FsmHub.Modules.Announcements.Domain;
 using FsmHub.Modules.Communities.Application;
 using FsmHub.Modules.Identity.Infrastructure.Persistence;
+using FsmHub.Modules.Interactions.Application;
+using FsmHub.Modules.Interactions.Contracts;
+using FsmHub.Modules.Interactions.Domain;
 using FsmHub.Modules.Network.Application;
 using FsmHub.Modules.Network.Contracts;
 using FsmHub.Modules.Network.Domain;
@@ -69,6 +72,21 @@ public sealed class NetworkTests(FsmHubApiFactory factory) : IAsyncLifetime
     private async Task<NetworkPost> PostAsync(TestSession s, string body, NetworkVisibility visibility = NetworkVisibility.Fsm) =>
         await OkAsync<NetworkPost>(await Send(HttpMethod.Post, "/api/network/posts", s.AccessToken, new NetworkPostRequest(body, visibility, null, null)));
 
+    // Commentaires et signalements : moteur d'interactions.
+    private static ContentRef PostRef(Guid id) => new("Network", "Publication", id);
+
+    private Task<HttpResponseMessage> CommentAsync(TestSession s, Guid postId, string body, Guid? parentId = null) =>
+        Send(HttpMethod.Post, "/api/interactions/comments", s.AccessToken, new NewCommentRequest(PostRef(postId), body, parentId));
+
+    private async Task<InteractionComment> CommentOkAsync(TestSession s, Guid postId, string body, Guid? parentId = null) =>
+        (await OkAsync<InteractionThread>(await CommentAsync(s, postId, body, parentId))).Comments.Where(c => c.IsMine && c.Body == body).OrderBy(c => c.CreatedAt).Last();
+
+    private async Task<InteractionThread?> ThreadAsync(TestSession s, Guid postId) =>
+        (await OkAsync<List<InteractionThread>>(await Send(HttpMethod.Post, "/api/interactions/threads", s.AccessToken, new ThreadsRequest([PostRef(postId)])))).SingleOrDefault();
+
+    private Task<HttpResponseMessage> ReportAsync(TestSession s, string type, Guid id) =>
+        Send(HttpMethod.Post, "/api/interactions/reports", s.AccessToken, new InteractionContentReport(new ContentRef("Network", type, id), ReportReason.Inapproprie, null));
+
     private async Task<List<NetworkPost>> NetworkFeedAsync(TestSession s) =>
         (await GetAsync<FeedPage>("/api/feed?type=Reseau", s.AccessToken)).Items.Select(i => i.NetworkPost).OfType<NetworkPost>().ToList();
 
@@ -115,11 +133,11 @@ public sealed class NetworkTests(FsmHubApiFactory factory) : IAsyncLifetime
         var postA = await PostAsync(a, "Publication de A");
         var postB = await PostAsync(b, "Publication de B");
         var postC = await PostAsync(c, "Publication de C");
-        await OkAsync<NetworkCommentDto>(await Send(HttpMethod.Post, $"/api/network/posts/{postC.Id}/comments", a.AccessToken, new NetworkCommentRequest("Commentaire de A", null)));
+        await CommentOkAsync(a, postC.Id, "Commentaire de A");
         var announcement = await OkAsync<AnnouncementDetail>(await Send(HttpMethod.Post, "/api/announcements", _admin,
             new AnnouncementRequest("Info", "Texte", AnnouncementCategory.Information, [new TargetRequest(TargetKind.Fac, null, null, null, null, null)], null, false, null, null)));
-        await OkAsync<CommentDto>(await Send(HttpMethod.Post, $"/api/announcements/{announcement.Announcement.Id}/comments", a.AccessToken,
-            new FsmHub.Modules.Announcements.Application.CommentRequest("Sous l'annonce")));
+        await OkAsync<InteractionThread>(await Send(HttpMethod.Post, "/api/interactions/comments", a.AccessToken,
+            new NewCommentRequest(new ContentRef("Announcements", "Annonce", announcement.Announcement.Id), "Sous l'annonce", null)));
         Assert.Contains(await NetworkFeedAsync(b), p => p.Id == postA.Id);
         var handleA = await HandleAsync(a);
         var handleB = await HandleAsync(b);
@@ -131,9 +149,10 @@ public sealed class NetworkTests(FsmHubApiFactory factory) : IAsyncLifetime
         Assert.DoesNotContain(await NetworkFeedAsync(a), p => p.Id == postB.Id);
         Assert.Equal(HttpStatusCode.NotFound, (await Send(HttpMethod.Get, $"/api/network/posts/{postA.Id}", b.AccessToken)).StatusCode);
         Assert.Equal(HttpStatusCode.NotFound, (await Send(HttpMethod.Get, $"/api/network/posts/{postB.Id}", a.AccessToken)).StatusCode);
-        Assert.Empty(await GetAsync<List<NetworkCommentDto>>($"/api/network/posts/{postC.Id}/comments", b.AccessToken));
-        Assert.Single(await GetAsync<List<NetworkCommentDto>>($"/api/network/posts/{postC.Id}/comments", c.AccessToken));
-        Assert.Empty(await GetAsync<List<CommentDto>>($"/api/announcements/{announcement.Announcement.Id}/comments", b.AccessToken));
+        Assert.Empty((await ThreadAsync(b, postC.Id))!.Comments);
+        Assert.Single((await ThreadAsync(c, postC.Id))!.Comments);
+        Assert.Empty((await OkAsync<List<InteractionThread>>(await Send(HttpMethod.Post, "/api/interactions/threads", b.AccessToken,
+            new ThreadsRequest([new ContentRef("Announcements", "Annonce", announcement.Announcement.Id)])))).Single().Comments);
         Assert.Equal(HttpStatusCode.NotFound, (await Send(HttpMethod.Get, $"/api/profiles/{handleA}", b.AccessToken)).StatusCode);
         Assert.Equal(HttpStatusCode.NotFound, (await Send(HttpMethod.Get, $"/api/profiles/{handleB}", a.AccessToken)).StatusCode);
 
@@ -365,8 +384,8 @@ public sealed class NetworkTests(FsmHubApiFactory factory) : IAsyncLifetime
         await Send(HttpMethod.Put, $"/api/network/posts/{post.Id}/like", b.AccessToken); // double clic
         Assert.Single(await GetAsync<List<PersonCard>>($"/api/network/posts/{post.Id}/likes", a.AccessToken), p => p.UserId == b.User.Id);
 
-        var comment = await OkAsync<NetworkCommentDto>(await Send(HttpMethod.Post, $"/api/network/posts/{post.Id}/comments", b.AccessToken, new NetworkCommentRequest("Salut", null)));
-        var reply = await OkAsync<NetworkCommentDto>(await Send(HttpMethod.Post, $"/api/network/posts/{post.Id}/comments", a.AccessToken, new NetworkCommentRequest("Merci", comment.Id)));
+        var comment = await CommentOkAsync(b, post.Id, "Salut");
+        var reply = await CommentOkAsync(a, post.Id, "Merci", comment.Id);
         Assert.Equal(comment.Id, reply.ParentId);
 
         var edited = await OkAsync<NetworkPost>(await Send(HttpMethod.Put, $"/api/network/posts/{post.Id}", a.AccessToken, new NetworkPostRequest("Bonjour (modifiée)", NetworkVisibility.Fsm, null, "https://youtu.be/dQw4w9WgXcQ")));
@@ -375,7 +394,7 @@ public sealed class NetworkTests(FsmHubApiFactory factory) : IAsyncLifetime
         Assert.Equal(2, edited.CommentCount);
 
         await Send(HttpMethod.Put, $"/api/network/posts/{post.Id}/comments-enabled", a.AccessToken, new NetworkCommentsEnabledRequest(false));
-        Assert.Equal("comments_disabled", await CodeAsync(await Send(HttpMethod.Post, $"/api/network/posts/{post.Id}/comments", b.AccessToken, new NetworkCommentRequest("Encore", null))));
+        Assert.Equal("comments_closed", await CodeAsync(await CommentAsync(b, post.Id, "Encore")));
 
         Assert.Equal(HttpStatusCode.NotFound, (await Send(HttpMethod.Put, $"/api/network/posts/{post.Id}", b.AccessToken, new NetworkPostRequest("Piratée", NetworkVisibility.Fsm, null, null))).StatusCode);
         Assert.Equal(HttpStatusCode.BadRequest, (await Send(HttpMethod.Post, "/api/network/posts", a.AccessToken, new NetworkPostRequest("", NetworkVisibility.Fsm, null, null))).StatusCode);
@@ -383,6 +402,111 @@ public sealed class NetworkTests(FsmHubApiFactory factory) : IAsyncLifetime
 
         Assert.Equal(HttpStatusCode.NoContent, (await Send(HttpMethod.Delete, $"/api/network/posts/{post.Id}", a.AccessToken)).StatusCode);
         Assert.Equal(HttpStatusCode.NotFound, (await Send(HttpMethod.Get, $"/api/network/posts/{post.Id}", b.AccessToken)).StatusCode);
+    }
+
+    /// <summary>
+    /// Commentaires du réseau par le moteur d'interactions : l'auteur de la publication supprime les commentaires des
+    /// autres sans les modérer ; masqué au 3e signalement ; file et décision réservées à l'administration ; compteur
+    /// de la publication tenu à jour ; 30 commentaires par heure au plus.
+    /// </summary>
+    [Fact]
+    public async Task Network_comments_go_through_the_interactions_engine()
+    {
+        var author = await StudentAsync();
+        var commenter = await StudentAsync();
+        var other = await StudentAsync();
+        var post = await PostAsync(author, "Avis sur le cours ?");
+
+        var first = await CommentOkAsync(commenter, post.Id, "Très bien");
+        var second = await CommentOkAsync(other, post.Id, "Hors sujet");
+        var forAuthor = (await ThreadAsync(author, post.Id))!;
+        Assert.True(forAuthor.Comments.Single(c => c.Id == second.Id).CanDelete);
+        Assert.False(forAuthor.CanModerate);
+        Assert.False((await ThreadAsync(other, post.Id))!.Comments.Single(c => c.Id == first.Id).CanDelete);
+        Assert.Equal(HttpStatusCode.Forbidden, (await Send(HttpMethod.Delete, $"/api/interactions/comments/{first.Id}", other.AccessToken)).StatusCode);
+        Assert.Equal(HttpStatusCode.OK, (await Send(HttpMethod.Delete, $"/api/interactions/comments/{second.Id}", author.AccessToken)).StatusCode);
+        Assert.Equal(1, (await GetAsync<NetworkPost>($"/api/network/posts/{post.Id}", author.AccessToken)).CommentCount);
+
+        // Masqué au 3e signalement : file de l'administration (pas de l'auteur de la publication).
+        for (var i = 0; i < ModerationRules.ReportsToHide; i++)
+        {
+            var reporter = await StudentAsync();
+            Assert.Equal(HttpStatusCode.NoContent, (await Send(HttpMethod.Post, $"/api/interactions/comments/{first.Id}/reports", reporter.AccessToken,
+                new InteractionReportRequest(ReportReason.Inapproprie, null))).StatusCode);
+        }
+
+        Assert.Null((await ThreadAsync(other, post.Id))!.Comments.Single(c => c.Id == first.Id).Body);
+        Assert.Equal(0, (await GetAsync<NetworkPost>($"/api/network/posts/{post.Id}", author.AccessToken)).CommentCount);
+        Assert.Empty(await GetAsync<List<CommentQueueItem>>("/api/interactions/comments/queue?module=Network", author.AccessToken));
+        Assert.Contains(await GetAsync<List<CommentQueueItem>>("/api/interactions/comments/queue?module=Network", _admin), q => q.Comment.Id == first.Id);
+        Assert.Equal(HttpStatusCode.NoContent, (await Send(HttpMethod.Post, $"/api/interactions/comments/{first.Id}/moderation/restore", _admin,
+            new CommentDecisionRequest(null, "Rien de grave"))).StatusCode);
+        Assert.Equal(1, (await GetAsync<NetworkPost>($"/api/network/posts/{post.Id}", author.AccessToken)).CommentCount);
+        Assert.Contains(await GetAsync<List<NetworkModerationLogDto>>("/api/moderation/network/log", _admin),
+            l => l.TargetId == first.Id && l.TargetType == InteractionRules.CommentType && l.Action == "Retablissement");
+
+        // 30 commentaires par heure au plus (limite jusqu'ici non testée dans le réseau).
+        var talkative = await StudentAsync();
+        for (var i = 0; i < InteractionRules.CommentsPerHour; i++)
+        {
+            await CommentOkAsync(talkative, post.Id, $"Message {i}");
+        }
+
+        Assert.Equal("comment_rate_limited", await CodeAsync(await CommentAsync(talkative, post.Id, "Un de trop")));
+    }
+
+    /// <summary>
+    /// Un seul état « Supprimé », mais on garde qui l'a supprimé : l'auteur, l'auteur de la publication ou la modération.
+    /// Retiré par la modération : son auteur le voit encore, avec le motif ; les autres ne le voient plus.
+    /// </summary>
+    [Fact]
+    public async Task A_comment_removed_by_moderation_shows_the_reason_to_its_author_only()
+    {
+        var author = await StudentAsync();
+        var commenter = await StudentAsync();
+        var reader = await StudentAsync();
+        var post = await PostAsync(author, "Débat du jour");
+        var byModeration = await CommentOkAsync(commenter, post.Id, "Propos injurieux");
+        var byPostAuthor = await CommentOkAsync(commenter, post.Id, "Hors sujet");
+        var byHimself = await CommentOkAsync(commenter, post.Id, "Doublon");
+
+        Assert.Equal(HttpStatusCode.NoContent, (await Send(HttpMethod.Post, $"/api/interactions/comments/{byModeration.Id}/moderation/remove", _admin,
+            new CommentDecisionRequest(ReportReason.Inapproprie, "Insulte envers un enseignant"))).StatusCode);
+        Assert.Equal(HttpStatusCode.OK, (await Send(HttpMethod.Delete, $"/api/interactions/comments/{byPostAuthor.Id}", author.AccessToken)).StatusCode);
+        Assert.Equal(HttpStatusCode.OK, (await Send(HttpMethod.Delete, $"/api/interactions/comments/{byHimself.Id}", commenter.AccessToken)).StatusCode);
+
+        var mine = (await ThreadAsync(commenter, post.Id))!.Comments;
+        var removed = Assert.Single(mine);
+        Assert.Equal((byModeration.Id, InteractionCommentStatus.Supprime, CommentDeletedBy.Moderation, "Insulte envers un enseignant"),
+            (removed.Id, removed.Status, removed.DeletedBy, removed.RemovalReason));
+        Assert.Null(removed.Body);
+        Assert.False(removed.CanDelete);
+        Assert.Empty((await ThreadAsync(reader, post.Id))!.Comments);
+        Assert.Empty((await ThreadAsync(author, post.Id))!.Comments);
+
+        using var scope = factory.Services.CreateScope();
+        var db = scope.ServiceProvider.GetRequiredService<FsmHub.Modules.Interactions.Infrastructure.InteractionsDbContext>();
+        var deletedBy = await db.Comments.Where(c => c.ContentId == post.Id).ToDictionaryAsync(c => c.Id, c => c.DeletedBy);
+        Assert.Equal(CommentDeletedBy.AuteurContenu, deletedBy[byPostAuthor.Id]);
+        Assert.Equal(CommentDeletedBy.Auteur, deletedBy[byHimself.Id]);
+    }
+
+    [Fact]
+    public async Task Profiles_are_reported_once_never_by_their_owner_and_never_hidden_automatically()
+    {
+        var owner = await StudentAsync();
+        var reader = await StudentAsync();
+        Assert.Equal("own_content", await CodeAsync(await ReportAsync(owner, "Profil", owner.User.Id)));
+        Assert.Equal(HttpStatusCode.NoContent, (await ReportAsync(reader, "Profil", owner.User.Id)).StatusCode);
+        Assert.Equal("already_reported", await CodeAsync(await ReportAsync(reader, "Profil", owner.User.Id)));
+        Assert.True((await GetAsync<ProfileView>($"/api/profiles/{await HandleAsync(owner)}", reader.AccessToken)).ReportedByMe);
+        for (var i = 0; i < ModerationRules.ReportsToHide; i++)
+        {
+            await ReportAsync(await StudentAsync(), "Profil", owner.User.Id);
+        }
+
+        Assert.Equal(4, (await GetAsync<List<NetworkReportedItem>>("/api/moderation/network", _admin)).Single(q => q.TargetId == owner.User.Id).ReportCount);
+        Assert.Equal(HttpStatusCode.OK, (await Send(HttpMethod.Get, $"/api/profiles/{await HandleAsync(owner)}", reader.AccessToken)).StatusCode);
     }
 
     [Fact]
@@ -394,8 +518,7 @@ public sealed class NetworkTests(FsmHubApiFactory factory) : IAsyncLifetime
         for (var i = 0; i < ModerationRules.ReportsToHide; i++)
         {
             var reporter = await StudentAsync();
-            Assert.Equal(HttpStatusCode.NoContent, (await Send(HttpMethod.Post, $"/api/network/posts/{post.Id}/reports", reporter.AccessToken,
-                new NetworkReportRequest(ReportReason.Inapproprie, null))).StatusCode);
+            Assert.Equal(HttpStatusCode.NoContent, (await ReportAsync(reporter, "Publication", post.Id)).StatusCode);
         }
 
         Assert.Equal(HttpStatusCode.NotFound, (await Send(HttpMethod.Get, $"/api/network/posts/{post.Id}", reader.AccessToken)).StatusCode);
@@ -412,8 +535,9 @@ public sealed class NetworkTests(FsmHubApiFactory factory) : IAsyncLifetime
         Assert.Equal(HttpStatusCode.NoContent, (await Send(HttpMethod.Post, $"/api/moderation/network/Publication/{post.Id}/restore", _admin, new ModerationDecision("Rien d'anormal"))).StatusCode);
         Assert.Equal(HttpStatusCode.OK, (await Send(HttpMethod.Get, $"/api/network/posts/{post.Id}", reader.AccessToken)).StatusCode);
         var log = await GetAsync<List<NetworkModerationLogDto>>("/api/moderation/network/log", _admin);
-        Assert.Contains(log, l => l.TargetId == post.Id && l.Action == NetworkAction.MasquageAutomatique);
-        Assert.Contains(log, l => l.TargetId == post.Id && l.Action == NetworkAction.Restauration && l.Note == "Rien d'anormal");
+        Assert.Contains(log, l => l.TargetId == post.Id && l.Action == "MasquageAutomatique");
+        Assert.Contains(log, l => l.TargetId == post.Id && l.Action == "Retablissement" && l.Note == "Rien d'anormal");
+        Assert.DoesNotContain(await GetAsync<List<NetworkReportedItem>>("/api/moderation/network", _admin), q => q.TargetId == post.Id);
     }
 
     [Fact]
@@ -435,6 +559,14 @@ public sealed class NetworkTests(FsmHubApiFactory factory) : IAsyncLifetime
         }
 
         Assert.Equal("post_rate_limited", await CodeAsync(await Send(HttpMethod.Post, "/api/network/posts", old.AccessToken, new NetworkPostRequest("Une de trop", NetworkVisibility.Fsm, null, null))));
+
+        // Compté en base sur l'heure glissante : supprimer ses publications ne remet pas le compteur à zéro.
+        foreach (var p in (await GetAsync<ProfilePostsPage>($"/api/profiles/{await HandleAsync(old)}/posts", old.AccessToken)).Items)
+        {
+            await Send(HttpMethod.Delete, $"/api/network/posts/{p.Id}", old.AccessToken);
+        }
+
+        Assert.Equal("post_rate_limited", await CodeAsync(await Send(HttpMethod.Post, "/api/network/posts", old.AccessToken, new NetworkPostRequest("Encore une", NetworkVisibility.Fsm, null, null))));
     }
 
     [Fact]
@@ -447,7 +579,7 @@ public sealed class NetworkTests(FsmHubApiFactory factory) : IAsyncLifetime
             new PostingSuspensionRequest(DateTimeOffset.UtcNow.AddDays(7), "Spam")));
 
         Assert.Equal("posting_suspended", await CodeAsync(await Send(HttpMethod.Post, "/api/network/posts", a.AccessToken, new NetworkPostRequest("Test", NetworkVisibility.Fsm, null, null))));
-        Assert.Equal("posting_suspended", await CodeAsync(await Send(HttpMethod.Post, $"/api/network/posts/{post.Id}/comments", a.AccessToken, new NetworkCommentRequest("Test", null))));
+        Assert.Equal("posting_suspended", await CodeAsync(await CommentAsync(a, post.Id, "Test")));
         Assert.Equal(HttpStatusCode.OK, (await Send(HttpMethod.Get, $"/api/network/posts/{post.Id}", a.AccessToken)).StatusCode);
         Assert.Contains(await NetworkFeedAsync(a), p => p.Id == post.Id);
         Assert.NotNull((await MeAsync(a)).PostingBan);
@@ -527,7 +659,7 @@ public sealed class NetworkTests(FsmHubApiFactory factory) : IAsyncLifetime
 
         // Signalement de la photo, retrait par l'administration (tracé).
         var reader = await StudentAsync();
-        await Send(HttpMethod.Post, $"/api/profiles/{second.Handle}/reports", reader.AccessToken, new ProfileReportRequest(NetworkReportTarget.Photo, ReportReason.Inapproprie, null));
+        Assert.Equal(HttpStatusCode.NoContent, (await ReportAsync(reader, "Photo", a.User.Id)).StatusCode);
         Assert.Contains(await GetAsync<List<NetworkReportedItem>>("/api/moderation/network", _admin), q => q.TargetType == NetworkReportTarget.Photo && q.TargetId == a.User.Id);
         Assert.Equal(HttpStatusCode.NoContent, (await Send(HttpMethod.Post, $"/api/moderation/network/Photo/{a.User.Id}/remove", _admin, new ModerationDecision("Photo inappropriée"))).StatusCode);
         Assert.Null((await MeAsync(a)).AvatarUrl);

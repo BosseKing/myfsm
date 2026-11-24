@@ -38,6 +38,10 @@
   <Folder Name="/src/Modules/Classroom/">
     <Project Path="src/Modules/Classroom/FsmHub.Modules.Classroom/FsmHub.Modules.Classroom.csproj" />
   </Folder>
+  <Folder Name="/src/Modules/Interactions/">
+    <Project Path="src/Modules/Interactions/FsmHub.Modules.Interactions.Contracts/FsmHub.Modules.Interactions.Contracts.csproj" />
+    <Project Path="src/Modules/Interactions/FsmHub.Modules.Interactions/FsmHub.Modules.Interactions.csproj" />
+  </Folder>
   <Folder Name="/src/Modules/Notifications/">
     <Project Path="src/Modules/Notifications/FsmHub.Modules.Notifications.Contracts/FsmHub.Modules.Notifications.Contracts.csproj" />
     <Project Path="src/Modules/Notifications/FsmHub.Modules.Notifications/FsmHub.Modules.Notifications.csproj" />

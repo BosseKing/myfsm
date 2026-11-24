@@ -8,7 +8,7 @@ import { useCurrentUser } from "../auth/session";
 import { Markdown, ReportBox } from "../announcements/components";
 import { formatRelative } from "../announcements/announcements";
 import { Images, VideoBlock } from "../communities/components";
-import { buildThreads, CommentBubble, CommentComposer, CommentSection, ReplyList } from "../components/Comments";
+import { CommentsSection, useThreads } from "../interactions/Comments";
 import { confirmAction, EmptyState, Skeleton, SkeletonFeed, toast } from "../components/Feedback";
 import { Icon } from "../components/Icon";
 import { Modal } from "../components/Modal";
@@ -17,7 +17,7 @@ import { Alert, Button, ErrorAlert } from "../components/ui";
 import { roleLabels } from "../format";
 import {
   plural, postPath, profilePath, rememberedVisibility, rememberVisibility, uploadNetworkImage, useMyProfile,
-  VISIBILITIES, visibilityLabel, type NetworkAuthor, type NetworkComment, type NetworkPost, type NetworkVisibility, type PersonCard,
+  VISIBILITIES, visibilityLabel, type NetworkPost, type NetworkVisibility, type PersonCard,
 } from "./network";
 
 /** Nom cliquable (profil) ; compte bloqué ou introuvable : texte simple. */
@@ -80,7 +80,7 @@ export function NetworkPostCard({ post, onChanged, detail }: { post: NetworkPost
   });
   const report = useMutation({
     mutationFn: (v: { reason: Schemas["ReportReason"]; comment: string | null }) =>
-      call(api.POST("/api/network/posts/{id}/reports", { params: { path: { id: p.id } }, body: v })),
+      call(api.POST("/api/interactions/reports", { body: { content: postContent(p.id), ...v } })),
     onSuccess: () => { setReporting(false); setState({ ...p, reportedByMe: true }); toast("Merci, ton signalement a été transmis."); },
   });
   const block = useBlock(p.author, () => { update(null); refresh(); });
@@ -309,70 +309,18 @@ export function PostEditor({ post, onClose, onSaved }: { post?: NetworkPost; onC
 
 // ======================= Commentaires =======================
 
+/** Publication du réseau pour le moteur d'interactions (commentaires, signalements). */
+export const postContent = (id: string) => ({ module: "Network", type: "Publication", id });
+
 export function NetworkComments({ post }: { post: NetworkPost }) {
   const queryClient = useQueryClient();
-  const key = ["network", "comments", post.id];
-  const comments = useQuery({ queryKey: key, queryFn: () => call(api.GET("/api/network/posts/{id}/comments", { params: { path: { id: post.id } } })) });
-  const [body, setBody] = useState("");
-  const [reply, setReply] = useState<{ rootId: string; to: string; name: string } | null>(null);
-  const [replyBody, setReplyBody] = useState("");
-  const refresh = () => { void queryClient.invalidateQueries({ queryKey: key }); void queryClient.invalidateQueries({ queryKey: ["network", "posts", post.id] }); };
-  const send = useMutation({
-    mutationFn: (v: { body: string; parentId: string | null }) => call(api.POST("/api/network/posts/{id}/comments", { params: { path: { id: post.id } }, body: v })),
-    onSuccess: (_, v) => { if (v.parentId) { setReply(null); setReplyBody(""); } else setBody(""); refresh(); },
-  });
-  const startReply = (rootId: string, c: NetworkComment) => { setReply({ rootId, to: rootId, name: c.author.name }); setReplyBody(""); };
-  const list = comments.data ?? [];
-  const open = post.commentsEnabled && post.status === "Visible";
-  return (
-    <CommentSection count={list.filter((c) => c.status === "Visible").length}
-      composer={open
-        ? <><CommentComposer value={body} onChange={setBody} onSubmit={() => send.mutate({ body, parentId: null })} pending={send.isPending && !send.variables?.parentId} /><ErrorAlert error={send.error} /></>
-        : <p className="cm-empty">{post.commentsEnabled ? "Cette publication n'accepte pas de commentaires pour l'instant." : "L'auteur a désactivé les commentaires."}</p>}
-      empty={comments.isPending ? undefined : comments.isError ? <ErrorAlert error={comments.error} /> : open ? "Sois le premier à commenter." : undefined}>
-      {comments.isPending
-        ? <li><Skeleton width="70%" height={44} radius={14} /></li>
-        : buildThreads(list).map(({ root, replies }) => (
-          <NetworkCommentRow key={root.id} c={root} onChange={refresh} onReply={open && root.status === "Visible" ? () => startReply(root.id, root) : undefined}>
-            <ReplyList composer={reply?.rootId === root.id
-              ? <CommentComposer small autoFocus value={replyBody} onChange={setReplyBody} placeholder={`Répondre à ${reply.name}…`}
-                  onSubmit={() => send.mutate({ body: replyBody, parentId: reply.to })} onCancel={() => setReply(null)} pending={send.isPending && !!send.variables?.parentId} />
-              : undefined}>
-              {replies.length > 0 && replies.map((r) => <NetworkCommentRow key={r.id} c={r} reply onChange={refresh} onReply={open && r.status === "Visible" ? () => startReply(root.id, r) : undefined} />)}
-            </ReplyList>
-          </NetworkCommentRow>
-        ))}
-    </CommentSection>
-  );
-}
-
-function NetworkCommentRow({ c, onChange, onReply, reply, children }: { c: NetworkComment; onChange: () => void; onReply?: () => void; reply?: boolean; children?: ReactNode }) {
-  const [reporting, setReporting] = useState(false);
-  const remove = useMutation({
-    mutationFn: () => call(api.DELETE("/api/network/comments/{id}", { params: { path: { id: c.id } } })),
-    onSuccess: () => { onChange(); toast("Commentaire supprimé."); },
-  });
-  const report = useMutation({
-    mutationFn: (v: { reason: Schemas["ReportReason"]; comment: string | null }) =>
-      call(api.POST("/api/network/comments/{id}/reports", { params: { path: { id: c.id } }, body: v })),
-    onSuccess: () => { setReporting(false); onChange(); toast("Merci, ton signalement a été transmis."); },
-  });
-  const a: NetworkAuthor = c.author;
-  return (
-    <CommentBubble author={a.name} badge={<TeacherBadge role={a.role} />} time={formatRelative(c.createdAt)} body={c.body} onReply={onReply} reply={reply}
-      avatarUrl={a.avatarUrl} profile={profilePath(a.handle)}
-      note={c.status === "Masque" ? "Masqué après des signalements : en attente de modération." : undefined}
-      footer={c.reportedByMe ? <span>· Signalé</span> : undefined}
-      menu={[
-        c.canReport && !c.reportedByMe && { label: "Signaler", icon: "flag", onSelect: () => setReporting(true) },
-        c.canDelete && { label: "Supprimer", icon: "trash", danger: true, onSelect: () => void confirmAction({ title: "Supprimer ce commentaire ?", danger: true }).then((ok) => { if (ok) remove.mutate(); }) },
-      ]}>
-      {reporting && <ReportBox title="Signaler ce commentaire" pending={report.isPending} error={report.error}
-        onSubmit={(reason, comment) => report.mutate({ reason, comment })} onCancel={() => setReporting(false)} />}
-      <ErrorAlert error={remove.error} />
-      {children}
-    </CommentBubble>
-  );
+  const threads = useThreads([postContent(post.id)]);
+  const thread = threads.data?.get(`Network:Publication:${post.id}`);
+  if (threads.isPending) return <Skeleton width="70%" height={44} radius={14} />;
+  if (!thread) return <ErrorAlert error={threads.error} />;
+  return <CommentsSection thread={thread} empty="Sois le premier à commenter."
+    closed={post.commentsEnabled ? "Cette publication n'accepte pas de commentaires pour l'instant." : "L'auteur a désactivé les commentaires."}
+    onChanged={() => void queryClient.invalidateQueries({ queryKey: ["network", "posts", post.id] })} />;
 }
 
 /** Page d'une publication personnelle (lien « Commenter », notifications futures). */

@@ -22,8 +22,6 @@ internal sealed class ResourcesDbContext(DbContextOptions<ResourcesDbContext> op
     public DbSet<Resource> Resources => Set<Resource>();
     public DbSet<StoredFile> Files => Set<StoredFile>();
     public DbSet<ResourceDownload> Downloads => Set<ResourceDownload>();
-    public DbSet<ResourceReport> Reports => Set<ResourceReport>();
-    public DbSet<ModerationEntry> Moderation => Set<ModerationEntry>();
 
     protected override void OnModelCreating(ModelBuilder modelBuilder)
     {
@@ -72,28 +70,6 @@ internal sealed class ResourcesDbContext(DbContextOptions<ResourcesDbContext> op
             b.HasKey(d => new { d.ResourceId, d.UserId });
         });
 
-        modelBuilder.Entity<ResourceReport>(b =>
-        {
-            b.ToTable("resource_reports");
-            b.HasKey(r => r.Id);
-            b.Property(r => r.Id).ValueGeneratedNever();
-            b.Property(r => r.Reason).HasConversion<string>().HasMaxLength(24);
-            b.Property(r => r.Comment).HasMaxLength(500);
-            // Un seul signalement ACTIF par compte et par ressource.
-            b.HasIndex(r => new { r.ResourceId, r.ReporterId }).IsUnique().HasFilter("active");
-        });
-
-        modelBuilder.Entity<ModerationEntry>(b =>
-        {
-            b.ToTable("moderation_actions");
-            b.HasKey(m => m.Id);
-            b.Property(m => m.Id).ValueGeneratedNever();
-            b.Property(m => m.ModeratorName).HasMaxLength(200);
-            b.Property(m => m.Action).HasConversion<string>().HasMaxLength(24);
-            b.Property(m => m.Reason).HasConversion<string>().HasMaxLength(24);
-            b.Property(m => m.Note).HasMaxLength(500);
-            b.HasIndex(m => m.ResourceId);
-        });
     }
 
     internal static void Configure(DbContextOptionsBuilder builder, string connectionString) =>

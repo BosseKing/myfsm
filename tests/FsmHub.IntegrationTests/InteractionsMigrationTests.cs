@@ -249,6 +249,52 @@ public sealed class InteractionsMigrationTests(EduPageApiFactory factory)
             "SELECT count(*)::int AS \"Value\" FROM information_schema.tables WHERE table_schema = 'announcements' AND table_name IN ('comments', 'content_reports', 'moderation_actions')").SingleAsync());
     }
 
+    [Fact]
+    public async Task Resource_reports_and_log_move_with_their_ids()
+    {
+        var cs = await CreateEmptyDatabaseAsync();
+        await using var interactions = Create<InteractionsDbContext>(cs, (o, c) => InteractionsDbContext.Configure(o, c), o => new InteractionsDbContext(o));
+        await using var resources = Create<FsmHub.Modules.Resources.Infrastructure.ResourcesDbContext>(cs,
+            (o, c) => FsmHub.Modules.Resources.Infrastructure.ResourcesDbContext.Configure(o, c), o => new FsmHub.Modules.Resources.Infrastructure.ResourcesDbContext(o));
+        await interactions.Database.MigrateAsync();
+        await resources.GetService<IMigrator>().MigrateAsync("InitialResources");
+
+        var file = Guid.Parse("01a60000-0000-7000-8000-000000000001");
+        var restored = Guid.Parse("01a60000-0000-7000-8000-000000000002");
+        var uploader = Guid.Parse("01a60000-0000-7000-8000-000000000100");
+        var u = Enumerable.Range(1, 3).Select(i => Guid.Parse($"01a60000-0000-7000-8000-00000000010{i}")).ToList();
+#pragma warning disable EF1002
+        await resources.Database.ExecuteSqlRawAsync($"""
+            INSERT INTO resources.stored_files (id, sha256, kind, content_type, size_bytes, storage_key, original_name, uploaded_by, created_at, attached, blocked, blob_deleted)
+              VALUES ('{file}', 'abc', 'Pdf', 'application/pdf', 10, 'k', 'a.pdf', '{uploader}', now(), true, false, false);
+            INSERT INTO resources.resources (id, program, level, subject_key, subject_name, type, title, file_id, uploader_id, uploader_first_name, uploader_last_name,
+                uploaded_as_teacher, anonymous, status, download_count, report_count, created_at, updated_at) VALUES
+              ('{Post}', 'LEEA', 1, 'ana', 'Analyse', 'Cours', 'Livre scanné', '{file}', '{uploader}', 'A', 'B', false, false, 'Masquee', 0, 3, now(), now()),
+              ('{restored}', 'LEEA', 1, 'ana', 'Analyse', 'Cours', 'Résumé', '{file}', '{uploader}', 'A', 'B', false, false, 'Visible', 0, 0, now(), now());
+            INSERT INTO resources.resource_reports (id, resource_id, reporter_id, reason, comment, created_at, active) VALUES
+              ('01a60000-0000-7000-8000-000000000201', '{Post}', '{u[0]}', 'ContenuProtege', 'Livre', now(), true),
+              ('01a60000-0000-7000-8000-000000000202', '{Post}', '{u[1]}', 'ContenuProtege', NULL, now(), true),
+              ('01a60000-0000-7000-8000-000000000203', '{Post}', '{u[2]}', 'ContenuProtege', NULL, now(), true),
+              ('01a60000-0000-7000-8000-000000000204', '{restored}', '{u[0]}', 'Doublon', NULL, now() - interval '1 day', false);
+            INSERT INTO resources.moderation_actions (id, resource_id, moderator_id, moderator_name, action, reason, note, created_at) VALUES
+              ('01a60000-0000-7000-8000-000000000301', '{Post}', NULL, 'Automatique', 'MasquageAutomatique', NULL, '3 signalements', now()),
+              ('01a60000-0000-7000-8000-000000000302', '{restored}', '{u[1]}', 'Karim D. (délégué)', 'Restauration', NULL, 'RAS', now());
+            """);
+#pragma warning restore EF1002
+
+        await resources.Database.MigrateAsync();
+
+        Assert.Empty(await resources.Database.GetPendingMigrationsAsync());
+        var reports = await interactions.Reports.AsNoTracking().Where(r => r.Module == "Resources").ToListAsync();
+        Assert.Equal(4, reports.Count);
+        Assert.Equal(3, reports.Count(r => r.Active && r.TargetType == "Ressource" && r.TargetId == Post));
+        Assert.Contains(reports, r => r.Id == Guid.Parse("01a60000-0000-7000-8000-000000000201") && r.Comment == "Livre");
+        var log = await interactions.Log.AsNoTracking().Where(l => l.Module == "Resources").ToDictionaryAsync(l => l.TargetId, l => l.Action);
+        Assert.Equal(("MasquageAutomatique", "SignalementsRejetes"), (log[Post], log[restored]));
+        Assert.Equal(0, await resources.Database.SqlQueryRaw<int>(
+            "SELECT count(*)::int AS \"Value\" FROM information_schema.tables WHERE table_schema = 'resources' AND table_name IN ('resource_reports', 'moderation_actions')").SingleAsync());
+    }
+
     private static T Create<T>(string cs, Action<DbContextOptionsBuilder, string> configure, Func<DbContextOptions<T>, T> build)
         where T : DbContext
     {

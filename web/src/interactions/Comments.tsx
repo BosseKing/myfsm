@@ -33,7 +33,7 @@ export function useThreads(contents: ContentRef[]) {
 }
 
 /** Motif d'un retrait : texte libre, ou un motif de signalement (code). */
-const reasonText = (r: string) => (r in REASON_CODES ? contentReasonLabel(r as Schemas["ReportReason"]) : r);
+const reasonText = (r: string) => (r in REASON_CODES ? contentReasonLabel(r as NonNullable<Schemas["ReportReason"]>) : r);
 const REASON_CODES = { HorsSujet: 1, Doublon: 1, Illisible: 1, ContenuProtege: 1, Inapproprie: 1 };
 
 const ROLE_BADGE: Record<string, string> = { Enseignant: "Enseignant", Delegue: "Délégué", Admin: "Administration" };
@@ -64,7 +64,7 @@ export function CommentsSection({ thread, empty = "Aucun commentaire pour l'inst
     onSuccess: refresh,
   });
   const report = useMutation({
-    mutationFn: (v: { id: string; reason: Schemas["ReportReason"]; comment: string | null }) =>
+    mutationFn: (v: { id: string; reason: NonNullable<Schemas["ReportReason"]>; comment: string | null }) =>
       call(api.POST("/api/interactions/comments/{id}/reports", { params: { path: { id: v.id } }, body: { reason: v.reason, comment: v.comment } })),
     onSuccess: () => { setReporting(null); toast("Merci, ton signalement a été transmis."); refresh(); },
   });
@@ -181,7 +181,7 @@ function QueueComment({ item, link, extra, onDone }: { item: Schemas["CommentQue
       <div className="mod-report">
         <p className="mod-reasons">
           <strong><Icon name="flag" size={15} /> {count} signalement{count > 1 ? "s" : ""}</strong>
-          {Object.keys(item.reasons).map((r) => <span key={r} className="badge">{contentReasonLabel(r as Schemas["ReportReason"])}</span>)}
+          {Object.keys(item.reasons).map((r) => <span key={r} className="badge">{contentReasonLabel(r as NonNullable<Schemas["ReportReason"]>)}</span>)}
         </p>
         {item.reportComments.length > 0 && <ul className="mod-comments">{item.reportComments.map((t, i) => <li key={i}>« {t} »</li>)}</ul>}
       </div>

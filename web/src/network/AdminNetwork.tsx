@@ -83,7 +83,7 @@ function QueueItem({ item, onDone }: { item: Item; onDone: () => void }) {
       <div className="mod-report">
         <p className="mod-reasons">
           <strong><Icon name="flag" size={15} /> {item.reportCount} signalement{item.reportCount > 1 ? "s" : ""}</strong>
-          {item.reasons.map((r) => <span key={r} className="badge">{contentReasonLabel(r as Schemas["ReportReason"])}</span>)}
+          {item.reasons.map((r) => <span key={r} className="badge">{contentReasonLabel(r as NonNullable<Schemas["ReportReason"]>)}</span>)}
         </p>
         {item.comments.length > 0 && <ul className="mod-comments">{item.comments.map((c, i) => <li key={i}>« {c} »</li>)}</ul>}
       </div>

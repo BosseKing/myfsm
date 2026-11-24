@@ -224,7 +224,8 @@ public sealed class ResourcesTests(EduPageApiFactory factory) : IAsyncLifetime
         for (var i = 0; i < 3; i++)
         {
             var reporter = await VerifiedStudentAsync(classIndex: 2);
-            var report = await _api.SendAsync(HttpMethod.Post, $"/api/resources/{id}/reports", new ReportRequest(ReportReason.ContenuProtege, "Livre protégé"), reporter.AccessToken);
+            var report = await _api.SendAsync(HttpMethod.Post, "/api/interactions/reports", new FsmHub.Modules.Interactions.Application.InteractionContentReport(
+                new FsmHub.Modules.Interactions.Contracts.ContentRef("Resources", "Ressource", id), ReportReason.ContenuProtege, "Livre protégé"), reporter.AccessToken);
             Assert.Equal(HttpStatusCode.NoContent, report.StatusCode);
         }
 
@@ -252,7 +253,7 @@ public sealed class ResourcesTests(EduPageApiFactory factory) : IAsyncLifetime
 
         // Trace : masquage automatique puis retrait (qui, quand, pourquoi).
         var history = await GetAsync<List<ModerationEntryDto>>($"/api/resources/{id}/moderation/history", @delegate.AccessToken);
-        Assert.Equal([ModerationActionType.Retrait, ModerationActionType.MasquageAutomatique], history.Select(h => h.Action));
+        Assert.Equal(["Retrait", "MasquageAutomatique"], history.Select(h => h.Action));
         Assert.Equal("Livre sous droit d'auteur", history[0].Note);
         Assert.Contains("délégué", history[0].ModeratorName);
 

@@ -1025,23 +1025,6 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
-    "/api/resources/{id}/reports": {
-        parameters: {
-            query?: never;
-            header?: never;
-            path?: never;
-            cookie?: never;
-        };
-        get?: never;
-        put?: never;
-        /** Signaler (un signalement actif par compte). Masquage automatique à 3 comptes différents. */
-        post: operations["ReportResource"];
-        delete?: never;
-        options?: never;
-        head?: never;
-        patch?: never;
-        trace?: never;
-    };
     "/api/resources/{id}/moderation/remove": {
         parameters: {
             query?: never;
@@ -4966,13 +4949,12 @@ export interface components {
         MemberSource: "Classe" | "Code";
         /** @enum {unknown} */
         MemberStatus: "Demande" | "Accepte" | "Refuse" | "Retire";
-        /** @enum {unknown} */
-        ModerationActionType: "MasquageAutomatique" | "Retrait" | "Restauration" | "SuppressionParAuteur";
         ModerationDecision: {
             reason: null | string;
         };
+        /** @description Action : MasquageAutomatique, Retrait, Retablissement, SignalementsRejetes. */
         ModerationEntryDto: {
-            action: components["schemas"]["ModerationActionType"];
+            action: string;
             moderatorName: string;
             reason: null | components["schemas"]["ReportReason"];
             note: null | string;
@@ -5517,15 +5499,8 @@ export interface components {
             /** Format: date-time */
             firstReportAt: string;
         };
-        /**
-         * @description Motifs de signalement, communs aux ressources, annonces et commentaires.
-         * @enum {unknown}
-         */
-        ReportReason: "HorsSujet" | "Doublon" | "Illisible" | "ContenuProtege" | "Inapproprie";
-        ReportRequest: {
-            reason: components["schemas"]["ReportReason"];
-            comment: null | string;
-        };
+        /** @enum {unknown} */
+        ReportReason: "HorsSujet" | "Doublon" | "Illisible" | "ContenuProtege" | "Inapproprie" | null;
         /** @enum {unknown} */
         ReportTarget: "Publication" | "Commentaire";
         /** @enum {unknown} */
@@ -8358,66 +8333,6 @@ export interface operations {
             };
             /** @description Too Many Requests */
             429: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/problem+json": components["schemas"]["ProblemDetails"];
-                };
-            };
-        };
-    };
-    ReportResource: {
-        parameters: {
-            query?: never;
-            header?: never;
-            path: {
-                id: string;
-            };
-            cookie?: never;
-        };
-        requestBody: {
-            content: {
-                "application/json": components["schemas"]["ReportRequest"];
-            };
-        };
-        responses: {
-            /** @description No Content */
-            204: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content?: never;
-            };
-            /** @description Bad Request */
-            400: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/problem+json": components["schemas"]["ProblemDetails"];
-                };
-            };
-            /** @description Forbidden */
-            403: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/problem+json": components["schemas"]["ProblemDetails"];
-                };
-            };
-            /** @description Not Found */
-            404: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/problem+json": components["schemas"]["ProblemDetails"];
-                };
-            };
-            /** @description Conflict */
-            409: {
                 headers: {
                     [name: string]: unknown;
                 };

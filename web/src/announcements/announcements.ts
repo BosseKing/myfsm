@@ -15,7 +15,7 @@ export type FeedItem = Schemas["FeedItem"];
 export type FeedPage = Schemas["FeedPage"];
 export type FeedFilter = Schemas["FeedFilter"];
 export type UploadedAttachment = Schemas["UploadedAttachmentResponse"];
-export type ReportReason = Schemas["ReportReason"];
+export type ReportReason = NonNullable<Schemas["ReportReason"]>;
 
 export const CATEGORIES: [AnnouncementCategory, string][] = [
   ["Information", "Information"],

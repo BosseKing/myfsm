@@ -10,7 +10,6 @@ public static class ResourceLimits
     public const int DailyFileUploads = 2 * DailyDeposits;
 
     public const int HourlyFileUrls = FileLimits.HourlyFileUrls;
-    public const int ReportsToHide = ModerationRules.ReportsToHide;
 }
 
 public static class ResourceTypes

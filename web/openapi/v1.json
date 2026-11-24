@@ -2863,86 +2863,6 @@
         ]
       }
     },
-    "/api/resources/{id}/reports": {
-      "post": {
-        "tags": [
-          "Resources"
-        ],
-        "summary": "Signaler (un signalement actif par compte). Masquage automatique à 3 comptes différents.",
-        "operationId": "ReportResource",
-        "parameters": [
-          {
-            "name": "id",
-            "in": "path",
-            "required": true,
-            "schema": {
-              "type": "string",
-              "format": "uuid"
-            }
-          }
-        ],
-        "requestBody": {
-          "content": {
-            "application/json": {
-              "schema": {
-                "$ref": "#/components/schemas/ReportRequest"
-              }
-            }
-          },
-          "required": true
-        },
-        "responses": {
-          "400": {
-            "description": "Bad Request",
-            "content": {
-              "application/problem+json": {
-                "schema": {
-                  "$ref": "#/components/schemas/ProblemDetails"
-                }
-              }
-            }
-          },
-          "403": {
-            "description": "Forbidden",
-            "content": {
-              "application/problem+json": {
-                "schema": {
-                  "$ref": "#/components/schemas/ProblemDetails"
-                }
-              }
-            }
-          },
-          "404": {
-            "description": "Not Found",
-            "content": {
-              "application/problem+json": {
-                "schema": {
-                  "$ref": "#/components/schemas/ProblemDetails"
-                }
-              }
-            }
-          },
-          "204": {
-            "description": "No Content"
-          },
-          "409": {
-            "description": "Conflict",
-            "content": {
-              "application/problem+json": {
-                "schema": {
-                  "$ref": "#/components/schemas/ProblemDetails"
-                }
-              }
-            }
-          }
-        },
-        "security": [
-          {
-            "Bearer": [ ]
-          }
-        ]
-      }
-    },
     "/api/resources/{id}/moderation/remove": {
       "post": {
         "tags": [
@@ -22933,14 +22853,6 @@
           "Retire"
         ]
       },
-      "ModerationActionType": {
-        "enum": [
-          "MasquageAutomatique",
-          "Retrait",
-          "Restauration",
-          "SuppressionParAuteur"
-        ]
-      },
       "ModerationDecision": {
         "required": [
           "reason"
@@ -22967,7 +22879,7 @@
         "type": "object",
         "properties": {
           "action": {
-            "$ref": "#/components/schemas/ModerationActionType"
+            "type": "string"
           },
           "moderatorName": {
             "type": "string"
@@ -22992,7 +22904,8 @@
             "type": "string",
             "format": "date-time"
           }
-        }
+        },
+        "description": "Action : MasquageAutomatique, Retrait, Retablissement, SignalementsRejetes."
       },
       "ModerationItem": {
         "required": [
@@ -25009,27 +24922,9 @@
           "Doublon",
           "Illisible",
           "ContenuProtege",
-          "Inapproprie"
-        ],
-        "description": "Motifs de signalement, communs aux ressources, annonces et commentaires."
-      },
-      "ReportRequest": {
-        "required": [
-          "reason",
-          "comment"
-        ],
-        "type": "object",
-        "properties": {
-          "reason": {
-            "$ref": "#/components/schemas/ReportReason"
-          },
-          "comment": {
-            "type": [
-              "null",
-              "string"
-            ]
-          }
-        }
+          "Inapproprie",
+          null
+        ]
       },
       "ReportTarget": {
         "enum": [

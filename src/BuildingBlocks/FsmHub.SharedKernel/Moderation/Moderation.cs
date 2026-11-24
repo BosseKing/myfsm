@@ -10,16 +10,6 @@ public enum ReportReason
     Inapproprie,
 }
 
-public enum ModerationActionType
-{
-    MasquageAutomatique,
-    Retrait,
-    Restauration,
-
-    /// <summary>Commentaire supprimé par l'auteur de l'annonce.</summary>
-    SuppressionParAuteur,
-}
-
 public static class ModerationRules
 {
     /// <summary>Signalements de comptes différents qui masquent automatiquement un contenu (ressource, commentaire).</summary>

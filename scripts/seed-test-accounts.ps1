@@ -246,7 +246,7 @@ else {
 
     # 3 signalements de comptes différents : masquage automatique, visible dans la file du délégué.
     foreach ($reporter in @(@{ Email = 'delegue@example.com'; Pwd = $Password }, @{ Email = $teacherEmail; Pwd = $Password }, @{ Email = $adminEmail; Pwd = $AdminPassword })) {
-        $r = Invoke-Api POST "$ApiUrl/api/resources/$flagged/reports" @{ reason = 'ContenuProtege'; comment = 'Livre sous droit d''auteur' } (Get-Token $reporter.Email $reporter.Pwd)
+        $r = Invoke-Api POST "$ApiUrl/api/interactions/reports" @{ content = @{ module = 'Resources'; type = 'Ressource'; id = $flagged }; reason = 'ContenuProtege'; comment = 'Livre sous droit d''auteur' } (Get-Token $reporter.Email $reporter.Pwd)
         if (@(204, 409, 404) -notcontains $r.Status) { Assert-Status $r 204 "Signalement par $($reporter.Email)" }
     }
     Write-Host '  ressource à modérer : signalée 3 fois (masquée, file de modération du délégué)'

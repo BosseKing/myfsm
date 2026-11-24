@@ -87,8 +87,6 @@ public sealed record ResourceProgramStat(string Program, int Level, int Visible,
 
 public sealed record QuotaResponse(int Used, int Limit, DateTimeOffset ResetsAt);
 
-public sealed record ReportRequest(ReportReason Reason, string? Comment);
-
 /// <summary>Reason : motif (ContenuProtege bloque aussi le fichier). Note : explication obligatoire pour un retrait.</summary>
 public sealed record ModerationRequest(ReportReason? Reason, string? Note);
 
@@ -100,7 +98,8 @@ public sealed record ModerationItem(
     IReadOnlyDictionary<ReportReason, int> Reasons,
     IReadOnlyList<string> Comments);
 
-public sealed record ModerationEntryDto(ModerationActionType Action, string ModeratorName, ReportReason? Reason, string? Note, DateTimeOffset CreatedAt);
+/// <summary>Action : MasquageAutomatique, Retrait, Retablissement, SignalementsRejetes.</summary>
+public sealed record ModerationEntryDto(string Action, string ModeratorName, ReportReason? Reason, string? Note, DateTimeOffset CreatedAt);
 
 /// <summary>Sort : recent (défaut) ou downloads.</summary>
 public sealed record ResourceQuery(

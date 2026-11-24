@@ -651,8 +651,9 @@ internal sealed partial class PostService(
         var visible = post.Status == PostStatus.Visible
             || (post.AuthorId == caller.UserId && post.Status is PostStatus.EnTraitement or PostStatus.Echec or PostStatus.Masquee)
             || (manager && post.Status == PostStatus.Masquee);
-        // Blocage : une publication de groupe d'un compte bloqué (dans un sens ou l'autre) est introuvable.
-        if (!c.IsClub && post.AuthorId != caller.UserId && !caller.IsPlatformAdmin && hidden.Contains(post.AuthorId))
+        // Blocage : une publication de groupe d'un compte bloqué (dans un sens ou l'autre) est introuvable, sauf pour ceux
+        // qui la modèrent (bloquer les administrateurs du groupe ne soustrait pas un contenu à la modération).
+        if (!c.IsClub && post.AuthorId != caller.UserId && !caller.IsPlatformAdmin && !manager && hidden.Contains(post.AuthorId))
         {
             return false;
         }

@@ -124,6 +124,11 @@ internal sealed partial class InteractionService(
     public async Task<IReadOnlyList<InteractionThread>> ThreadsAsync(Guid viewerId, IReadOnlyList<ContentRef> contents, CancellationToken ct)
     {
         var requested = (contents ?? []).Distinct().ToList();
+        if (requested.Any(c => c is null || c.Module is null || c.Type is null))
+        {
+            throw Invalid();
+        }
+
         if (requested.Count > InteractionRules.MaxThreadsPerRequest)
         {
             throw new InteractionException(400, "too_many_contents", $"{InteractionRules.MaxThreadsPerRequest} contenus au plus par appel.");
@@ -147,7 +152,13 @@ internal sealed partial class InteractionService(
         }
 
         var hidden = await blocks.HiddenForAsync(viewerId, ct);
-        comments = comments.Where(c => !hidden.Contains(c.AuthorId)).ToList();
+        if (comments.Any(c => hidden.Contains(c.AuthorId)))
+        {
+            // Un auteur ne peut pas échapper à ses modérateurs en les bloquant : le blocage ne cache que les autres commentaires.
+            var moderated = await ModeratedAsync(viewerId, comments.Where(c => hidden.Contains(c.AuthorId)).ToList(), access, ct);
+            comments = comments.Where(c => !hidden.Contains(c.AuthorId) || moderated.Contains(c.Id)).ToList();
+        }
+
         var dtos = await DtosAsync(viewerId, comments, access, ct);
         return visible.Select(content =>
         {
@@ -192,6 +203,11 @@ internal sealed partial class InteractionService(
 
     public async Task<InteractionThread> CommentAsync(Guid viewerId, NewCommentRequest request, CancellationToken ct)
     {
+        if (request.Content is not { Module: not null, Type: not null })
+        {
+            throw Invalid();
+        }
+
         var access = (await AccessAsync(viewerId, [request.Content], ct)).GetValueOrDefault(request.Content) ?? throw NotFound();
         if (!access.CanComment)
         {
@@ -259,9 +275,11 @@ internal sealed partial class InteractionService(
         comment.Status = InteractionCommentStatus.Supprime;
         comment.DeletedBy = comment.AuthorId == viewerId ? CommentDeletedBy.Auteur : moderator ? CommentDeletedBy.Moderation : CommentDeletedBy.AuteurContenu;
         await DeactivateReportsAsync(comment.Module, InteractionRules.CommentType, comment.Id, ct);
-        if (comment.AuthorId != viewerId)
+        if (comment.AuthorId != viewerId || comment.ReportCount > 0 || comment.Status == InteractionCommentStatus.Masque)
         {
-            await AddLogAsync(comment, viewerId, "Suppression", null, null, ct);
+            // Trace : suppression par un autre, ou par l'auteur d'un commentaire signalé ou masqué (le texte reste en base).
+            await AddLogAsync(comment, viewerId, comment.AuthorId == viewerId ? "SuppressionParAuteur" : "Suppression", null,
+                comment.AuthorId == viewerId ? $"{comment.ReportCount} signalement(s) en attente" : null, ct);
         }
 
         await db.SaveChangesAsync(ct);
@@ -286,8 +304,11 @@ internal sealed partial class InteractionService(
         }
 
         await AddReportAsync(comment.Module, InteractionRules.CommentType, comment.Id, viewerId, request.Reason, request.Comment, ct);
-        comment.ReportCount++;
-        var hidden = comment.ReportCount >= ModerationRules.ReportsToHide;
+        await SaveReportAsync(ct);
+        // Compté en base après l'enregistrement : deux signalements simultanés ne peuvent pas « sauter » le 3e.
+        comment.ReportCount = await db.Reports.CountAsync(r => r.Module == comment.Module && r.TargetType == InteractionRules.CommentType
+            && r.TargetId == comment.Id && r.Active, ct);
+        var hidden = comment.ReportCount >= ModerationRules.ReportsToHide && comment.Status == InteractionCommentStatus.Visible;
         if (hidden)
         {
             comment.Status = InteractionCommentStatus.Masque;
@@ -296,13 +317,18 @@ internal sealed partial class InteractionService(
             LogAutoHidden(comment.Id, comment.ReportCount);
         }
 
-        await SaveReportAsync(ct);
+        await db.SaveChangesAsync(ct);
         await _modules[comment.Module].OnCommentChangedAsync(Event(comment, null, null), hidden ? CommentChange.Masque : CommentChange.Signale, null, ct);
     }
 
     /// <summary>Signalement d'un contenu : le module masque son contenu au 3e signalement s'il l'a demandé.</summary>
     public async Task ReportContentAsync(Guid viewerId, InteractionContentReport request, CancellationToken ct)
     {
+        if (request.Content is not { Module: not null, Type: not null })
+        {
+            throw Invalid();
+        }
+
         var access = (await AccessAsync(viewerId, [request.Content], ct)).GetValueOrDefault(request.Content) ?? throw NotFound();
         if (access.OwnerId == viewerId)
         {
@@ -313,8 +339,12 @@ internal sealed partial class InteractionService(
         await AddReportAsync(c.Module, c.Type, c.Id, viewerId, request.Reason, request.Comment, ct);
         await SaveReportAsync(ct);
         var active = await db.Reports.CountAsync(r => r.Module == c.Module && r.TargetType == c.Type && r.TargetId == c.Id && r.Active, ct);
-        var hide = access.HideOnReports && active == ModerationRules.ReportsToHide;
-        if (hide)
+        // « >= » (pas « == ») : deux signalements simultanés ne font pas sauter le seuil. Une seule trace de masquage
+        // automatique par série de signalements ; le module ne masque qu'un contenu encore visible.
+        var hide = access.HideOnReports && active >= ModerationRules.ReportsToHide;
+        var firstActive = hide ? await db.Reports.Where(r => r.Module == c.Module && r.TargetType == c.Type && r.TargetId == c.Id && r.Active).MinAsync(r => r.CreatedAt, ct) : default;
+        if (hide && !await db.Log.AnyAsync(l => l.Module == c.Module && l.TargetType == c.Type && l.TargetId == c.Id
+                && l.Action == "MasquageAutomatique" && l.CreatedAt >= firstActive, ct))
         {
             db.Log.Add(NewLog(c.Module, c.Type, c.Id, access.OwnerId, null, "Automatique", "MasquageAutomatique", null, $"{active} signalements"));
             await db.SaveChangesAsync(ct);
@@ -325,9 +355,20 @@ internal sealed partial class InteractionService(
 
     private async Task AddReportAsync(string module, string type, Guid targetId, Guid reporterId, ReportReason reason, string? comment, CancellationToken ct)
     {
+        if (!Enum.IsDefined(reason))
+        {
+            throw Invalid();
+        }
+
         if (await db.Reports.AnyAsync(r => r.Module == module && r.TargetType == type && r.TargetId == targetId && r.ReporterId == reporterId && r.Active, ct))
         {
             throw new InteractionException(409, "already_reported", "Tu as déjà signalé ce contenu.");
+        }
+
+        var hourAgo = clock.GetUtcNow().AddHours(-1);
+        if (await db.Reports.CountAsync(r => r.ReporterId == reporterId && r.Module == module && r.CreatedAt > hourAgo, ct) >= InteractionRules.ReportsPerHour)
+        {
+            throw new InteractionException(429, "report_rate_limited", $"{InteractionRules.ReportsPerHour} signalements par heure au plus : réessaie plus tard.");
         }
 
         db.Reports.Add(new Report
@@ -377,6 +418,11 @@ internal sealed partial class InteractionService(
                     throw new InteractionException(409, "already_removed", "Ce commentaire est déjà retiré.");
                 }
 
+                if (note is null && request.Reason is null)
+                {
+                    throw new InteractionException(400, "note_required", "Indique pourquoi le commentaire est retiré : son auteur verra ce motif.");
+                }
+
                 comment.Status = InteractionCommentStatus.Supprime;
                 comment.DeletedBy = CommentDeletedBy.Moderation;
                 comment.RemovalReason = note ?? (request.Reason is { } r ? r.ToString() : null);
@@ -419,11 +465,13 @@ internal sealed partial class InteractionService(
             query = query.Where(c => c.Module == module);
         }
 
-        var candidates = await query.OrderByDescending(c => c.Status == InteractionCommentStatus.Masque).ThenByDescending(c => c.ReportCount).Take(300).ToListAsync(ct);
+        // Tous les commentaires en attente du module (bornés par la modération elle-même), filtrés par droits PUIS limités :
+        // des commentaires d'ailleurs ne peuvent pas évincer ceux que ce compte modère.
+        var candidates = await query.OrderByDescending(c => c.Status == InteractionCommentStatus.Masque).ThenByDescending(c => c.ReportCount).ToListAsync(ct);
         var access = await AccessAsync(viewerId, candidates.Select(Ref), ct);
         var readable = candidates.Where(c => access.ContainsKey(Ref(c))).ToList();
         var moderated = await ModeratedAsync(viewerId, readable, access, ct);
-        var items = readable.Where(c => moderated.Contains(c.Id) && (scope is null || access[Ref(c)].Scope == scope)).ToList();
+        var items = readable.Where(c => moderated.Contains(c.Id) && (scope is null || access[Ref(c)].Scope == scope)).Take(InteractionRules.QueueMax).ToList();
         var dtos = await DtosAsync(viewerId, items, access, ct);
         var ids = items.Select(c => c.Id).ToList();
         var reports = await db.Reports.AsNoTracking().Where(r => r.TargetType == InteractionRules.CommentType && r.Active && ids.Contains(r.TargetId)).ToListAsync(ct);
@@ -440,12 +488,18 @@ internal sealed partial class InteractionService(
     {
         var comment = await db.Comments.FirstOrDefaultAsync(c => c.Id == commentId && c.Status != InteractionCommentStatus.Supprime, ct) ?? throw NotFound();
         var access = await AccessAsync(viewerId, [Ref(comment)], ct);
-        if (!access.ContainsKey(Ref(comment)) || (await blocks.HiddenForAsync(viewerId, ct)).Contains(comment.AuthorId))
+        if (!access.ContainsKey(Ref(comment)))
         {
             throw NotFound();
         }
 
+        // Blocage : ignoré pour un modérateur (bloquer ses modérateurs ne doit pas soustraire un commentaire à la modération).
         var moderator = (await ModeratedAsync(viewerId, [comment], access, ct)).Contains(comment.Id);
+        if (!moderator && (await blocks.HiddenForAsync(viewerId, ct)).Contains(comment.AuthorId))
+        {
+            throw NotFound();
+        }
+
         return (comment, moderator, access[Ref(comment)]);
     }
 
@@ -474,6 +528,8 @@ internal sealed partial class InteractionService(
         CreatedAt = clock.GetUtcNow(),
     };
 
+    private static InteractionException Invalid() => new(400, "invalid_request", "Requête invalide.");
+
     private static InteractionException NotFound() => new(404, "not_found", "Contenu introuvable.");
 
     // ======================= Services pour les modules (IInteractions) =======================
@@ -488,7 +544,7 @@ internal sealed partial class InteractionService(
     public async Task<IReadOnlyList<ReportSummary>> OpenReportsAsync(string module, bool includeComments = false, CancellationToken cancellationToken = default)
     {
         var reports = await db.Reports.AsNoTracking().Where(r => r.Module == module && r.Active && (includeComments || r.TargetType != InteractionRules.CommentType))
-            .OrderByDescending(r => r.CreatedAt).Take(2000).ToListAsync(cancellationToken);
+            .OrderByDescending(r => r.CreatedAt).ToListAsync(cancellationToken); // pas de troncature : sert à des décisions de droits
         var commentIds = reports.Where(r => r.TargetType == InteractionRules.CommentType).Select(r => r.TargetId).Distinct().ToList();
         var parents = commentIds.Count == 0 ? [] : await db.Comments.AsNoTracking().Where(c => commentIds.Contains(c.Id))
             .ToDictionaryAsync(c => c.Id, c => new ContentRef(c.Module, c.ContentType, c.ContentId), cancellationToken);

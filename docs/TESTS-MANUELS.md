@@ -829,6 +829,15 @@ rappel 24 h avant la date limite **seulement si rien n'est rendu** (pendant les 
 5. Admin → retirer la ressource jointe (Modération → Ressources) → ✅ le lien disparaît de la publication et de
    l'annonce, le reste ne bouge pas (le fichier n'a jamais été copié).
 
+## 22. Sécurité de la modération (revue de l'étape 5)
+
+1. Un étudiant bloque un modérateur (ex. `etudiant.td2` bloque l'admin d'un groupe dont il est membre) puis
+   commente → ce modérateur ouvre la publication → ✅ il voit encore ce commentaire et peut le **Retirer**.
+2. Retirer un commentaire sans motif → ✅ refusé (« Indique pourquoi… ») ; avec motif → l'auteur voit le motif.
+3. Au 31e signalement en une heure dans un même module → ✅ « 30 signalements par heure au plus ».
+4. L'auteur supprime son commentaire déjà signalé → ✅ la suppression est tracée (journal du réseau :
+   « SuppressionParAuteur »).
+
 ## Couvert uniquement par les tests automatiques
 
 `dotnet test` (Docker requis) : clubs et groupes (nom unique sans accents ni casse, passation obligatoire avant de

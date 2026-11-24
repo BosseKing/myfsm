@@ -46,8 +46,11 @@ internal sealed class CommunityInteractions(
         foreach (var (post, c, me) in await posts.ReadableManyAsync(caller, ids, cancellationToken))
         {
             var manager = me is not null && CommunityPolicy.CanManage(me.Role);
-            result[CommunityContent.Ref(post.Id)] = new ContentAccess(true,
-                post.Status == PostStatus.Visible && c.Status == CommunityStatus.Actif, manager, post.AuthorId,
+            // Commenter : club (tout compte qui le lit) ou membre confirmé du groupe ; l'administration qui lit un groupe
+            // pour modérer un signalement n'y commente pas.
+            var canComment = post.Status == PostStatus.Visible && c.Status == CommunityStatus.Actif
+                && (c.IsClub || manager || CommunityPolicy.CanSeeContent(c.Kind, me?.Membership ?? Membership.Aucun));
+            result[CommunityContent.Ref(post.Id)] = new ContentAccess(true, canComment, manager, post.AuthorId,
                 Label: c.Name, CanDeleteComments: post.AuthorId == viewerId, Scope: c.Id.ToString(), ShortAuthorNames: true);
         }
 

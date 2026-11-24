@@ -86,6 +86,12 @@ public static class InteractionRules
     /// <summary>30 commentaires par heure, par compte et par module.</summary>
     public const int CommentsPerHour = 30;
 
+    /// <summary>Signalements par compte, par heure et par module (anti-inondation des files de modération).</summary>
+    public const int ReportsPerHour = 30;
+
     /// <summary>Contenus par appel (fil d'un cours, page de publications).</summary>
     public const int MaxThreadsPerRequest = 50;
+
+    /// <summary>Éléments au plus dans une file de modération des commentaires (après filtrage par droits).</summary>
+    public const int QueueMax = 200;
 }

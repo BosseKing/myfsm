@@ -17,6 +17,7 @@ import { Button, ErrorAlert } from "../components/ui";
 import { PictureEditor, ProfileEditor } from "./editors";
 import { cannotRequestLabel, plural, useMyProfile, useNetworkAllowed, type ProfileView } from "./network";
 import { NetworkComposerPrompt, NetworkPostCard, PeopleRows, TeacherBadge, useBlock } from "./posts";
+import { Suggestions } from "./NetworkPage";
 
 type Tab = "publications" | "apropos" | "ressources" | "connexions";
 
@@ -75,6 +76,7 @@ export function MemberPage() {
           {tab === "ressources" && <Resources handle={p.handle} />}
           {tab === "connexions" && <Connections p={p} />}
         </section>
+        <aside className="member-right" aria-label="Personnes que vous pourriez connaître"><Suggestions compact /></aside>
       </div>
     </main>
   );

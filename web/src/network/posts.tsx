@@ -1,3 +1,4 @@
+import { PostAside } from "../announcements/PostAside";
 import { RichTextEditor } from "../components/RichText";
 import "./network.css";
 import { useMuteToggle } from "../notifications/notifications";
@@ -14,7 +15,7 @@ import { ResourceLinkList, ResourcePicker, type ResourceLink } from "../resource
 import { confirmAction, EmptyState, Skeleton, SkeletonFeed, toast } from "../components/Feedback";
 import { Icon } from "../components/Icon";
 import { Modal } from "../components/Modal";
-import { BackLink, PersonAvatar, SocialAction, SocialCard } from "../components/Social";
+import { PersonAvatar, SocialAction, SocialCard } from "../components/Social";
 import { Alert, Button, ErrorAlert } from "../components/ui";
 import { roleLabels } from "../format";
 import {
@@ -333,16 +334,20 @@ export function NetworkPostPage() {
   const navigate = useNavigate();
   const post = useQuery({ queryKey: ["network", "posts", id], queryFn: () => call(api.GET("/api/network/posts/{id}", { params: { path: { id } } })), retry: false });
   return (
-    <main className="page page-post">
-      <BackLink to="/?type=Reseau">Fil du réseau</BackLink>
-      {post.isPending ? <SkeletonFeed label="Chargement de la publication" count={1} />
-        : post.isError ? <EmptyState icon="feed" title="Publication introuvable">Elle a peut-être été supprimée, ou elle n'est visible que par les connexions de son auteur.</EmptyState>
-          : (
-            <div className="stack">
-              <NetworkPostCard post={post.data} detail onChanged={(p) => { if (!p) navigate("/?type=Reseau", { replace: true }); }} />
-              <NetworkComments post={post.data} />
-            </div>
-          )}
+    <main className="page page-detail">
+      <div className="detail-layout">
+        <div className="detail-main">
+          {post.isPending ? <SkeletonFeed label="Chargement de la publication" count={1} />
+            : post.isError ? <EmptyState icon="feed" title="Publication introuvable">Elle a peut-être été supprimée, ou elle n'est visible que par les connexions de son auteur.</EmptyState>
+              : (
+                <>
+                  <NetworkPostCard post={post.data} detail onChanged={(p) => { if (!p) navigate("/?type=Reseau", { replace: true }); }} />
+                  <NetworkComments post={post.data} />
+                </>
+              )}
+        </div>
+        <PostAside currentKey={`n-${id}`} />
+      </div>
     </main>
   );
 }

@@ -12,7 +12,7 @@
 .home-right .side-discover { display: none; }
 .home-extras { display: none; }
 @media (min-width: 900px) {
-  .home-grid { grid-template-columns: minmax(0, 1fr) 300px; grid-template-areas: "center right"; align-items: start; gap: var(--space-5); }
+  .home-grid { grid-template-columns: minmax(0, 1fr) var(--home-right); grid-template-areas: "center right"; align-items: start; gap: var(--space-5); }
   /* Colonne de droite : reste visible et défile seule si elle dépasse (inutile d'aller au bout du fil). */
   .home-right, .home-left {
     position: sticky; top: calc(var(--header-height) + var(--space-5)); max-height: calc(100dvh - var(--header-height) - 2 * var(--space-5));
@@ -22,7 +22,7 @@
   .home-extras { display: contents; }
 }
 @media (min-width: 1100px) {
-  .home-grid { grid-template-columns: 225px minmax(0, 1fr) 300px; grid-template-areas: "left center right"; }
+  .home-grid { grid-template-columns: var(--home-left) minmax(0, 1fr) var(--home-right); grid-template-areas: "left center right"; }
   .home-left { display: block; }
 }
 

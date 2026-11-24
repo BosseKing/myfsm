@@ -134,8 +134,7 @@ function DepositForm({ edit }: { edit?: import("./resources").ResourceDetail }) 
             : null;
 
   return (
-    <FormPage back={edit ? { to: `/ressources/${edit.resource.id}`, label: "Ressource" } : { to: "/ressources", label: "Ressources" }}
-      title={edit ? "Modifier la ressource" : "Déposer une ressource"}
+    <FormPage title={edit ? "Modifier la ressource" : "Déposer une ressource"}
       intro={!edit && quota.data ? `${quota.data.used} / ${quota.data.limit} dépôts aujourd'hui.` : undefined}>
       {!edit && (
         <FormSection step={1} title="Le fichier" hint={`PDF, JPG, PNG, Word ou PowerPoint, 20 Mo au plus. Jusqu'à ${MAX_PHOTOS} photos assemblées en un seul PDF, dans l'ordre.`}>

@@ -4,7 +4,7 @@ import { useNavigate, useParams } from "react-router";
 import { api, call } from "../api/client";
 import { Icon } from "../components/Icon";
 import { Alert, Button, ErrorAlert } from "../components/ui";
-import { BackLink, PersonAvatar, SocialCard } from "../components/Social";
+import { PersonAvatar, SocialCard } from "../components/Social";
 import { DetailSkeleton } from "../announcements/AnnouncementPage";
 import "../components/detail.css";
 import { formatDate, formatDateTime } from "../format";
@@ -51,8 +51,8 @@ export function ResourcePage() {
     onSuccess: () => { refresh(); toast("Ressource supprimée."); navigate("/ressources/mes-depots", { replace: true }); },
   });
 
-  if (detail.isPending) return <main className="page page-detail"><BackLink to="/ressources">Ressources</BackLink><DetailSkeleton /></main>;
-  if (detail.isError) return <main className="page"><BackLink to="/ressources">Ressources</BackLink>{isForbidden(detail.error) ? <VerifyGate /> : <ErrorAlert error={detail.error} />}</main>;
+  if (detail.isPending) return <main className="page page-detail"><DetailSkeleton /></main>;
+  if (detail.isError) return <main className="page">{isForbidden(detail.error) ? <VerifyGate /> : <ErrorAlert error={detail.error} />}</main>;
 
   const d = detail.data;
   const r = d.resource;
@@ -67,7 +67,6 @@ export function ResourcePage() {
 
   return (
     <main className={`page page-detail${canDownload ? " has-sticky-action" : ""}`}>
-      <BackLink to={`/ressources/matiere/${r.subjectKey}?filiere=${r.program}&niveau=${r.level}`}>{r.subjectName}</BackLink>
       <div className="detail-layout">
         <div className="detail-main">
           <SocialCard className="detail-card"

@@ -1,3 +1,4 @@
+import type React from "react";
 /** Icônes au trait (24 px, couleur héritée), utilisées pour la navigation et les raccourcis. */
 const PATHS = {
   home: <><path d="M3 10.5 12 3l9 7.5" /><path d="M5 9.5V20h5v-6h4v6h5V9.5" /></>,
@@ -60,11 +61,24 @@ const PATHS = {
 
 export type IconName = keyof typeof PATHS;
 
-export function Icon({ name, size = 20, className }: { name: IconName; size?: number; className?: string }) {
+/* Variantes pleines (onglet actif) : forme remplie, détails « évidés » dans la couleur du fond. */
+const HOLE = "var(--color-surface)";
+const FILLED: Partial<Record<IconName, React.ReactNode>> = {
+  home: <path d="M3 10.5 12 3l9 7.5V20a1 1 0 0 1-1 1h-5v-6h-4v6H4a1 1 0 0 1-1-1z" fill="currentColor" />,
+  calendar: <><rect x="3" y="4.5" width="18" height="16" rx="3" fill="currentColor" /><path d="M3 9.5h18" stroke={HOLE} /><path d="M8 2.5v4M16 2.5v4" /></>,
+  group: <><circle cx="12" cy="7.5" r="3" fill="currentColor" /><circle cx="5.5" cy="10" r="2.3" fill="currentColor" /><circle cx="18.5" cy="10" r="2.3" fill="currentColor" /><path d="M6.5 20c0-3.2 2.4-5.5 5.5-5.5s5.5 2.3 5.5 5.5z" fill="currentColor" /><path d="M2 19c0-2.4 1.5-4.2 3.6-4.6M22 19c0-2.4-1.5-4.2-3.6-4.6" /></>,
+  columns: <><rect x="3.5" y="4" width="17" height="16" rx="2.5" fill="currentColor" /><path d="M9.2 4v16M14.8 4v16" stroke={HOLE} /></>,
+  book: <><path d="M4 5.5A2.5 2.5 0 0 1 6.5 3H20v15H6.5A2.5 2.5 0 0 0 4 20.5v-15Z" fill="currentColor" /><path d="M4 20.5A2.5 2.5 0 0 0 6.5 23H20v-5" /></>,
+  feed: <><rect x="3.5" y="3.5" width="17" height="17" rx="3" fill="currentColor" /><path d="M7.5 8.5h9M7.5 12h9M7.5 15.5h5" stroke={HOLE} /></>,
+  bell: <><path d="M6 9.5a6 6 0 0 1 12 0c0 4.5 1.5 6.5 2.5 7.5h-17C4.5 16 6 14 6 9.5Z" fill="currentColor" /><path d="M10 20.5a2.2 2.2 0 0 0 4 0" /></>,
+};
+
+/** `filled` : variante pleine si elle existe (onglet actif), sinon l'icône au trait. */
+export function Icon({ name, size = 20, className, filled }: { name: IconName; size?: number; className?: string; filled?: boolean }) {
   return (
     <svg className={className} width={size} height={size} viewBox="0 0 24 24" fill="none" stroke="currentColor"
       strokeWidth={1.8} strokeLinecap="round" strokeLinejoin="round" aria-hidden>
-      {PATHS[name]}
+      {(filled && FILLED[name]) || PATHS[name]}
     </svg>
   );
 }

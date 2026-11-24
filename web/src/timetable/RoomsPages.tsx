@@ -1,12 +1,11 @@
 import "./rooms.css";
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { useMemo, useState } from "react";
-import { Link, NavLink, useParams, useSearchParams } from "react-router";
+import { Link, useParams, useSearchParams } from "react-router";
 import { api, call } from "../api/client";
 import { useMe } from "../auth/useMe";
 import { EmptyState, Skeleton, SkeletonRows, toast } from "../components/Feedback";
 import { Icon } from "../components/Icon";
-import { BackLink } from "../components/Social";
 import { Button, ErrorAlert } from "../components/ui";
 import { formatDateTime } from "../format";
 import { KindPill } from "./components";
@@ -16,18 +15,6 @@ import {
 } from "./rooms";
 import { addDays, formatDayMonth, formatLongDay, formatWeekday, formatWeekRange } from "./timetable";
 
-/** Sous-onglets de l'onglet Emploi du temps : Ma semaine | Salles libres (mobile et ordinateur). */
-export function TimetableTabs() {
-  const user = useMe();
-  if (user.role === "Enseignant") return null; // pas d’emploi du temps de classe : « Salles » est dans le menu
-  return (
-    <nav className="sub-tabs tt-subtabs" aria-label="Emploi du temps">
-      <NavLink to="/emploi-du-temps" end>Ma semaine</NavLink>
-      <NavLink to="/salles">Salles libres</NavLink>
-    </nav>
-  );
-}
-
 type Mode = "maintenant" | "chercher";
 
 /** Salles libres : maintenant (heure de la faculté) ou pour un créneau à venir. */
@@ -36,11 +23,10 @@ export function RoomsPage() {
   const mode = (params.get("mode") as Mode | null) ?? "maintenant";
   const filters = useRoomFilters();
   if (filters.isError) {
-    return <main className="page"><TimetableTabs /><EmptyState icon="pin" title="Salles libres bientôt disponibles">Cette fonctionnalité n'est pas encore activée.</EmptyState></main>;
+    return <main className="page"><EmptyState icon="pin" title="Salles libres bientôt disponibles">Cette fonctionnalité n'est pas encore activée.</EmptyState></main>;
   }
   return (
     <main className="page page-rooms">
-      <TimetableTabs />
       <header className="rooms-head">
         <div>
           <h1>Salles libres</h1>
@@ -264,15 +250,14 @@ export function RoomPage() {
   });
 
   const days = useMemo(() => detail.data?.days ?? [], [detail.data]);
-  if (detail.isPending) return <main className="page page-rooms"><BackLink to="/salles">Salles libres</BackLink><SkeletonRows count={4} /></main>;
-  if (detail.isError) return <main className="page"><BackLink to="/salles">Salles libres</BackLink><ErrorAlert error={detail.error} /></main>;
+  if (detail.isPending) return <main className="page page-rooms"><SkeletonRows count={4} /></main>;
+  if (detail.isError) return <main className="page"><ErrorAlert error={detail.error} /></main>;
   const d = detail.data;
   const n = d.now;
   const verified = user.role !== "Etudiant" && user.role !== "Delegue" ? true : user.isVerified;
 
   return (
     <main className="page page-rooms">
-      <BackLink to="/salles">Salles libres</BackLink>
       <section className="room-head">
         <span className="i-avatar" style={{ width: 56, height: 56 }}><Icon name={d.room.type === "Amphi" ? "users" : d.room.type === "Labo" ? "monitor" : "pin"} size={26} /></span>
         <div className="room-head-main">

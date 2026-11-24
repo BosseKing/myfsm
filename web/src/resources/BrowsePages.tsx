@@ -7,7 +7,7 @@ import { groupTreeQuery } from "../components/GroupPicker";
 import { Icon } from "../components/Icon";
 import { ErrorAlert } from "../components/ui";
 import { SkeletonGrid, SkeletonRows } from "../components/Feedback";
-import { BackLink, IconAvatar } from "../components/Social";
+import { IconAvatar } from "../components/Social";
 import { ResourceRow, ScopePicker, TypeFilter, VerifyGate } from "./components";
 import { isForbidden, levelLabel, useCatalog, type ResourceType } from "./resources";
 
@@ -151,7 +151,6 @@ export function SubjectPage() {
 
   return (
     <main className="page page-wide-md">
-      <BackLink to={`/ressources?filiere=${program ?? ""}&niveau=${level ?? ""}`}>Ressources</BackLink>
       <header className="res-head">
         <div>
           <p className="home-date">{program} · {level ? levelLabel(level) : ""}</p>

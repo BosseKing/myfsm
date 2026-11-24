@@ -35,10 +35,10 @@ export function AppLayout() {
 
 /**
  * En-tête façon réseau social.
- * - Ordinateur (barre sur toute la largeur) : Accueil · Emploi du temps (Ma semaine | Salles libres) · Réseau · Cours · Ressources ·
+ * - Ordinateur (barre sur toute la largeur) : Accueil · Emploi du temps · Réseau · Cours · Ressources ·
  *   Plus ▾ (Salles libres, Clubs, Groupes, Ma classe, Mes dépôts) · Notifications · Moi ▾.
- * - Mobile, 5 onglets en bas : Accueil · Emploi du temps (sous-onglets Ma semaine | Salles) · Réseau · Ressources · Menu
- *   (Clubs, Groupes, Ma classe, Paramètres). Les salles libres restent ainsi à un geste.
+ * - Mobile, 5 onglets en bas : Accueil · Emploi du temps · Réseau · Ressources · Menu
+ *   (Salles libres, Clubs, Groupes, Ma classe, Paramètres).
  */
 function MemberShell() {
   const user = useCurrentUser();
@@ -53,7 +53,6 @@ function MemberShell() {
   const classroom = useClassroomMe(!incomplete).data?.showNav ?? false;
   useMediaSession();
   useNotificationsRealtime(!incomplete);
-  const inRooms = location.pathname.startsWith("/salles");
   useScrollToHash();
 
   return (
@@ -72,12 +71,12 @@ function MemberShell() {
               <NavItem to="/" icon="home" end count={count}>Accueil</NavItem>
               {isTeacher
                 ? <NavItem to="/annonces/mes-annonces" icon="feed" active={location.pathname.startsWith("/annonces")}>Annonces</NavItem>
-                : <NavItem to="/emploi-du-temps" icon="calendar" active={inRooms}><span className="label-long">Emploi du temps</span><span className="label-short">Emploi</span></NavItem>}
+                : <NavItem to="/emploi-du-temps" icon="calendar"><span className="label-long">Emploi du temps</span><span className="label-short">Emploi</span></NavItem>}
               <NavItem to="/reseau" icon="group" count={network.data?.receivedRequests ?? 0} active={/^\/(reseau|membres)/.test(location.pathname)}>Réseau</NavItem>
               {classroom && <NavItem to="/cours" icon="columns" className="nav-desktop-only">Cours</NavItem>}
               <NavItem to="/ressources" icon="book">Ressources</NavItem>
               <MoreMenu isDelegate={isDelegate} rooms={roomsEnabled} student={!isTeacher} />
-              <MobileMenu isDelegate={isDelegate} rooms={isTeacher && roomsEnabled} courses={classroom} />
+              <MobileMenu isDelegate={isDelegate} rooms={roomsEnabled} courses={classroom} />
             </nav>
           )}
           {!incomplete && <PublishButton />}
@@ -266,11 +265,15 @@ function NavItem({ to, icon, end, active, count = 0, className, children }: {
 }) {
   return (
     <NavLink to={to} end={end} className={({ isActive }) => [isActive || active ? "active" : "", className ?? ""].join(" ").trim() || undefined}>
-      <span className="nav-icon">
-        <Icon name={icon} size={22} />
-        {count > 0 && <span className="nav-count" aria-label={`${count} nouveautés`}>{count > 99 ? "99+" : count}</span>}
-      </span>
-      <span>{children}</span>
+      {({ isActive }) => (
+        <>
+          <span className="nav-icon">
+            <Icon name={icon} size={22} filled={isActive || active} />
+            {count > 0 && <span className="nav-count" aria-label={`${count} nouveautés`}>{count > 99 ? "99+" : count}</span>}
+          </span>
+          <span>{children}</span>
+        </>
+      )}
     </NavLink>
   );
 }

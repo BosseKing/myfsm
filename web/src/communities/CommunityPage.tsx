@@ -14,7 +14,7 @@ import {
 import { CommunityAvatar, PostComposer, PostItem } from "./components";
 import { CommunityForm } from "./DirectoryPages";
 import { Menu } from "../components/Menu";
-import { PersonAvatar, BackLink } from "../components/Social";
+import { PersonAvatar } from "../components/Social";
 import { confirmAction } from "../components/Feedback";
 import { Skeleton, SkeletonFeed, SkeletonRows } from "../components/Feedback";
 
@@ -29,13 +29,11 @@ export function CommunityPage({ kind }: { kind: CommunityKind }) {
   const detail = useCommunity(kind, slug);
   const [params, setParams] = useSearchParams();
   const tab = (params.get("onglet") as Tab | null) ?? "publications";
-  const back = kind === "Club" ? <BackLink to="/clubs">Clubs</BackLink> : <BackLink to="/groupes">Groupes</BackLink>;
 
-  if (detail.isPending) return <main className="page page-community">{back}<CoverSkeleton /><SkeletonFeed count={2} /></main>;
+  if (detail.isPending) return <main className="page page-community"><CoverSkeleton /><SkeletonFeed count={2} /></main>;
   if (detail.isError) {
     return (
       <main className="page">
-        {back}
         <Alert kind="error">{kind === "Club" ? "Club introuvable." : "Groupe introuvable : il n'existe pas ou tu n'en fais pas partie."}</Alert>
       </main>
     );
@@ -47,7 +45,6 @@ export function CommunityPage({ kind }: { kind: CommunityKind }) {
   const tabs: [Tab, string][] = [["publications", "Publications"], ["membres", "Membres"], ["apropos", "À propos"]];
   return (
     <main className="page page-community">
-      {back}
       <CommunityHeader d={d} tabs={locked ? null : (
         <div className="tabs c-tabs" role="group" aria-label="Sections">
           {tabs.map(([k, l]) => (
@@ -277,7 +274,6 @@ export function ManagePage({ kind }: { kind: CommunityKind }) {
     ["moderation", "Modération"], ["parametres", "Paramètres"]];
   return (
     <main className="page page-wide-md page-manage">
-      <BackLink to={communityPath(d.community)}>{d.community.name}</BackLink>
       <header className="manage-head">
         <CommunityAvatar name={d.community.name} url={d.community.imageUrl} size={48} />
         <div><h1>Gérer {isClub ? "le club" : "le groupe"}</h1><p className="muted small">{d.community.name}</p></div>

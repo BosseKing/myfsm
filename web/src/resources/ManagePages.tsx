@@ -6,7 +6,6 @@ import { ErrorAlert } from "../components/ui";
 import { ResourceRow, VerifyGate } from "./components";
 import { isForbidden, levelLabel, reasonLabel, type ReportReason } from "./resources";
 import { EmptyState, SkeletonRows } from "../components/Feedback";
-import { BackLink } from "../components/Social";
 
 /** Mes dépôts : en ligne, masqués (signalements) ou retirés, avec accès à la modification. */
 export function MyResourcesPage() {
@@ -15,7 +14,6 @@ export function MyResourcesPage() {
     <main className="page page-wide-md">
       <header className="res-head">
         <div>
-          <BackLink to="/ressources">Ressources</BackLink>
           <h1>Mes dépôts</h1>
         </div>
         <Link className="btn" to="/ressources/deposer"><Icon name="plus" size={18} /> Déposer</Link>

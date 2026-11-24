@@ -127,6 +127,8 @@
 .composer-file { display: flex; flex-wrap: wrap; align-items: center; gap: var(--space-2); font-size: var(--text-sm); }
 .composer-bar { display: flex; flex-wrap: wrap; align-items: center; gap: var(--space-2); }
 .composer-spacer { flex: 1; }
+/* Dans la fenêtre « Publier » : pas de cadre de carte (toute la largeur pour les boutons). */
+.modal .composer { padding: 0; border: 0; box-shadow: none; background: none; }
 
 @media (max-width: 719px) {
   .c-card { padding: var(--space-3); }

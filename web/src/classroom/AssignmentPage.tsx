@@ -7,7 +7,6 @@ import { Markdown } from "../announcements/components";
 import { confirmAction, EmptyState, SkeletonRows, toast } from "../components/Feedback";
 import { Icon } from "../components/Icon";
 import { Modal } from "../components/Modal";
-import { BackLink } from "../components/Social";
 import { Button, ErrorAlert, Loading } from "../components/ui";
 import {
   assignmentPath, coursePath, dueIn, formatDue, formatExact, points, SUBMISSION_ACCEPT, SUPPORT_ACCEPT, toTunisInput,
@@ -22,10 +21,10 @@ function useAssignment(id: string) {
 }
 
 export function AssignmentPage() {
-  const { id: courseId = "", aid = "" } = useParams();
+  const { aid = "" } = useParams();
   const a = useAssignment(aid);
   if (a.isPending) return <main className="page"><Loading /></main>;
-  if (a.isError) return <main className="page"><BackLink to={coursePath(courseId)}>Le cours</BackLink><ErrorAlert error={a.error} /></main>;
+  if (a.isError) return <main className="page"><ErrorAlert error={a.error} /></main>;
   return a.data.isTeacher ? <TeacherAssignment a={a.data} /> : <StudentAssignment a={a.data} />;
 }
 
@@ -67,7 +66,6 @@ function StudentAssignment({ a }: { a: AssignmentDetail }) {
   const mine = useQuery({ queryKey: key, queryFn: () => call(api.GET("/api/classroom/assignments/{id}/my-submission", { params: { path: { id: a.summary.id } } })) });
   return (
     <main className="page page-wide page-assignment">
-      <BackLink to={`${coursePath(a.summary.courseId)}?onglet=devoirs`}>{a.summary.courseTitle}</BackLink>
       <AssignmentHeader a={a} />
       {mine.isPending ? <SkeletonRows count={3} /> : mine.isError ? <ErrorAlert error={mine.error} /> : (
         <div className="cl-columns">
@@ -245,7 +243,6 @@ function TeacherAssignment({ a }: { a: AssignmentDetail }) {
   });
   return (
     <main className="page page-wide page-assignment">
-      <BackLink to={`${coursePath(a.summary.courseId)}?onglet=devoirs`}>{a.summary.courseTitle}</BackLink>
       <AssignmentHeader a={a}>
         {a.canEdit && <div className="actions"><Link className="btn btn-secondary btn-small" to={`${assignmentPath(a.summary.courseId, a.summary.id)}/modifier`}><Icon name="file" size={16} /> Modifier</Link></div>}
       </AssignmentHeader>
@@ -555,7 +552,6 @@ function AssignmentForm({ courseId, a }: { courseId: string; a?: AssignmentDetai
   });
   return (
     <main className="page page-narrow-form">
-      <BackLink to={a ? assignmentPath(courseId, a.summary.id) : `${coursePath(courseId)}?onglet=devoirs`}>{a ? a.summary.title : "Le cours"}</BackLink>
       <h1>{a ? "Modifier le devoir" : "Nouveau devoir"}</h1>
       <form className="card form stack" onSubmit={(e) => { e.preventDefault(); save.mutate(); }}>
         <label className="field"><span>Titre</span><input value={title} onChange={(e) => setTitle(e.target.value)} maxLength={150} required placeholder="TP 3 : filtres actifs" /></label>

@@ -874,15 +874,26 @@ Le schéma produit est identique à l’ancien (colonnes, index, contraintes, fo
 
 ## 26. Accueil connecté et éditeur de publication (refonte)
 
-1. Connecte-toi (ordinateur) : l’en-tête est aligné sur le contenu, avec une marge à gauche et à droite.
+1. Connecte-toi (ordinateur) : l’en-tête occupe toute la largeur avec une petite marge de chaque côté (éléments espacés) ; l’accueil occupe la largeur de l’écran sans grandes marges.
 2. Toutes les cartes (fil, profil, colonne de droite, Ressources, Emploi du temps…) sont carrées, sans ombre, avec un filet fin. Les fenêtres (publier, confirmer) et les menus restent arrondis.
 3. Les publications du fil sont rapprochées (petit espace entre elles), épinglées comprises.
-4. Fais défiler un long fil : la colonne de droite reste visible ; si elle est plus haute que l’écran, elle défile seule (molette au-dessus d’elle). « À rendre bientôt » n’apparaît que s’il y a quelque chose à rendre.
+4. Fais défiler un long fil : les colonnes latérales restent visibles ; si elle est plus haute que l’écran, elle défile seule (molette au-dessus d’elle). « À rendre bientôt » n’apparaît que s’il y a quelque chose à rendre.
 5. Téléphone : au-dessus du fil, seulement « Aujourd’hui » (et le bloc délégué) ; plus de salles libres ni de suggestions avant le fil.
 6. « Quoi de neuf ? » : barre Gras · Liste · Liste numérotée · Lien. Tape un mot, clique Gras : il s’affiche en gras, sans « ** ». Fais une liste, ajoute un lien (Ctrl+K aussi). Publie : le rendu dans le fil est identique.
 7. Modifie une ancienne publication qui contient du gras : le gras s’affiche directement dans l’éditeur.
 8. Colle un texte copié d’un site : il arrive en texte simple (pas de couleurs ni de polices).
 9. Même éditeur pour les publications de clubs et groupes et pour les annonces (plus d’onglet « Aperçu »).
+
+## 27. Navigation, pages séparées, publication et profil (refonte, suite)
+
+1. Plus aucun bouton « Retour » en haut des pages (annonce, ressource, cours, devoir, club, formulaires) : on utilise le retour du navigateur.
+2. Onglet actif de l’en-tête (ordinateur et téléphone) : icône pleine et couleur violette, sans trait dessous ni fond.
+3. Emploi du temps et Salles libres sont deux pages séparées (plus de bascule « Ma semaine | Salles libres ») : Salles libres est dans « Plus » (ordinateur) et dans « Menu » (téléphone).
+4. Clubs et Groupes sont deux pages séparées (plus de bascule « Clubs | Groupes »).
+5. Sous une publication aimée, la pastille bleue « J’aime » a le pouce bien au centre.
+6. Ouvre une publication (Commenter, ou lien d’une notification) : la publication et ses commentaires à gauche, « Autres publications » puis « Personnes que vous pourriez connaître » à droite (en dessous sur téléphone). Idem pour une publication de club ou de groupe (la carte du club en premier).
+7. Profil d’un membre : la bannière commence juste sous l’en-tête et est moins haute ; les publications ont exactement la même largeur que sur l’accueil (à droite : personnes à connaître).
+8. « Publier » → un club ou un groupe : le formulaire s’ouvre directement dans la fenêtre ; publie : la page du club s’ouvre avec la publication.
 
 ## Couvert uniquement par les tests automatiques
 

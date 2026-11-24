@@ -6,7 +6,7 @@ import { CommentsSection, useThreads } from "../interactions/Comments";
 import { ResourceLinkList } from "../resources/ResourceLinks";
 import { confirmAction, Skeleton, SkeletonCard, toast } from "../components/Feedback";
 import { Icon } from "../components/Icon";
-import { BackLink, PersonAvatar, SocialCard } from "../components/Social";
+import { PersonAvatar, SocialCard } from "../components/Social";
 import { Alert, Button, ErrorAlert } from "../components/ui";
 import { formatDateTime } from "../format";
 import {
@@ -56,8 +56,8 @@ export function AnnouncementPage() {
     },
   });
 
-  if (detail.isPending) return <main className="page page-detail"><BackLink to="/">Fil</BackLink><DetailSkeleton /></main>;
-  if (detail.isError) return <main className="page"><BackLink to="/">Fil</BackLink><ErrorAlert error={detail.error} /></main>;
+  if (detail.isPending) return <main className="page page-detail"><DetailSkeleton /></main>;
+  if (detail.isError) return <main className="page"><ErrorAlert error={detail.error} /></main>;
 
   const d = detail.data;
   const a = d.announcement;
@@ -66,7 +66,6 @@ export function AnnouncementPage() {
 
   return (
     <main className="page page-detail">
-      <BackLink to="/">Fil</BackLink>
       <div className="detail-layout">
         <div className="detail-main">
           <SocialCard className="detail-card"

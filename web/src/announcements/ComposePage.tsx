@@ -8,7 +8,6 @@ import { Icon } from "../components/Icon";
 import { Alert, Button, ErrorAlert } from "../components/ui";
 import { SkeletonCard } from "../components/Feedback";
 import { ChoiceCard, FormPage, FormSection, SubmitBar, Switch } from "../components/Form";
-import { BackLink } from "../components/Social";
 import { ResourcePicker, type ResourceLink } from "../resources/ResourceLinks";
 import { useMe } from "../auth/useMe";
 import {
@@ -103,7 +102,6 @@ export function ComposePage() {
   if (!o.canPublish) {
     return (
       <main className="page page-narrow-md">
-        <BackLink to="/">Fil</BackLink>
         <Alert kind="info">Les annonces sont publiées par l'administration, les enseignants et les délégués. Tu peux commenter celles qui te concernent.</Alert>
       </main>
     );
@@ -127,8 +125,7 @@ export function ComposePage() {
   } as AnnouncementSummary;
 
   return (
-    <FormPage back={editing ? { to: `/annonces/${id}`, label: "Annonce" } : { to: "/", label: "Fil" }}
-      title={editing ? "Modifier l'annonce" : "Publier une annonce"}
+    <FormPage title={editing ? "Modifier l'annonce" : "Publier une annonce"}
       intro={editing ? "La version actuelle sera gardée dans l'historique, visible par les lecteurs." : undefined}
       preview={<AnnouncementCard a={preview} />}>
       <form className="form-main" onSubmit={(e) => { e.preventDefault(); if (valid) save.mutate(); }}>

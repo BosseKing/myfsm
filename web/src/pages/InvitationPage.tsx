@@ -26,7 +26,7 @@ export function InvitationPage() {
   const mismatch = confirmPassword.length > 0 && password !== confirmPassword;
 
   return (
-    <AuthLayout subtitle="Activation du compte">
+    <AuthLayout>
       {!token ? (
         <Alert kind="error">Lien d'invitation incomplet. Ouvrez le lien reçu par e-mail.</Alert>
       ) : (

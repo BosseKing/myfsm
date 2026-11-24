@@ -10,6 +10,7 @@ import { Menu } from "./Menu";
 import { PersonAvatar } from "./Social";
 import { ThemeSwitch } from "./ThemeSwitch";
 import { FacultyMark, useFsmBranding } from "./branding";
+import todayShot from "../assets/screens/today-mobile.webp";
 import { useRoomsEnabled } from "../timetable/rooms";
 import { useMediaSession } from "../network/media";
 import { HeaderSearch } from "../search/SearchBox";
@@ -276,10 +277,11 @@ function NavItem({ to, icon, end, active, count = 0, className, children }: {
 }
 
 /**
- * Pages publiques (connexion, inscription…). Ordinateur : panneau de présentation à gauche, formulaire à droite.
- * Mobile : logo et accroche au-dessus du formulaire.
+ * Pages publiques (connexion, inscription…). Ordinateur : panneau de la marque à gauche (vraie capture de
+ * l'application), formulaire à droite. Mobile : logo au-dessus du formulaire.
  */
-export function AuthLayout({ children, subtitle }: { children: ReactNode; subtitle?: string }) {
+export function AuthLayout({ children }: { children: ReactNode }) {
+  const fsm = useFsmBranding();
   return (
     <main className="auth-shell">
       <aside className="auth-panel" aria-label="myFsm">
@@ -287,20 +289,16 @@ export function AuthLayout({ children, subtitle }: { children: ReactNode; subtit
           <img src="/icon.svg" alt="" /> <strong>myFsm</strong>
         </Link>
         <div className="auth-pitch">
-          <h2>Le réseau des étudiants de la FSM.</h2>
-          <ul>
-            <li><Icon name="calendar" size={20} /> Ton emploi du temps, à jour chaque nuit</li>
-            <li><Icon name="book" size={20} /> Cours, TD et examens partagés par ta promo</li>
-            <li><Icon name="sparkles" size={20} /> Les annonces, les clubs et les groupes</li>
-          </ul>
+          <p className="auth-pitch-title">Le réseau des étudiants de la FSM.</p>
+          <p>Ton emploi du temps, les annonces de ta classe et les cours partagés.</p>
         </div>
-        <p className="auth-foot">{subtitle && <span className="auth-foot-sub">{subtitle}</span>}<FacultyMark size={32} /></p>
+        <img className="auth-shot" src={todayShot} width={780} height={1688} alt="" loading="lazy" />
+        {fsm && <div className="auth-foot"><FacultyMark size={32} /></div>}
       </aside>
       <div className="auth-side">
         <div className="auth-brand">
           <Link to="/accueil" aria-label="Accueil myFsm"><img src="/icon.svg" alt="" /><strong>myFsm</strong></Link>
-          {subtitle && <span>{subtitle}</span>}
-          <FacultyMark size={24} />
+          {fsm && <FacultyMark size={24} />}
         </div>
         <div className="auth-card">{children}</div>
       </div>

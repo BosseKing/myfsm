@@ -860,6 +860,17 @@ Le schéma produit est identique à l’ancien (colonnes, index, contraintes, fo
 6. Quatre fonctionnalités sous une ligne fine ; l’adresse @fsm.u-monastir.tn n’est jamais coupée.
 7. Installe l’appli (PWA) sur téléphone : la nouvelle icône apparaît sur l’écran d’accueil.
 
+## 25. Connexion et inscription (refonte)
+
+1. Déconnecté, ouvre /connexion et /inscription sur ordinateur et sur téléphone, en clair puis en sombre.
+2. Ordinateur : panneau violet à gauche avec le logo, une phrase et une vraie capture de l’application (soleil jaune derrière). Plus de « Projet étudiant, non officiel » nulle part.
+3. Connexion : clique « Se connecter » sans rien remplir → « Indique ton e-mail » et « Indique ton mot de passe » sous les champs (le bouton n’est jamais grisé).
+4. L’icône en forme d’œil affiche puis masque le mot de passe ; « Mot de passe oublié ? » est sous le champ.
+5. Inscription : un seul champ mot de passe (plus de « Confirmation »). Clique « Créer mon compte » à vide → un message sous chaque champ, et « Choisis ta classe ».
+6. Tape une adresse @fsm.u-monastir.tn comme e-mail personnel → le message apparaît tout de suite.
+7. Crée un vrai compte (adresse personnelle, 8 caractères, classe choisie) → le compte est créé et le code arrive dans Mailpit.
+8. Le choix de la classe ne laisse plus de grand vide pendant le chargement.
+
 ## Couvert uniquement par les tests automatiques
 
 `dotnet test` (Docker requis) : clubs et groupes (nom unique sans accents ni casse, passation obligatoire avant de

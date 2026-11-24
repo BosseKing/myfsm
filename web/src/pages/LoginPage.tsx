@@ -5,7 +5,7 @@ import { api, call } from "../api/client";
 import { ApiError } from "../api/errors";
 import { useApplyAuth } from "../auth/useAuthActions";
 import { AuthLayout } from "../components/Layout";
-import { Alert, Button, ErrorAlert, TextField } from "../components/ui";
+import { Alert, Button, ErrorAlert, PasswordField, TextField } from "../components/ui";
 
 export function LoginPage() {
   const location = useLocation();
@@ -13,6 +13,7 @@ export function LoginPage() {
   const applyAuth = useApplyAuth();
   const [email, setEmail] = useState("");
   const [password, setPassword] = useState("");
+  const [tried, setTried] = useState(false);
 
   // La redirection vers la page demandée est faite par GuestOnly dès que la session existe.
   const login = useMutation({
@@ -20,9 +21,16 @@ export function LoginPage() {
     onSuccess: applyAuth,
   });
 
+  const errors = {
+    email: !email.trim() ? "Indique ton e-mail." : undefined,
+    password: !password ? "Indique ton mot de passe." : undefined,
+  };
+
+  // Bouton jamais grisé : un clic sur un formulaire incomplet montre ce qui manque.
   const submit = (e: FormEvent) => {
     e.preventDefault();
-    login.mutate();
+    setTried(true);
+    if (!errors.email && !errors.password) login.mutate();
   };
 
   const tooMany = login.error instanceof ApiError && login.error.code === "too_many_login_attempts";
@@ -30,39 +38,43 @@ export function LoginPage() {
   return (
     <AuthLayout>
       <form className="card form" onSubmit={submit} noValidate>
-        <h1>Connexion</h1>
+        <div>
+          <h1>Connexion</h1>
+          <p className="auth-lede">Avec ton e-mail personnel.</p>
+        </div>
         {notice && <Alert kind="success">{notice}</Alert>}
         {tooMany ? (
-          <Alert kind="error">Trop de tentatives de connexion. Patientez quelques minutes avant de réessayer.</Alert>
+          <Alert kind="error">Trop de tentatives de connexion. Patiente quelques minutes avant de réessayer.</Alert>
         ) : (
           <ErrorAlert error={login.error} />
         )}
         <TextField
-          label="E-mail personnel"
+          label="E-mail"
           type="email"
           autoComplete="email"
           inputMode="email"
           value={email}
           onChange={(e) => setEmail(e.target.value)}
+          error={tried ? errors.email : undefined}
           required
           autoFocus
         />
-        <TextField
+        <PasswordField
           label="Mot de passe"
-          type="password"
           autoComplete="current-password"
           value={password}
           onChange={(e) => setPassword(e.target.value)}
+          error={tried ? errors.password : undefined}
           required
         />
-        <Button type="submit" block loading={login.isPending} disabled={!email || !password}>
+        <Link className="auth-forgot" to="/mot-de-passe-oublie">Mot de passe oublié ?</Link>
+        <Button type="submit" block loading={login.isPending}>
           Se connecter
         </Button>
       </form>
       <div className="auth-links">
-        <Link to="/mot-de-passe-oublie">Mot de passe oublié ?</Link>
         <span>
-          Pas encore de compte ? <Link to="/inscription">Créer un compte étudiant</Link>
+          Pas encore de compte ? <Link to="/inscription">Créer un compte</Link>
         </span>
       </div>
     </AuthLayout>

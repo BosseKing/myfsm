@@ -29,6 +29,7 @@ public static class NetworkModule
         services.AddScoped<ProfileService>();
         services.AddScoped<NetworkPostService>();
         services.AddScoped<NetworkModerationService>();
+        services.AddScoped<FsmHub.Modules.Interactions.Contracts.IInteractionModule, NetworkInteractions>();
         services.AddSingleton<MediaTokens>();
         services.AddScoped<IBlockList, BlockList>();
         services.AddScoped<IProfileDirectory, ProfileDirectory>();

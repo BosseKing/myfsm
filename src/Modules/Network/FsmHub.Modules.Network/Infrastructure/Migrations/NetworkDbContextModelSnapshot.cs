@@ -48,56 +48,6 @@ namespace FsmHub.Modules.Network.Infrastructure.Migrations
                     b.ToTable("blocks", "network");
                 });
 
-            modelBuilder.Entity("FsmHub.Modules.Network.Domain.Comment", b =>
-                {
-                    b.Property<Guid>("Id")
-                        .HasColumnType("uuid")
-                        .HasColumnName("id");
-
-                    b.Property<Guid>("AuthorId")
-                        .HasColumnType("uuid")
-                        .HasColumnName("author_id");
-
-                    b.Property<string>("Body")
-                        .IsRequired()
-                        .HasMaxLength(1000)
-                        .HasColumnType("character varying(1000)")
-                        .HasColumnName("body");
-
-                    b.Property<DateTimeOffset>("CreatedAt")
-                        .HasColumnType("timestamp with time zone")
-                        .HasColumnName("created_at");
-
-                    b.Property<Guid?>("ParentId")
-                        .HasColumnType("uuid")
-                        .HasColumnName("parent_id");
-
-                    b.Property<Guid>("PostId")
-                        .HasColumnType("uuid")
-                        .HasColumnName("post_id");
-
-                    b.Property<int>("ReportCount")
-                        .HasColumnType("integer")
-                        .HasColumnName("report_count");
-
-                    b.Property<string>("Status")
-                        .IsRequired()
-                        .HasMaxLength(10)
-                        .HasColumnType("character varying(10)")
-                        .HasColumnName("status");
-
-                    b.HasKey("Id")
-                        .HasName("pk_post_comments");
-
-                    b.HasIndex("AuthorId", "CreatedAt")
-                        .HasDatabaseName("ix_post_comments_author_id_created_at");
-
-                    b.HasIndex("PostId", "CreatedAt")
-                        .HasDatabaseName("ix_post_comments_post_id_created_at");
-
-                    b.ToTable("post_comments", "network");
-                });
-
             modelBuilder.Entity("FsmHub.Modules.Network.Domain.Connection", b =>
                 {
                     b.Property<Guid>("UserA")
@@ -182,62 +132,6 @@ namespace FsmHub.Modules.Network.Infrastructure.Migrations
                     b.ToTable("connection_requests", "network");
                 });
 
-            modelBuilder.Entity("FsmHub.Modules.Network.Domain.ModerationEntry", b =>
-                {
-                    b.Property<Guid>("Id")
-                        .HasColumnType("uuid")
-                        .HasColumnName("id");
-
-                    b.Property<string>("Action")
-                        .IsRequired()
-                        .HasMaxLength(24)
-                        .HasColumnType("character varying(24)")
-                        .HasColumnName("action");
-
-                    b.Property<Guid?>("ActorId")
-                        .HasColumnType("uuid")
-                        .HasColumnName("actor_id");
-
-                    b.Property<string>("ActorName")
-                        .IsRequired()
-                        .HasMaxLength(200)
-                        .HasColumnType("character varying(200)")
-                        .HasColumnName("actor_name");
-
-                    b.Property<DateTimeOffset>("CreatedAt")
-                        .HasColumnType("timestamp with time zone")
-                        .HasColumnName("created_at");
-
-                    b.Property<string>("Note")
-                        .HasMaxLength(600)
-                        .HasColumnType("character varying(600)")
-                        .HasColumnName("note");
-
-                    b.Property<Guid?>("TargetId")
-                        .HasColumnType("uuid")
-                        .HasColumnName("target_id");
-
-                    b.Property<string>("TargetType")
-                        .HasMaxLength(12)
-                        .HasColumnType("character varying(12)")
-                        .HasColumnName("target_type");
-
-                    b.Property<Guid>("TargetUserId")
-                        .HasColumnType("uuid")
-                        .HasColumnName("target_user_id");
-
-                    b.HasKey("Id")
-                        .HasName("pk_moderation_log");
-
-                    b.HasIndex("CreatedAt")
-                        .HasDatabaseName("ix_moderation_log_created_at");
-
-                    b.HasIndex("TargetUserId", "CreatedAt")
-                        .HasDatabaseName("ix_moderation_log_target_user_id_created_at");
-
-                    b.ToTable("moderation_log", "network");
-                });
-
             modelBuilder.Entity("FsmHub.Modules.Network.Domain.Post", b =>
                 {
                     b.Property<Guid>("Id")
@@ -273,10 +167,6 @@ namespace FsmHub.Modules.Network.Infrastructure.Migrations
                     b.Property<int>("LikeCount")
                         .HasColumnType("integer")
                         .HasColumnName("like_count");
-
-                    b.Property<int>("ReportCount")
-                        .HasColumnType("integer")
-                        .HasColumnName("report_count");
 
                     b.Property<NpgsqlTsVector>("SearchVector")
                         .ValueGeneratedOnAddOrUpdate()
@@ -482,63 +372,6 @@ namespace FsmHub.Modules.Network.Infrastructure.Migrations
                         .HasDatabaseName("ix_profiles_handle");
 
                     b.ToTable("profiles", "network");
-                });
-
-            modelBuilder.Entity("FsmHub.Modules.Network.Domain.Report", b =>
-                {
-                    b.Property<Guid>("Id")
-                        .HasColumnType("uuid")
-                        .HasColumnName("id");
-
-                    b.Property<bool>("Active")
-                        .HasColumnType("boolean")
-                        .HasColumnName("active");
-
-                    b.Property<string>("Comment")
-                        .HasMaxLength(500)
-                        .HasColumnType("character varying(500)")
-                        .HasColumnName("comment");
-
-                    b.Property<DateTimeOffset>("CreatedAt")
-                        .HasColumnType("timestamp with time zone")
-                        .HasColumnName("created_at");
-
-                    b.Property<string>("Reason")
-                        .IsRequired()
-                        .HasMaxLength(24)
-                        .HasColumnType("character varying(24)")
-                        .HasColumnName("reason");
-
-                    b.Property<Guid>("ReporterId")
-                        .HasColumnType("uuid")
-                        .HasColumnName("reporter_id");
-
-                    b.Property<Guid>("TargetId")
-                        .HasColumnType("uuid")
-                        .HasColumnName("target_id");
-
-                    b.Property<string>("TargetType")
-                        .IsRequired()
-                        .HasMaxLength(12)
-                        .HasColumnType("character varying(12)")
-                        .HasColumnName("target_type");
-
-                    b.Property<Guid>("TargetUserId")
-                        .HasColumnType("uuid")
-                        .HasColumnName("target_user_id");
-
-                    b.HasKey("Id")
-                        .HasName("pk_reports");
-
-                    b.HasIndex("Active", "CreatedAt")
-                        .HasDatabaseName("ix_reports_active_created_at");
-
-                    b.HasIndex("TargetType", "TargetId", "ReporterId")
-                        .IsUnique()
-                        .HasDatabaseName("ix_reports_target_type_target_id_reporter_id")
-                        .HasFilter("active");
-
-                    b.ToTable("reports", "network");
                 });
 
             modelBuilder.Entity("FsmHub.Modules.Network.Domain.PostImage", b =>

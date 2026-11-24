@@ -1,3 +1,4 @@
+using FsmHub.Modules.Interactions.Contracts;
 using FsmHub.Modules.Network.Contracts;
 using FsmHub.Modules.Network.Domain;
 using FsmHub.SharedKernel.Abstractions;
@@ -8,7 +9,7 @@ namespace FsmHub.Modules.Network.Application;
 
 /// <summary>
 /// Publications personnelles : texte (Markdown limité), 10 images au plus, lien YouTube / Facebook, visibilité
-/// « Mes connexions » ou « Toute la FSM », « J'aime », commentaires (réponses sur un niveau), signalements.
+/// « Mes connexions » ou « Toute la FSM », « J'aime ». Commentaires et signalements : moteur d'interactions (NetworkInteractions).
 /// Lecture : jamais pour un compte bloqué (dans un sens ou l'autre) ; une publication masquée ne se voit que de son
 /// auteur et de l'administration ; « Mes connexions » ne se voit plus dès que la connexion est supprimée.
 /// </summary>
@@ -19,6 +20,7 @@ internal sealed class NetworkPostService(
     IFileStorage storage,
     IHourlyQuota quota,
     NetworkNotifications notifications,
+    IInteractions interactions,
     TimeProvider clock,
     ILogger<NetworkPostService> logger)
 {
@@ -250,220 +252,6 @@ internal sealed class NetworkPostService(
         return ids.Where(cards.ContainsKey).Select(u => cards[u]).ToList();
     }
 
-    // ======================= Commentaires =======================
-
-    public async Task<IReadOnlyList<NetworkCommentDto>> CommentsAsync(NetworkCaller caller, Guid postId, CancellationToken ct)
-    {
-        var (post, hidden) = await ReadableAsync(caller, postId, ct);
-        var comments = await db.Comments.AsNoTracking()
-            .Where(c => c.PostId == postId && c.Status != NetworkCommentStatus.Supprime && c.Status != NetworkCommentStatus.Retire)
-            .OrderBy(c => c.CreatedAt).ToListAsync(ct);
-        comments = comments.Where(c => !hidden.Contains(c.AuthorId)
-            && (c.Status == NetworkCommentStatus.Visible || c.AuthorId == caller.UserId || caller.IsAdmin)).ToList();
-        var ids = comments.Select(c => c.Id).ToList();
-        var reported = await db.Reports.AsNoTracking()
-            .Where(r => r.Active && r.ReporterId == caller.UserId && r.TargetType == NetworkReportTarget.Commentaire && ids.Contains(r.TargetId))
-            .Select(r => r.TargetId).ToListAsync(ct);
-        var cards = await people.CardsAsync(caller.UserId, comments.Select(c => c.AuthorId), ct, hidden);
-        return comments.Select(c => new NetworkCommentDto(c.Id, c.ParentId,
-            People.Author(cards.TryGetValue(c.AuthorId, out var card) ? card : People.Unknown(c.AuthorId)),
-            c.Body, c.CreatedAt, c.Status, c.AuthorId == caller.UserId,
-            c.AuthorId == caller.UserId || post.AuthorId == caller.UserId || caller.IsAdmin,
-            c.AuthorId != caller.UserId, reported.Contains(c.Id))).ToList();
-    }
-
-    public async Task<NetworkCommentDto> CommentAsync(NetworkCaller caller, Guid postId, NetworkCommentRequest request, CancellationToken ct)
-    {
-        await EnsureNotSuspendedAsync(caller, ct);
-        var (post, hidden) = await ReadableAsync(caller, postId, ct, tracked: true);
-        if (post.Status != NetworkPostStatus.Visible)
-        {
-            throw new NetworkException(409, "post_hidden", "Cette publication n'est pas visible.");
-        }
-
-        if (!post.CommentsEnabled)
-        {
-            throw new NetworkException(403, "comments_disabled", "L'auteur a désactivé les commentaires.");
-        }
-
-        var body = (request.Body ?? string.Empty).Trim();
-        if (body.Length == 0 || body.Length > NetworkLimits.CommentMax)
-        {
-            throw new NetworkException(400, "invalid_comment", $"Le commentaire fait entre 1 et {NetworkLimits.CommentMax} caractères.");
-        }
-
-        Guid? parentAuthor = null;
-        if (request.ParentId is { } parentId)
-        {
-            var parent = await db.Comments.AsNoTracking().FirstOrDefaultAsync(c => c.Id == parentId && c.PostId == postId, ct);
-            if (parent is null || parent.ParentId is not null || parent.Status != NetworkCommentStatus.Visible || hidden.Contains(parent.AuthorId))
-            {
-                throw new NetworkException(400, "invalid_parent", "Impossible de répondre à ce commentaire.");
-            }
-
-            parentAuthor = parent.AuthorId;
-        }
-
-        if (!await quota.TryAcquireAsync("network-comments", caller.UserId, NetworkLimits.CommentsPerHour))
-        {
-            throw new NetworkException(429, "comment_rate_limited", $"{NetworkLimits.CommentsPerHour} commentaires par heure au plus : réessaie plus tard.");
-        }
-
-        var now = clock.GetUtcNow();
-        var comment = new Comment
-        {
-            Id = Guid.CreateVersion7(now),
-            PostId = postId,
-            ParentId = request.ParentId,
-            AuthorId = caller.UserId,
-            Body = body,
-            Status = NetworkCommentStatus.Visible,
-            CreatedAt = now,
-        };
-        db.Comments.Add(comment);
-        await db.SaveChangesAsync(ct);
-        await RecountCommentsAsync(postId, ct);
-        if (parentAuthor is { } pa && request.ParentId is { } replied)
-        {
-            await notifications.RepliedAsync(caller.UserId, postId, replied, pa, ct);
-        }
-
-        if (parentAuthor != post.AuthorId)
-        {
-            await notifications.CommentedAsync(caller.UserId, postId, post.AuthorId, ct);
-        }
-        return (await CommentsAsync(caller, postId, ct)).First(c => c.Id == comment.Id);
-    }
-
-    /// <summary>Supprimé par son auteur, par l'auteur de la publication ou par l'administration.</summary>
-    public async Task DeleteCommentAsync(NetworkCaller caller, Guid commentId, CancellationToken ct)
-    {
-        var comment = await db.Comments.FirstOrDefaultAsync(c => c.Id == commentId && c.Status != NetworkCommentStatus.Supprime, ct)
-            ?? throw new NetworkException(404, "comment_not_found", "Commentaire introuvable.");
-        var postAuthor = await db.Posts.Where(p => p.Id == comment.PostId).Select(p => p.AuthorId).FirstAsync(ct);
-        if (comment.AuthorId != caller.UserId && postAuthor != caller.UserId && !caller.IsAdmin)
-        {
-            throw new NetworkException(404, "comment_not_found", "Commentaire introuvable.");
-        }
-
-        comment.Status = NetworkCommentStatus.Supprime;
-        await db.SaveChangesAsync(ct);
-        await RecountCommentsAsync(comment.PostId, ct);
-    }
-
-    internal async Task RecountCommentsAsync(Guid postId, CancellationToken ct)
-    {
-        var count = await db.Comments.CountAsync(c => c.PostId == postId && c.Status == NetworkCommentStatus.Visible, ct);
-        await db.Posts.Where(p => p.Id == postId).ExecuteUpdateAsync(s => s.SetProperty(p => p.CommentCount, count), ct);
-    }
-
-    // ======================= Signalements =======================
-
-    /// <summary>Signalement d'une publication : masquée automatiquement à 3 signalements de comptes différents.</summary>
-    public async Task ReportPostAsync(NetworkCaller caller, Guid id, NetworkReportRequest request, CancellationToken ct)
-    {
-        var (post, _) = await ReadableAsync(caller, id, ct, tracked: true);
-        if (post.AuthorId == caller.UserId)
-        {
-            throw new NetworkException(400, "own_content", "Tu ne peux pas signaler ta propre publication.");
-        }
-
-        if (!await AddReportAsync(caller, NetworkReportTarget.Publication, id, post.AuthorId, request, ct))
-        {
-            return;
-        }
-
-        post.ReportCount = await ActiveReportsAsync(NetworkReportTarget.Publication, id, ct);
-        if (post.ReportCount >= ModerationRules.ReportsToHide && post.Status == NetworkPostStatus.Visible)
-        {
-            post.Status = NetworkPostStatus.Masquee;
-            Log(null, NetworkAction.MasquageAutomatique, NetworkReportTarget.Publication, id, post.AuthorId, $"{post.ReportCount} signalements");
-        }
-
-        await db.SaveChangesAsync(ct);
-        await notifications.QueueAsync(ct);
-        if (post.Status == NetworkPostStatus.Masquee && post.ReportCount == ModerationRules.ReportsToHide)
-        {
-            await notifications.HiddenAsync(post.AuthorId, "publication", $"/reseau/publications/{post.Id}", ct);
-        }
-    }
-
-    public async Task ReportCommentAsync(NetworkCaller caller, Guid commentId, NetworkReportRequest request, CancellationToken ct)
-    {
-        var comment = await db.Comments.FirstOrDefaultAsync(c => c.Id == commentId && c.Status == NetworkCommentStatus.Visible, ct)
-            ?? throw new NetworkException(404, "comment_not_found", "Commentaire introuvable.");
-        var (_, hidden) = await ReadableAsync(caller, comment.PostId, ct);
-        if (hidden.Contains(comment.AuthorId))
-        {
-            throw new NetworkException(404, "comment_not_found", "Commentaire introuvable.");
-        }
-
-        if (comment.AuthorId == caller.UserId)
-        {
-            throw new NetworkException(400, "own_content", "Tu ne peux pas signaler ton propre commentaire.");
-        }
-
-        if (!await AddReportAsync(caller, NetworkReportTarget.Commentaire, commentId, comment.AuthorId, request, ct))
-        {
-            return;
-        }
-
-        comment.ReportCount = await ActiveReportsAsync(NetworkReportTarget.Commentaire, commentId, ct);
-        if (comment.ReportCount >= ModerationRules.ReportsToHide)
-        {
-            comment.Status = NetworkCommentStatus.Masque;
-            Log(null, NetworkAction.MasquageAutomatique, NetworkReportTarget.Commentaire, commentId, comment.AuthorId, $"{comment.ReportCount} signalements");
-        }
-
-        await db.SaveChangesAsync(ct);
-        await RecountCommentsAsync(comment.PostId, ct);
-        await notifications.QueueAsync(ct);
-        if (comment.Status == NetworkCommentStatus.Masque && comment.ReportCount == ModerationRules.ReportsToHide)
-        {
-            await notifications.HiddenAsync(comment.AuthorId, "commentaire", $"/reseau/publications/{comment.PostId}#commentaires", ct);
-        }
-    }
-
-    private async Task<bool> AddReportAsync(NetworkCaller caller, NetworkReportTarget type, Guid id, Guid targetUser, NetworkReportRequest request, CancellationToken ct)
-    {
-        if (await db.Reports.AnyAsync(r => r.Active && r.TargetType == type && r.TargetId == id && r.ReporterId == caller.UserId, ct))
-        {
-            return false;
-        }
-
-        var now = clock.GetUtcNow();
-        db.Reports.Add(new Report
-        {
-            Id = Guid.CreateVersion7(now),
-            TargetType = type,
-            TargetId = id,
-            TargetUserId = targetUser,
-            ReporterId = caller.UserId,
-            Reason = request.Reason,
-            Comment = string.IsNullOrWhiteSpace(request.Comment) ? null : request.Comment.Trim(),
-            CreatedAt = now,
-        });
-        await db.SaveChangesAsync(ct);
-        return true;
-    }
-
-    private Task<int> ActiveReportsAsync(NetworkReportTarget type, Guid id, CancellationToken ct) =>
-        db.Reports.Where(r => r.Active && r.TargetType == type && r.TargetId == id).Select(r => r.ReporterId).Distinct().CountAsync(ct);
-
-    internal void Log(NetworkCaller? actor, NetworkAction action, NetworkReportTarget? type, Guid? targetId, Guid targetUser, string? note) =>
-        db.Log.Add(new ModerationEntry
-        {
-            Id = Guid.CreateVersion7(clock.GetUtcNow()),
-            ActorId = actor?.UserId,
-            ActorName = actor?.Name ?? "Automatique",
-            Action = action,
-            TargetType = type,
-            TargetId = targetId,
-            TargetUserId = targetUser,
-            Note = note,
-            CreatedAt = clock.GetUtcNow(),
-        });
-
     // ======================= Règles communes =======================
 
     /// <summary>Publication suspendue par l'administration : lecture possible, publication et commentaires refusés.</summary>
@@ -496,6 +284,25 @@ internal sealed class NetworkPostService(
         {
             return false;
         }
+    }
+
+    /// <summary>Mêmes règles que ReadableAsync, par lots (moteur d'interactions) : blocages, auteurs et connexions chargés une fois.</summary>
+    internal async Task<List<Post>> ReadableManyAsync(NetworkCaller caller, IReadOnlyCollection<Guid> ids, HashSet<Guid> hidden, CancellationToken ct)
+    {
+        var rows = await db.Posts.AsNoTracking()
+            .Where(p => ids.Contains(p.Id) && p.Status != NetworkPostStatus.Supprimee && p.Status != NetworkPostStatus.Retiree).ToListAsync(ct);
+        rows = rows.Where(p => !hidden.Contains(p.AuthorId)
+            && (p.Status != NetworkPostStatus.Masquee || p.AuthorId == caller.UserId || caller.IsAdmin)).ToList();
+        var others = rows.Where(p => p.AuthorId != caller.UserId && !caller.IsAdmin).ToList();
+        if (others.Count == 0)
+        {
+            return rows;
+        }
+
+        var authors = await people.UsersAsync(others.Select(p => p.AuthorId).Distinct(), ct);
+        var connections = others.Any(p => p.Visibility == NetworkVisibility.Connexions) ? await people.ConnectionIdsAsync(caller.UserId, ct) : [];
+        return rows.Where(p => p.AuthorId == caller.UserId || caller.IsAdmin
+            || (authors.TryGetValue(p.AuthorId, out var a) && a.IsActive && (p.Visibility != NetworkVisibility.Connexions || connections.Contains(p.AuthorId)))).ToList();
     }
 
     private async Task<(Post Post, HashSet<Guid> Hidden)> ReadableAsync(NetworkCaller caller, Guid id, CancellationToken ct, bool tracked = false)
@@ -610,9 +417,7 @@ internal sealed class NetworkPostService(
 
         var ids = posts.Select(p => p.Id).ToList();
         var liked = await db.Likes.AsNoTracking().Where(l => l.UserId == caller.UserId && ids.Contains(l.PostId)).Select(l => l.PostId).ToListAsync(ct);
-        var reported = await db.Reports.AsNoTracking()
-            .Where(r => r.Active && r.ReporterId == caller.UserId && r.TargetType == NetworkReportTarget.Publication && ids.Contains(r.TargetId))
-            .Select(r => r.TargetId).ToListAsync(ct);
+        var reported = await interactions.ReportedByAsync(caller.UserId, NetworkContent.Module, NetworkContent.PostType, ids, ct);
         var authors = await people.UsersAsync(posts.Select(p => p.AuthorId).Distinct(), ct);
         var cards = await people.CardsAsync(caller.UserId, authors.Keys, ct);
 

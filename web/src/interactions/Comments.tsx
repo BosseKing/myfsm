@@ -1,11 +1,14 @@
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { useState } from "react";
+import { Link } from "react-router";
 import { api, call, type Schemas } from "../api/client";
-import { formatRelative } from "../announcements/announcements";
+import { contentReasonLabel, formatRelative } from "../announcements/announcements";
 import { ReportBox } from "../announcements/components";
 import { buildThreads, CommentBubble, CommentComposer, CommentSection, ReplyList } from "../components/Comments";
-import { confirmAction, toast } from "../components/Feedback";
-import { ErrorAlert } from "../components/ui";
+import { confirmAction, EmptyState, SkeletonRows, toast } from "../components/Feedback";
+import { Icon } from "../components/Icon";
+import { PersonAvatar } from "../components/Social";
+import { Button, ErrorAlert } from "../components/ui";
 
 export type ContentRef = Schemas["ContentRef"];
 export type Thread = Schemas["InteractionThread"];
@@ -35,13 +38,19 @@ const ROLE_BADGE: Record<string, string> = { Enseignant: "Enseignant", Delegue: 
  * Section « Commentaires » commune à tous les modules : réponses sur un niveau, signalement (masqué au 3e), suppression,
  * décisions des modérateurs. Les droits viennent du serveur (canComment, canDelete, canReport, canModerate).
  */
-export function CommentsSection({ thread, empty = "Aucun commentaire pour l'instant.", compact }: { thread: Thread; empty?: string; compact?: boolean }) {
+export function CommentsSection({ thread, empty = "Aucun commentaire pour l'instant.", closed, compact, onChanged }: {
+  thread: Thread; empty?: string; compact?: boolean;
+  /** Texte à la place de la zone de saisie quand les commentaires sont fermés. */
+  closed?: string;
+  /** Après un ajout, une suppression ou une décision (compteur du contenu à relire). */
+  onChanged?: () => void;
+}) {
   const queryClient = useQueryClient();
   const [text, setText] = useState("");
   const [replyTo, setReplyTo] = useState<string | null>(null);
   const [reply, setReply] = useState("");
   const [reporting, setReporting] = useState<string | null>(null);
-  const refresh = () => void queryClient.invalidateQueries({ queryKey: ["interactions"] });
+  const refresh = () => { void queryClient.invalidateQueries({ queryKey: ["interactions"] }); onChanged?.(); };
   const send = useMutation({
     mutationFn: (v: { body: string; parentId: string | null }) => call(api.POST("/api/interactions/comments", { body: { content: thread.content, ...v } })),
     onSuccess: (_, v) => { if (v.parentId) { setReply(""); setReplyTo(null); } else setText(""); refresh(); },
@@ -91,7 +100,7 @@ export function CommentsSection({ thread, empty = "Aucun commentaire pour l'inst
   ));
   const composer = thread.canComment
     ? <CommentComposer value={text} onChange={setText} pending={send.isPending && !replyTo} onSubmit={() => send.mutate({ body: text, parentId: null })} />
-    : undefined;
+    : closed ? <p className="cm-empty">{closed}</p> : undefined;
 
   return (
     <>
@@ -101,11 +110,76 @@ export function CommentsSection({ thread, empty = "Aucun commentaire pour l'inst
           {composer}
         </div>
       ) : (
-        <CommentSection count={thread.count} composer={composer} empty={empty}>{list}</CommentSection>
+        <CommentSection count={thread.count} composer={composer} empty={thread.canComment || !closed ? empty : undefined}>{list}</CommentSection>
       )}
       <ErrorAlert error={send.error ?? remove.error ?? decide.error} />
       {reporting && <ReportBox title="Signaler ce commentaire" pending={report.isPending} error={report.error}
         onSubmit={(reason, comment) => report.mutate({ id: reporting, reason, comment })} onCancel={() => setReporting(null)} />}
     </>
+  );
+}
+
+/**
+ * File des commentaires masqués ou signalés d'un module (réservée à ceux qui les modèrent) : retirer avec motif,
+ * rétablir un commentaire masqué ou rejeter ses signalements. Chaque décision est tracée par le moteur.
+ */
+export function CommentQueue({ module, linkTo }: { module: string; linkTo: (content: ContentRef) => string | null }) {
+  const queryClient = useQueryClient();
+  const queue = useQuery({
+    queryKey: ["interactions", "queue", module],
+    queryFn: () => call(api.GET("/api/interactions/comments/queue", { params: { query: { module } } })),
+    retry: false,
+  });
+  if (queue.isPending) return <SkeletonRows count={2} />;
+  if (queue.isError) return <ErrorAlert error={queue.error} />;
+  if (queue.data.length === 0) return <EmptyState icon="check" title="Aucun commentaire à modérer">Aucun commentaire masqué ni signalé.</EmptyState>;
+  return (
+    <div className="res-list">
+      {queue.data.map((i) => <QueueComment key={i.comment.id} item={i} link={linkTo(i.content)}
+        onDone={() => void queryClient.invalidateQueries({ queryKey: ["interactions"] })} />)}
+    </div>
+  );
+}
+
+function QueueComment({ item, link, onDone }: { item: Schemas["CommentQueueItem"]; link: string | null; onDone: () => void }) {
+  const [note, setNote] = useState("");
+  const c = item.comment;
+  const decide = useMutation({
+    mutationFn: (decision: "remove" | "restore" | "dismiss") =>
+      call(api.POST("/api/interactions/comments/{id}/moderation/{decision}", { params: { path: { id: c.id, decision } }, body: { reason: null, note: note.trim() || null } })),
+    onSuccess: (_, d) => { toast(d === "remove" ? "Commentaire retiré." : d === "restore" ? "Commentaire rétabli." : "Signalements rejetés."); onDone(); },
+  });
+  const count = Object.values(item.reasons).reduce((a, b) => a + b, 0);
+  const masked = c.status === "Masque";
+  return (
+    <article className="mod-item mod-card">
+      <p className="ann-line">
+        <span className="badge">Commentaire</span>
+        <span>{masked ? "Masqué automatiquement" : "Signalé"}</span>
+        {item.contentLabel && <><span aria-hidden>·</span><span>{item.contentLabel}</span></>}
+        <span aria-hidden>·</span><span>{formatRelative(c.createdAt)}</span>
+        {link && <Link to={link} className="small">Ouvrir</Link>}
+      </p>
+      <p className="comment-head">
+        <PersonAvatar name={c.author.name} url={c.author.avatarUrl} size={28} />
+        {c.author.handle ? <Link to={`/membres/${c.author.handle}`}><strong>{c.author.name}</strong></Link> : <strong>{c.author.name}</strong>}
+      </p>
+      {c.body && <p className="comment-body">{c.body}</p>}
+      <div className="mod-report">
+        <p className="mod-reasons">
+          <strong><Icon name="flag" size={15} /> {count} signalement{count > 1 ? "s" : ""}</strong>
+          {Object.keys(item.reasons).map((r) => <span key={r} className="badge">{contentReasonLabel(r as Schemas["ReportReason"])}</span>)}
+        </p>
+        {item.reportComments.length > 0 && <ul className="mod-comments">{item.reportComments.map((t, i) => <li key={i}>« {t} »</li>)}</ul>}
+      </div>
+      <div className="mod-actions">
+        <input aria-label="Motif (obligatoire pour retirer)" placeholder="Motif (obligatoire pour retirer)" maxLength={500} value={note} onChange={(e) => setNote(e.target.value)} />
+        <Button size="small" disabled={!note.trim()} loading={decide.isPending && decide.variables === "remove"} onClick={() => decide.mutate("remove")}>Retirer</Button>
+        {masked
+          ? <Button size="small" variant="secondary" loading={decide.isPending && decide.variables === "restore"} onClick={() => decide.mutate("restore")}>Rétablir</Button>
+          : <Button size="small" variant="secondary" loading={decide.isPending && decide.variables === "dismiss"} onClick={() => decide.mutate("dismiss")}>Rejeter les signalements</Button>}
+      </div>
+      <ErrorAlert error={decide.error} />
+    </article>
   );
 }

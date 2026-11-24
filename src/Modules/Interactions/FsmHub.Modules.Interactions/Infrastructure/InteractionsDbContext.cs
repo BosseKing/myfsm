@@ -58,6 +58,8 @@ internal sealed class InteractionsDbContext(DbContextOptions<InteractionsDbConte
             b.Property(l => l.Reason).HasMaxLength(40);
             b.Property(l => l.Note).HasMaxLength(1000);
             b.HasIndex(l => new { l.Module, l.TargetType, l.TargetId, l.CreatedAt });
+            // Trace d'un module (journal de l'administration).
+            b.HasIndex(l => new { l.Module, l.CreatedAt });
         });
     }
 

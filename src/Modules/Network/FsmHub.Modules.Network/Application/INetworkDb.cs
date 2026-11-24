@@ -14,9 +14,6 @@ internal interface INetworkDb
     DbSet<Post> Posts { get; }
     DbSet<PostImage> Images { get; }
     DbSet<PostLike> Likes { get; }
-    DbSet<Comment> Comments { get; }
-    DbSet<Report> Reports { get; }
-    DbSet<ModerationEntry> Log { get; }
     ChangeTracker ChangeTracker { get; }
 
     EntityEntry<TEntity> Entry<TEntity>(TEntity entity) where TEntity : class;

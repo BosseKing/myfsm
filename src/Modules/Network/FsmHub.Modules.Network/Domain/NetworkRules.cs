@@ -13,7 +13,6 @@ public static class NetworkLimits
     public const int HandleMax = 60;
     public const int MessageMax = 200;
     public const int PostBodyMax = 3000;
-    public const int CommentMax = 1000;
     public const int ImagesMax = 10;
     public const int ReasonMax = 500;
 
@@ -23,7 +22,6 @@ public static class NetworkLimits
     public static readonly TimeSpan RequestLifetime = TimeSpan.FromDays(90);
 
     public const int PostsPerHour = 10;
-    public const int CommentsPerHour = 30;
 
     /// <summary>Compte vérifié depuis moins de 24 h : 3 publications sur 24 h au plus.</summary>
     public const int NewAccountPostsPerDay = 3;

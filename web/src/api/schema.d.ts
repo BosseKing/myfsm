@@ -2387,23 +2387,6 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
-    "/api/profiles/{handle}/reports": {
-        parameters: {
-            query?: never;
-            header?: never;
-            path?: never;
-            cookie?: never;
-        };
-        get?: never;
-        put?: never;
-        /** Signaler un profil, sa photo ou sa bannière (file de l'administration). */
-        post: operations["ReportProfile"];
-        delete?: never;
-        options?: never;
-        head?: never;
-        patch?: never;
-        trace?: never;
-    };
     "/api/me/profile": {
         parameters: {
             query?: never;
@@ -2753,72 +2736,6 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
-    "/api/network/posts/{id}/comments": {
-        parameters: {
-            query?: never;
-            header?: never;
-            path?: never;
-            cookie?: never;
-        };
-        get: operations["ListNetworkComments"];
-        put?: never;
-        /** Réponse : ParentId (un seul niveau). 429 : 30 commentaires par heure. */
-        post: operations["CommentNetworkPost"];
-        delete?: never;
-        options?: never;
-        head?: never;
-        patch?: never;
-        trace?: never;
-    };
-    "/api/network/posts/{id}/reports": {
-        parameters: {
-            query?: never;
-            header?: never;
-            path?: never;
-            cookie?: never;
-        };
-        get?: never;
-        put?: never;
-        /** Masquée automatiquement à 3 signalements de comptes différents. */
-        post: operations["ReportNetworkPost"];
-        delete?: never;
-        options?: never;
-        head?: never;
-        patch?: never;
-        trace?: never;
-    };
-    "/api/network/comments/{id}": {
-        parameters: {
-            query?: never;
-            header?: never;
-            path?: never;
-            cookie?: never;
-        };
-        get?: never;
-        put?: never;
-        post?: never;
-        delete: operations["DeleteNetworkComment"];
-        options?: never;
-        head?: never;
-        patch?: never;
-        trace?: never;
-    };
-    "/api/network/comments/{id}/reports": {
-        parameters: {
-            query?: never;
-            header?: never;
-            path?: never;
-            cookie?: never;
-        };
-        get?: never;
-        put?: never;
-        post: operations["ReportNetworkComment"];
-        delete?: never;
-        options?: never;
-        head?: never;
-        patch?: never;
-        trace?: never;
-    };
     "/api/moderation/network": {
         parameters: {
             query?: never;
@@ -2826,7 +2743,7 @@ export interface paths {
             path?: never;
             cookie?: never;
         };
-        /** Publications, commentaires, profils, photos et bannières signalés. */
+        /** Publications, profils, photos et bannières signalés (les commentaires : file du moteur d'interactions). */
         get: operations["NetworkModerationQueue"];
         put?: never;
         post?: never;
@@ -5368,8 +5285,6 @@ export interface components {
          * @enum {unknown}
          */
         MyTimetableStatus: "available" | "not_synced" | "no_group" | "not_applicable" | "out_of_period" | "no_sessions";
-        /** @enum {unknown} */
-        NetworkAction: "MasquageAutomatique" | "Retrait" | "Restauration" | "SignalementsIgnores" | "SuspensionPublication" | "FinSuspension";
         /**
          * @description Auteur d'une publication ou d'un commentaire. Handle / AvatarUrl : null pour un compte bloqué (jamais affiché)
          *     ou sans photo. ClassLabel : filière et niveau (« LEEA · 1re année »), jamais la classe exacte.
@@ -5383,31 +5298,9 @@ export interface components {
             avatarUrl: null | string;
             classLabel: null | string;
         };
-        NetworkCommentDto: {
-            /** Format: uuid */
-            id: string;
-            /** Format: uuid */
-            parentId: null | string;
-            author: components["schemas"]["NetworkAuthor"];
-            body: string;
-            /** Format: date-time */
-            createdAt: string;
-            status: components["schemas"]["NetworkCommentStatus"];
-            isMine: boolean;
-            canDelete: boolean;
-            canReport: boolean;
-            reportedByMe: boolean;
-        };
-        NetworkCommentRequest: {
-            body: string;
-            /** Format: uuid */
-            parentId: null | string;
-        };
         NetworkCommentsEnabledRequest: {
             enabled: boolean;
         };
-        /** @enum {unknown} */
-        NetworkCommentStatus: "Visible" | "Masque" | "Retire" | "Supprime";
         /** @description Image : Url (640 px) pour le fil, LargeUrl (1 280 px) pour l'agrandissement. */
         NetworkImage: {
             /** Format: uuid */
@@ -5419,15 +5312,15 @@ export interface components {
             /** Format: int32 */
             height: number;
         };
+        /** @description Action : MasquageAutomatique, Retrait, Retablissement, SignalementsRejetes, Suppression, SuspensionPublication, FinSuspension. TargetType : Publication, Comment, Profil, Photo, Banniere, Compte. */
         NetworkModerationLogDto: {
-            /** Format: uuid */
-            id: string;
             actorName: string;
-            action: components["schemas"]["NetworkAction"];
-            targetType: null | components["schemas"]["NetworkReportTarget"];
+            action: string;
+            targetType: string;
             /** Format: uuid */
-            targetId: null | string;
-            person: components["schemas"]["PersonCard"];
+            targetId: string;
+            person: null | components["schemas"]["PersonCard"];
+            reason: null | string;
             note: null | string;
             /** Format: date-time */
             createdAt: string;
@@ -5490,12 +5383,11 @@ export interface components {
             /** Format: uuid */
             postId: null | string;
         };
-        NetworkReportRequest: {
-            reason: components["schemas"]["ReportReason"];
-            comment: null | string;
-        };
-        /** @enum {unknown} */
-        NetworkReportTarget: "Profil" | "Photo" | "Banniere" | "Publication" | "Commentaire";
+        /**
+         * @description Contenus signalables du réseau (type du contenu pour le moteur d'interactions ; l'identifiant d'un profil, d'une photo ou d'une bannière est celui du compte).
+         * @enum {unknown}
+         */
+        NetworkReportTarget: "Profil" | "Photo" | "Banniere" | "Publication";
         /** @description Compteurs de l'onglet Réseau. */
         NetworkSummary: {
             /** Format: int32 */
@@ -5731,12 +5623,6 @@ export interface components {
         ProfilePrivacy: {
             requestPolicy: components["schemas"]["RequestPolicy"];
             connectionsVisibility: components["schemas"]["ConnectionsVisibility"];
-        };
-        /** @description Target : Profil, Photo ou Banniere. */
-        ProfileReportRequest: {
-            target: components["schemas"]["NetworkReportTarget"];
-            reason: components["schemas"]["ReportReason"];
-            comment: null | string;
         };
         /** @description Bio (300 caractères), compétences (15 au plus), liens https (LinkedIn et GitHub sur leur domaine). */
         ProfileRequest: {
@@ -14299,75 +14185,6 @@ export interface operations {
             };
         };
     };
-    ReportProfile: {
-        parameters: {
-            query?: never;
-            header?: never;
-            path: {
-                handle: string;
-            };
-            cookie?: never;
-        };
-        requestBody: {
-            content: {
-                "application/json": components["schemas"]["ProfileReportRequest"];
-            };
-        };
-        responses: {
-            /** @description No Content */
-            204: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content?: never;
-            };
-            /** @description Bad Request */
-            400: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/problem+json": components["schemas"]["ProblemDetails"];
-                };
-            };
-            /** @description Forbidden */
-            403: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/problem+json": components["schemas"]["ProblemDetails"];
-                };
-            };
-            /** @description Not Found */
-            404: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/problem+json": components["schemas"]["ProblemDetails"];
-                };
-            };
-            /** @description Conflict */
-            409: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/problem+json": components["schemas"]["ProblemDetails"];
-                };
-            };
-            /** @description Too Many Requests */
-            429: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/problem+json": components["schemas"]["ProblemDetails"];
-                };
-            };
-        };
-    };
     GetMyProfile: {
         parameters: {
             query?: never;
@@ -16257,347 +16074,6 @@ export interface operations {
                 content: {
                     "application/json": components["schemas"]["PersonCard"][];
                 };
-            };
-            /** @description Bad Request */
-            400: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/problem+json": components["schemas"]["ProblemDetails"];
-                };
-            };
-            /** @description Forbidden */
-            403: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/problem+json": components["schemas"]["ProblemDetails"];
-                };
-            };
-            /** @description Not Found */
-            404: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/problem+json": components["schemas"]["ProblemDetails"];
-                };
-            };
-            /** @description Conflict */
-            409: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/problem+json": components["schemas"]["ProblemDetails"];
-                };
-            };
-            /** @description Too Many Requests */
-            429: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/problem+json": components["schemas"]["ProblemDetails"];
-                };
-            };
-        };
-    };
-    ListNetworkComments: {
-        parameters: {
-            query?: never;
-            header?: never;
-            path: {
-                id: string;
-            };
-            cookie?: never;
-        };
-        requestBody?: never;
-        responses: {
-            /** @description OK */
-            200: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": components["schemas"]["NetworkCommentDto"][];
-                };
-            };
-            /** @description Bad Request */
-            400: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/problem+json": components["schemas"]["ProblemDetails"];
-                };
-            };
-            /** @description Forbidden */
-            403: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/problem+json": components["schemas"]["ProblemDetails"];
-                };
-            };
-            /** @description Not Found */
-            404: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/problem+json": components["schemas"]["ProblemDetails"];
-                };
-            };
-            /** @description Conflict */
-            409: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/problem+json": components["schemas"]["ProblemDetails"];
-                };
-            };
-            /** @description Too Many Requests */
-            429: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/problem+json": components["schemas"]["ProblemDetails"];
-                };
-            };
-        };
-    };
-    CommentNetworkPost: {
-        parameters: {
-            query?: never;
-            header?: never;
-            path: {
-                id: string;
-            };
-            cookie?: never;
-        };
-        requestBody: {
-            content: {
-                "application/json": components["schemas"]["NetworkCommentRequest"];
-            };
-        };
-        responses: {
-            /** @description OK */
-            200: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": components["schemas"]["NetworkCommentDto"];
-                };
-            };
-            /** @description Bad Request */
-            400: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/problem+json": components["schemas"]["ProblemDetails"];
-                };
-            };
-            /** @description Forbidden */
-            403: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/problem+json": components["schemas"]["ProblemDetails"];
-                };
-            };
-            /** @description Not Found */
-            404: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/problem+json": components["schemas"]["ProblemDetails"];
-                };
-            };
-            /** @description Conflict */
-            409: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/problem+json": components["schemas"]["ProblemDetails"];
-                };
-            };
-            /** @description Too Many Requests */
-            429: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/problem+json": components["schemas"]["ProblemDetails"];
-                };
-            };
-        };
-    };
-    ReportNetworkPost: {
-        parameters: {
-            query?: never;
-            header?: never;
-            path: {
-                id: string;
-            };
-            cookie?: never;
-        };
-        requestBody: {
-            content: {
-                "application/json": components["schemas"]["NetworkReportRequest"];
-            };
-        };
-        responses: {
-            /** @description No Content */
-            204: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content?: never;
-            };
-            /** @description Bad Request */
-            400: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/problem+json": components["schemas"]["ProblemDetails"];
-                };
-            };
-            /** @description Forbidden */
-            403: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/problem+json": components["schemas"]["ProblemDetails"];
-                };
-            };
-            /** @description Not Found */
-            404: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/problem+json": components["schemas"]["ProblemDetails"];
-                };
-            };
-            /** @description Conflict */
-            409: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/problem+json": components["schemas"]["ProblemDetails"];
-                };
-            };
-            /** @description Too Many Requests */
-            429: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/problem+json": components["schemas"]["ProblemDetails"];
-                };
-            };
-        };
-    };
-    DeleteNetworkComment: {
-        parameters: {
-            query?: never;
-            header?: never;
-            path: {
-                id: string;
-            };
-            cookie?: never;
-        };
-        requestBody?: never;
-        responses: {
-            /** @description No Content */
-            204: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content?: never;
-            };
-            /** @description Bad Request */
-            400: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/problem+json": components["schemas"]["ProblemDetails"];
-                };
-            };
-            /** @description Forbidden */
-            403: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/problem+json": components["schemas"]["ProblemDetails"];
-                };
-            };
-            /** @description Not Found */
-            404: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/problem+json": components["schemas"]["ProblemDetails"];
-                };
-            };
-            /** @description Conflict */
-            409: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/problem+json": components["schemas"]["ProblemDetails"];
-                };
-            };
-            /** @description Too Many Requests */
-            429: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/problem+json": components["schemas"]["ProblemDetails"];
-                };
-            };
-        };
-    };
-    ReportNetworkComment: {
-        parameters: {
-            query?: never;
-            header?: never;
-            path: {
-                id: string;
-            };
-            cookie?: never;
-        };
-        requestBody: {
-            content: {
-                "application/json": components["schemas"]["NetworkReportRequest"];
-            };
-        };
-        responses: {
-            /** @description No Content */
-            204: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content?: never;
             };
             /** @description Bad Request */
             400: {

@@ -10,7 +10,6 @@ export type PersonCard = Schemas["PersonCard"];
 export type NetworkPost = Schemas["NetworkPost"];
 export type NetworkAuthor = Schemas["NetworkAuthor"];
 export type NetworkVisibility = Schemas["NetworkVisibility"];
-export type NetworkComment = Schemas["NetworkCommentDto"];
 export type RequestDto = Schemas["RequestDto"];
 export type SuggestionDto = Schemas["SuggestionDto"];
 export type ConnectionDto = Schemas["ConnectionDto"];

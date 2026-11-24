@@ -22,6 +22,7 @@ internal sealed class ProfileService(
     IDocumentProcessor processor,
     IFileStorage storage,
     IHourlyQuota quota,
+    FsmHub.Modules.Interactions.Contracts.IInteractions interactions,
     TimeProvider clock,
     ILogger<ProfileService> logger)
 {
@@ -101,8 +102,7 @@ internal sealed class ProfileService(
         var postCount = await db.Posts.AsNoTracking().CountAsync(p => p.AuthorId == user.Id && (
             self ? p.Status != NetworkPostStatus.Supprimee && p.Status != NetworkPostStatus.Retiree
                  : p.Status == NetworkPostStatus.Visible && (p.Visibility == NetworkVisibility.Fsm || connected)), ct);
-        var reported = !self && await db.Reports.AsNoTracking().AnyAsync(r => r.Active && r.ReporterId == caller.UserId
-            && r.TargetUserId == user.Id && r.TargetType == NetworkReportTarget.Profil, ct);
+        var reported = !self && (await interactions.ReportedByAsync(caller.UserId, NetworkContent.Module, nameof(NetworkReportTarget.Profil), [user.Id], ct)).Count > 0;
 
         var groupInfo = await people.CardsAsync(caller.UserId, [user.Id], ct, []);
         var classLabel = groupInfo.TryGetValue(user.Id, out var card) ? card.ClassLabel : null;
@@ -295,39 +295,6 @@ internal sealed class ProfileService(
         var cards = await people.CardsAsync(caller.UserId, ids, ct, hidden);
         return cards.Values.Where(c => c.Handle is not null)
             .OrderBy(c => c.Name, StringComparer.Create(new System.Globalization.CultureInfo("fr-FR"), true)).ToList();
-    }
-
-    /// <summary>Signaler un profil, sa photo ou sa bannière : file de l'administration (un signalement actif par compte et par cible).</summary>
-    public async Task ReportAsync(NetworkCaller caller, string handle, ProfileReportRequest request, CancellationToken ct)
-    {
-        if (request.Target is not (NetworkReportTarget.Profil or NetworkReportTarget.Photo or NetworkReportTarget.Banniere))
-        {
-            throw new NetworkException(400, "invalid_target", "Cible invalide.");
-        }
-
-        var (_, user) = await people.VisibleByHandleAsync(caller, handle, ct);
-        if (user.Id == caller.UserId)
-        {
-            throw new NetworkException(400, "own_profile", "Tu ne peux pas signaler ton propre profil.");
-        }
-
-        if (await db.Reports.AnyAsync(r => r.Active && r.TargetType == request.Target && r.TargetId == user.Id && r.ReporterId == caller.UserId, ct))
-        {
-            return;
-        }
-
-        db.Reports.Add(new Report
-        {
-            Id = Guid.CreateVersion7(clock.GetUtcNow()),
-            TargetType = request.Target,
-            TargetId = user.Id,
-            TargetUserId = user.Id,
-            ReporterId = caller.UserId,
-            Reason = request.Reason,
-            Comment = string.IsNullOrWhiteSpace(request.Comment) ? null : request.Comment.Trim(),
-            CreatedAt = clock.GetUtcNow(),
-        });
-        await db.SaveChangesAsync(ct);
     }
 }
 

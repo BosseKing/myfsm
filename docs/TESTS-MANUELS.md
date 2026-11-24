@@ -585,7 +585,10 @@ Seed : `etudiant.verifie` est connectée à `delegue`, `club.responsable` et `et
 
 16. Accueil → **Quoi de neuf, Yasmine ?** → texte (Markdown), jusqu'à 10 images, lien YouTube / Facebook (lecteur au
     clic), **Mes connexions / Toute la FSM** (mémorisé) → Publier → ✅ en tête du fil, filtre **Réseau**.
-17. **J'aime** → compteur ; clic sur le compteur → ✅ liste des personnes. **Commenter**, répondre à un commentaire.
+17. **J'aime** → compteur ; clic sur le compteur → ✅ liste des personnes. **Commenter**, répondre à un commentaire
+    (✅ le compteur « N commentaires » de la publication suit). Sur **sa** publication, menu ⋯ d'un commentaire d'un
+    autre → ✅ **Supprimer** (pas **Rétablir** : la modération reste à l'admin). Signaler deux fois le même
+    commentaire → ✅ « Tu as déjà signalé ce contenu ».
 18. Menu ⋯ de sa publication : **Modifier** (✅ « modifiée »), **Désactiver les commentaires** (✅ « Commentaires
     fermés »), **Supprimer**. Sur la publication d'un autre : **Signaler**, **Bloquer**.
 19. Limites : compte vérifié depuis moins de 24 h → ✅ 3 publications par jour au plus ; sinon 10 par heure, 30
@@ -596,6 +599,11 @@ Seed : `etudiant.verifie` est connectée à `delegue`, `club.responsable` et `et
 20. 3 comptes différents signalent une publication → ✅ elle disparaît partout (fil, profil, lien direct) sauf pour son
     auteur (« Masquée après des signalements ») et l'admin. Admin → **Modération → Réseau** → ✅ la publication, les
     motifs ; **Remettre en ligne** ou **Retirer** (motif obligatoire) ; ✅ journal en bas (qui, quand, quoi, pourquoi).
+20 bis. Même page, bloc **Commentaires** → ✅ le commentaire « Vends corrigés… » du seed (1 signalement, motif « Vente de
+    corrigés »), **Ouvrir** mène à la publication. **Rejeter les signalements** → ✅ il disparaît de la file, le journal
+    indique « Signalements classés · Commentaire ». Un commentaire signalé par 3 comptes → ✅ masqué pour les autres
+    (« Commentaire masqué… »), visible par son auteur et l'admin, dans la file avec **Rétablir** ; **Retirer** (motif)
+    → ✅ l'auteur reçoit « retiré par la modération ».
 21. Signaler une **photo** depuis le menu ⋯ d'un profil → Modération → Réseau → **Retirer la photo** → ✅ initiales.
 22. Admin → **Comptes** → ⋯ **Suspendre la publication** (24 h / 7 jours / 30 jours / date, motif) → ✅ badge
     « Publication suspendue jusqu'au … » ; le compte lit toujours tout, mais publier ou commenter → message avec la date

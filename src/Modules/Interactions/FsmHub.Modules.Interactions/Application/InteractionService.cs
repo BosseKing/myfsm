@@ -3,6 +3,7 @@ using FsmHub.Modules.Interactions.Contracts;
 using FsmHub.Modules.Interactions.Domain;
 using FsmHub.Modules.Network.Contracts;
 using Microsoft.EntityFrameworkCore;
+using Microsoft.Extensions.DependencyInjection;
 using Microsoft.Extensions.Logging;
 
 namespace FsmHub.Modules.Interactions.Application;
@@ -53,7 +54,7 @@ public sealed record CommentQueueItem(
 /// </summary>
 internal sealed partial class InteractionService(
     IInteractionsDb db,
-    IEnumerable<IInteractionModule> modules,
+    IServiceProvider services,
     IUserDirectory users,
     IProfileDirectory profiles,
     IBlockList blocks,
@@ -61,7 +62,11 @@ internal sealed partial class InteractionService(
     TimeProvider clock,
     ILogger<InteractionService> logger) : IInteractions
 {
-    private readonly Dictionary<string, IInteractionModule> _modules = modules.ToDictionary(m => m.Module, StringComparer.Ordinal);
+    // Modules résolus à la première utilisation : leurs services peuvent eux-mêmes dépendre d'IInteractions.
+    private Dictionary<string, IInteractionModule>? _resolved;
+
+    private Dictionary<string, IInteractionModule> _modules =>
+        _resolved ??= services.GetServices<IInteractionModule>().ToDictionary(m => m.Module, StringComparer.Ordinal);
 
     // ======================= Accès (par lots, absent = interdit) =======================
 
@@ -156,12 +161,13 @@ internal sealed partial class InteractionService(
         {
             var moderator = moderated.Contains(c.Id);
             var isMine = c.AuthorId == viewerId;
+            var canDelete = isMine || moderator || (access.TryGetValue(Ref(c), out var a) && a.CanDeleteComments);
             var author = people.TryGetValue(c.AuthorId, out var u)
                 ? new InteractionAuthor(c.AuthorId, $"{u.FirstName} {u.LastName}", u.Role, cards.GetValueOrDefault(c.AuthorId)?.Handle, cards.GetValueOrDefault(c.AuthorId)?.AvatarUrl)
                 : new InteractionAuthor(c.AuthorId, "Compte supprimé", string.Empty, null, null);
             return new InteractionComment(c.Id, c.ParentId, author,
                 c.Status == InteractionCommentStatus.Masque && !moderator && !isMine ? null : c.Body,
-                c.Status, c.CreatedAt, c.EditedAt, isMine, isMine || moderator,
+                c.Status, c.CreatedAt, c.EditedAt, isMine, canDelete,
                 !isMine && c.Status == InteractionCommentStatus.Visible && !mine.Contains(c.Id), mine.Contains(c.Id), moderator,
                 moderator ? c.ReportCount : 0);
         });
@@ -231,8 +237,8 @@ internal sealed partial class InteractionService(
     /// <summary>Suppression par l'auteur, ou par un modérateur (tracée).</summary>
     public async Task<InteractionThread> DeleteAsync(Guid viewerId, Guid commentId, CancellationToken ct)
     {
-        var (comment, moderator) = await LoadAsync(viewerId, commentId, ct);
-        if (comment.AuthorId != viewerId && !moderator)
+        var (comment, moderator, access) = await LoadAsync(viewerId, commentId, ct);
+        if (comment.AuthorId != viewerId && !moderator && !access.CanDeleteComments)
         {
             throw new InteractionException(403, "not_allowed", "Tu ne peux supprimer que tes commentaires.");
         }
@@ -254,7 +260,7 @@ internal sealed partial class InteractionService(
     /// <summary>Un signalement actif par compte ; masqué au 3e (les modérateurs le voient et décident).</summary>
     public async Task ReportCommentAsync(Guid viewerId, Guid commentId, InteractionReportRequest request, CancellationToken ct)
     {
-        var (comment, _) = await LoadAsync(viewerId, commentId, ct);
+        var (comment, _, _) = await LoadAsync(viewerId, commentId, ct);
         if (comment.AuthorId == viewerId)
         {
             throw new InteractionException(400, "own_comment", "Tu ne peux pas signaler ton propre commentaire.");
@@ -341,7 +347,7 @@ internal sealed partial class InteractionService(
     /// <summary>Retirer (motif), rétablir un commentaire masqué, ou rejeter ses signalements. Toujours tracé.</summary>
     public async Task ModerateCommentAsync(Guid viewerId, Guid commentId, string decision, CommentDecisionRequest request, CancellationToken ct)
     {
-        var (comment, moderator) = await LoadAsync(viewerId, commentId, ct);
+        var (comment, moderator, _) = await LoadAsync(viewerId, commentId, ct);
         if (!moderator)
         {
             throw new InteractionException(403, "not_moderator", "Réservé aux modérateurs de ce contenu.");
@@ -414,7 +420,7 @@ internal sealed partial class InteractionService(
         }).ToList();
     }
 
-    private async Task<(Comment Comment, bool Moderator)> LoadAsync(Guid viewerId, Guid commentId, CancellationToken ct)
+    private async Task<(Comment Comment, bool Moderator, ContentAccess Access)> LoadAsync(Guid viewerId, Guid commentId, CancellationToken ct)
     {
         var comment = await db.Comments.FirstOrDefaultAsync(c => c.Id == commentId && c.Status != InteractionCommentStatus.Supprime, ct) ?? throw NotFound();
         var access = await AccessAsync(viewerId, [Ref(comment)], ct);
@@ -424,7 +430,7 @@ internal sealed partial class InteractionService(
         }
 
         var moderator = (await ModeratedAsync(viewerId, [comment], access, ct)).Contains(comment.Id);
-        return (comment, moderator);
+        return (comment, moderator, access[Ref(comment)]);
     }
 
     private async Task DeactivateReportsAsync(string module, string type, Guid targetId, CancellationToken ct) =>
@@ -460,11 +466,15 @@ internal sealed partial class InteractionService(
         await db.Comments.AsNoTracking().Where(c => c.Module == module && c.ContentType == type && ids.Contains(c.ContentId) && c.Status == InteractionCommentStatus.Visible)
             .GroupBy(c => c.ContentId).Select(g => new { g.Key, Count = g.Count() }).ToDictionaryAsync(g => g.Key, g => g.Count, cancellationToken);
 
-    public async Task<IReadOnlyDictionary<Guid, ReportSummary>> ReportsAsync(string module, string type, IReadOnlyCollection<Guid> ids, CancellationToken cancellationToken = default)
+    public async Task<IReadOnlyList<ReportSummary>> OpenReportsAsync(string module, CancellationToken cancellationToken = default)
     {
-        var reports = await db.Reports.AsNoTracking().Where(r => r.Module == module && r.TargetType == type && ids.Contains(r.TargetId) && r.Active).ToListAsync(cancellationToken);
-        return reports.GroupBy(r => r.TargetId).ToDictionary(g => g.Key, g => new ReportSummary(g.Count(),
-            g.GroupBy(r => r.Reason.ToString()).ToDictionary(x => x.Key, x => x.Count()), g.Where(r => r.Comment is not null).Select(r => r.Comment!).ToList()));
+        var reports = await db.Reports.AsNoTracking().Where(r => r.Module == module && r.TargetType != InteractionRules.CommentType && r.Active)
+            .OrderByDescending(r => r.CreatedAt).Take(2000).ToListAsync(cancellationToken);
+        return reports.GroupBy(r => (r.TargetType, r.TargetId))
+            .Select(g => new ReportSummary(new ContentRef(module, g.Key.TargetType, g.Key.TargetId), g.Count(),
+                g.GroupBy(r => r.Reason.ToString()).ToDictionary(x => x.Key, x => x.Count()),
+                g.Where(r => r.Comment is not null).Select(r => r.Comment!).ToList(), g.Max(r => r.CreatedAt)))
+            .OrderByDescending(r => r.Count).ThenByDescending(r => r.LastAt).ToList();
     }
 
     public async Task<IReadOnlySet<Guid>> ReportedByAsync(Guid viewerId, string module, string type, IReadOnlyCollection<Guid> ids, CancellationToken cancellationToken = default) =>
@@ -493,10 +503,18 @@ internal sealed partial class InteractionService(
         await db.SaveChangesAsync(cancellationToken);
     }
 
-    public async Task<IReadOnlyList<ModerationEntry>> HistoryAsync(ContentRef target, CancellationToken cancellationToken = default) =>
-        (await db.Log.AsNoTracking().Where(l => l.Module == target.Module && l.TargetType == target.Type && l.TargetId == target.Id)
-            .OrderByDescending(l => l.CreatedAt).ToListAsync(cancellationToken))
-            .Select(l => new ModerationEntry(target, l.TargetUserId, l.ActorId, l.ActorName, l.Action, l.Reason, l.Note, l.CreatedAt)).ToList();
+    public async Task<IReadOnlyList<ModerationEntry>> HistoryAsync(string module, ContentRef? target, int take = 100, CancellationToken cancellationToken = default)
+    {
+        var query = db.Log.AsNoTracking().Where(l => l.Module == module);
+        if (target is not null)
+        {
+            query = query.Where(l => l.TargetType == target.Type && l.TargetId == target.Id);
+        }
+
+        return (await query.OrderByDescending(l => l.CreatedAt).Take(Math.Clamp(take, 1, 500)).ToListAsync(cancellationToken))
+            .Select(l => new ModerationEntry(new ContentRef(l.Module, l.TargetType, l.TargetId), l.TargetUserId, l.ActorId, l.ActorName,
+                l.Action, l.Reason, l.Note, l.CreatedAt)).ToList();
+    }
 
     public async Task<int> CommentQueueCountAsync(Guid viewerId, string module, CancellationToken cancellationToken = default) =>
         (await QueueAsync(viewerId, module, cancellationToken)).Count;

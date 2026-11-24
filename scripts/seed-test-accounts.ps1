@@ -562,8 +562,12 @@ if (@($existing.Body.items).Count -eq 0) {
     $null = Post-Network 'club.responsable' 'La finale de la compétition de robotique de l''an dernier, pour se motiver :' 'Fsm' 'https://www.youtube.com/watch?v=dQw4w9WgXcQ'
     $null = Post-Network 'etudiant.td2' 'Quelqu''un a les corrigés du TD 3 de circuits ? Je partage les miens en échange.' 'Connexions'
     foreach ($who in 'delegue', 'club.responsable', 'etudiant.td2') { $null = Invoke-Api PUT "$ApiUrl/api/network/posts/$p1/like" $null $tok[$who] }
-    $c = Invoke-Api POST "$ApiUrl/api/network/posts/$p1/comments" @{ body = 'Bravo ! Il sera prêt pour la compétition ?'; parentId = $null } $tok['delegue']
-    $null = Invoke-Api POST "$ApiUrl/api/network/posts/$p1/comments" @{ body = "On l'espère, il reste les capteurs à régler."; parentId = $c.Body.id } $tok['etudiant.verifie']
+    # Commentaires et signalements : moteur d'interactions (contenu « Network / Publication »).
+    $robotRef = @{ module = 'Network'; type = 'Publication'; id = $p1 }
+    $c = Invoke-Api POST "$ApiUrl/api/interactions/comments" @{ content = $robotRef; body = 'Bravo ! Il sera prêt pour la compétition ?'; parentId = $null } $tok['delegue']
+    Assert-Status $c 200 'Commentaire réseau'
+    $first = @($c.Body.comments) | Where-Object { $_.isMine } | Select-Object -Last 1
+    $null = Invoke-Api POST "$ApiUrl/api/interactions/comments" @{ content = $robotRef; body = "On l'espère, il reste les capteurs à régler."; parentId = $first.id } $tok['etudiant.verifie']
     $null = Invoke-Api PUT "$ApiUrl/api/network/posts/$p2/like" $null $tok['etudiant.verifie']
 }
 Write-Host '  6 connexions, 2 demandes en attente (reçue et envoyée par etudiant.verifie), 1 blocage (etudiant.verifie → etudiant.invite), 4 publications (Toute la FSM / Mes connexions)'
@@ -584,7 +588,21 @@ if ($robot) {
         $null = Invoke-Api PUT "$ApiUrl/api/network/posts/$($robot.id)/like" $null $tok[$who]
     }
 }
+# Un commentaire signalé une fois sous la publication du robot : bloc « Commentaires » de Administration → Modération
+# → Réseau (recréé ou de nouveau signalé à chaque exécution si l'admin l'a traité).
+if ($robot) {
+    $robotRef = @{ module = 'Network'; type = 'Publication'; id = $robot.id }
+    $thread = Invoke-Api POST "$ApiUrl/api/interactions/threads" @{ contents = @($robotRef) } $tok['etudiant.td2']
+    $spam = @(@($thread.Body)[0].comments) | Where-Object { $_.body -like 'Vends corrigés*' } | Select-Object -First 1
+    if (-not $spam) {
+        $ad = Invoke-Api POST "$ApiUrl/api/interactions/comments" @{ content = $robotRef; body = 'Vends corrigés de tous les TD, 20 DT, écrivez-moi.'; parentId = $null } $tok['etudiant.td2']
+        Assert-Status $ad 200 'Commentaire à modérer'
+        $spam = @($ad.Body.comments) | Where-Object { $_.isMine -and $_.body -like 'Vends corrigés*' } | Select-Object -First 1
+    }
+    $null = Invoke-Api POST "$ApiUrl/api/interactions/comments/$($spam.id)/reports" @{ reason = 'Inapproprie'; comment = 'Vente de corrigés' } $tok['club.responsable']
+}
 Write-Host '  etudiant.verifie : réglages par défaut, J''aime regroupés (3), commentaire et réponse, demande de connexion reçue'
+Write-Host '  réseau : 1 commentaire signalé (file Commentaires de Modération → Réseau)'
 
 
 $s = Invoke-Api POST "$ApiUrl/api/admin/users/$($ids.suspendu)/suspend" $null $adminToken

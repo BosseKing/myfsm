@@ -2,6 +2,7 @@ using FsmHub.IntegrationTests.Infrastructure;
 using FsmHub.Modules.Classroom.Infrastructure;
 using FsmHub.Modules.Interactions.Domain;
 using FsmHub.Modules.Interactions.Infrastructure;
+using FsmHub.Modules.Network.Infrastructure;
 using Microsoft.EntityFrameworkCore;
 using Microsoft.EntityFrameworkCore.Infrastructure;
 using Microsoft.EntityFrameworkCore.Migrations;
@@ -64,6 +65,68 @@ public sealed class InteractionsMigrationTests(EduPageApiFactory factory)
         // Anciennes tables supprimées.
         Assert.Equal(0, await classroom.Database.SqlQueryRaw<int>(
             "SELECT count(*)::int AS \"Value\" FROM information_schema.tables WHERE table_schema = 'classroom' AND table_name IN ('post_comments', 'comment_reports')").SingleAsync());
+    }
+
+    [Fact]
+    public async Task Network_comments_reports_and_log_move_with_their_ids()
+    {
+        var cs = await CreateEmptyDatabaseAsync();
+        await using var interactions = Create<InteractionsDbContext>(cs, (o, c) => InteractionsDbContext.Configure(o, c), o => new InteractionsDbContext(o));
+        await using var network = Create<NetworkDbContext>(cs, (o, c) => NetworkDbContext.Configure(o, c), o => new NetworkDbContext(o));
+        await interactions.Database.MigrateAsync();
+        await network.GetService<IMigrator>().MigrateAsync("StorageSizes");
+
+        var author = Guid.Parse("01a30000-0000-7000-8000-000000000100");
+        var reporters = Enumerable.Range(1, 3).Select(i => Guid.Parse($"01a30000-0000-7000-8000-00000000010{i}")).ToList();
+        var removed = Guid.Parse("01a30000-0000-7000-8000-000000000005");
+        var postReport = Guid.Parse("01a30000-0000-7000-8000-000000000201");
+        var log = Guid.Parse("01a30000-0000-7000-8000-000000000301");
+#pragma warning disable EF1002
+        await network.Database.ExecuteSqlRawAsync($"""
+            INSERT INTO network.posts (id, author_id, body, visibility, status, comments_enabled, like_count, comment_count, report_count, created_at) VALUES
+              ('{Post}', '{author}', 'Bonjour', 'Fsm', 'Visible', true, 0, 0, 1, now());
+            INSERT INTO network.post_comments (id, post_id, parent_id, author_id, body, status, report_count, created_at) VALUES
+              ('{Visible}', '{Post}', NULL, '{reporters[0]}', 'Salut', 'Visible', 0, now() - interval '3 hours'),
+              ('{Reply}', '{Post}', '{Visible}', '{author}', 'Merci', 'Visible', 0, now() - interval '2 hours'),
+              ('{Hidden}', '{Post}', NULL, '{reporters[1]}', 'Spam', 'Masque', 3, now() - interval '1 hour'),
+              ('{removed}', '{Post}', NULL, '{reporters[2]}', 'Injure', 'Retire', 0, now());
+            INSERT INTO network.reports (id, target_type, target_id, target_user_id, reporter_id, reason, comment, active, created_at) VALUES
+              ('{postReport}', 'Publication', '{Post}', '{author}', '{reporters[0]}', 'HorsSujet', 'Pub', true, now()),
+              ('01a30000-0000-7000-8000-000000000202', 'Commentaire', '{Hidden}', '{reporters[1]}', '{reporters[0]}', 'Inapproprie', NULL, true, now()),
+              ('01a30000-0000-7000-8000-000000000203', 'Commentaire', '{Hidden}', '{reporters[1]}', '{reporters[2]}', 'Inapproprie', NULL, true, now()),
+              ('01a30000-0000-7000-8000-000000000204', 'Commentaire', '{Hidden}', '{reporters[1]}', '{author}', 'Doublon', NULL, true, now()),
+              ('01a30000-0000-7000-8000-000000000205', 'Profil', '{author}', '{author}', '{reporters[2]}', 'Inapproprie', NULL, false, now());
+            INSERT INTO network.moderation_log (id, actor_id, actor_name, action, target_type, target_id, target_user_id, note, created_at) VALUES
+              ('{log}', NULL, 'Automatique', 'MasquageAutomatique', 'Commentaire', '{Hidden}', '{reporters[1]}', '3 signalements', now()),
+              ('01a30000-0000-7000-8000-000000000302', '{author}', 'Admin', 'Restauration', 'Publication', '{Post}', '{author}', NULL, now()),
+              ('01a30000-0000-7000-8000-000000000303', '{author}', 'Admin', 'SuspensionPublication', NULL, NULL, '{reporters[2]}', 'Spam', now());
+            """);
+#pragma warning restore EF1002
+
+        await network.Database.MigrateAsync();
+
+        Assert.Empty(await network.Database.GetPendingMigrationsAsync());
+        var comments = await interactions.Comments.AsNoTracking().Where(c => c.Module == "Network").OrderBy(c => c.CreatedAt).ToListAsync();
+        Assert.Equal([Visible, Reply, Hidden, removed], comments.Select(c => c.Id));
+        Assert.All(comments, c => Assert.Equal(("Publication", Post), (c.ContentType, c.ContentId)));
+        Assert.Equal(Visible, comments[1].ParentId);
+        Assert.Equal([InteractionCommentStatus.Visible, InteractionCommentStatus.Visible, InteractionCommentStatus.Masque, InteractionCommentStatus.Supprime],
+            comments.Select(c => c.Status));
+        // Signalements en attente intacts (mêmes identifiants, mêmes compteurs) ; ceux classés restent inactifs.
+        var reports = await interactions.Reports.AsNoTracking().Where(r => r.Module == "Network").ToListAsync();
+        Assert.Equal(5, reports.Count);
+        Assert.Equal(("Publication", Post, true, "Pub"), reports.Where(r => r.Id == postReport).Select(r => (r.TargetType, r.TargetId, r.Active, r.Comment)).Single());
+        Assert.Equal(3, reports.Count(r => r.Active && r.TargetType == InteractionRules.CommentType && r.TargetId == Hidden));
+        Assert.False(reports.Single(r => r.TargetType == "Profil").Active);
+        // Trace : mêmes identifiants, actions renommées comme celles du moteur ; suspension sur le compte.
+        var entries = await interactions.Log.AsNoTracking().Where(l => l.Module == "Network").ToDictionaryAsync(l => l.Id);
+        Assert.Equal((InteractionRules.CommentType, Hidden, "MasquageAutomatique"), (entries[log].TargetType, entries[log].TargetId, entries[log].Action));
+        Assert.Contains(entries.Values, l => l.TargetType == "Publication" && l.Action == "Retablissement");
+        Assert.Contains(entries.Values, l => l.TargetType == "Compte" && l.TargetId == reporters[2] && l.Action == "SuspensionPublication");
+        // Compteur de la publication recalculé (commentaires visibles), anciennes tables supprimées.
+        Assert.Equal(2, await network.Posts.Where(p => p.Id == Post).Select(p => p.CommentCount).SingleAsync());
+        Assert.Equal(0, await network.Database.SqlQueryRaw<int>(
+            "SELECT count(*)::int AS \"Value\" FROM information_schema.tables WHERE table_schema = 'network' AND table_name IN ('post_comments', 'reports', 'moderation_log')").SingleAsync());
     }
 
     private static T Create<T>(string cs, Action<DbContextOptionsBuilder, string> configure, Func<DbContextOptions<T>, T> build)

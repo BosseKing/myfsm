@@ -81,12 +81,6 @@ internal static partial class NetworkEndpoints
         g.MapGet("/{handle}/connections", async (ClaimsPrincipal u, People p, ProfileService s, string handle, CancellationToken ct) =>
                 TypedResults.Ok(await s.ConnectionsAsync(await Caller(u, p, ct), handle, ct)))
             .WithName("GetProfileConnections").WithSummary("Connexions du profil, selon son réglage (403 connections_hidden).");
-        g.MapPost("/{handle}/reports", async (ClaimsPrincipal u, People p, ProfileService s, string handle, ProfileReportRequest r, CancellationToken ct) =>
-            {
-                await s.ReportAsync(await Caller(u, p, ct), handle, r, ct);
-                return TypedResults.NoContent();
-            })
-            .WithName("ReportProfile").WithSummary("Signaler un profil, sa photo ou sa bannière (file de l'administration).");
 
         me.MapGet("/", async (ClaimsPrincipal u, People p, ProfileService s, CancellationToken ct) => TypedResults.Ok(await s.MineAsync(await Caller(u, p, ct), ct)))
             .WithName("GetMyProfile");
@@ -216,30 +210,6 @@ internal static partial class NetworkEndpoints
         g.MapGet("/posts/{id:guid}/likes", async (ClaimsPrincipal u, People p, NetworkPostService s, Guid id, CancellationToken ct) =>
                 TypedResults.Ok(await s.LikesAsync(await Caller(u, p, ct), id, ct)))
             .WithName("ListNetworkPostLikes");
-        g.MapGet("/posts/{id:guid}/comments", async (ClaimsPrincipal u, People p, NetworkPostService s, Guid id, CancellationToken ct) =>
-                TypedResults.Ok(await s.CommentsAsync(await Caller(u, p, ct), id, ct)))
-            .WithName("ListNetworkComments");
-        g.MapPost("/posts/{id:guid}/comments", async (ClaimsPrincipal u, People p, NetworkPostService s, Guid id, NetworkCommentRequest r, CancellationToken ct) =>
-                TypedResults.Ok(await s.CommentAsync(await Caller(u, p, ct), id, r, ct)))
-            .WithName("CommentNetworkPost").WithSummary("Réponse : ParentId (un seul niveau). 429 : 30 commentaires par heure.");
-        g.MapPost("/posts/{id:guid}/reports", async (ClaimsPrincipal u, People p, NetworkPostService s, Guid id, NetworkReportRequest r, CancellationToken ct) =>
-            {
-                await s.ReportPostAsync(await Caller(u, p, ct), id, r, ct);
-                return TypedResults.NoContent();
-            })
-            .WithName("ReportNetworkPost").WithSummary("Masquée automatiquement à 3 signalements de comptes différents.");
-        g.MapDelete("/comments/{id:guid}", async (ClaimsPrincipal u, People p, NetworkPostService s, Guid id, CancellationToken ct) =>
-            {
-                await s.DeleteCommentAsync(await Caller(u, p, ct), id, ct);
-                return TypedResults.NoContent();
-            })
-            .WithName("DeleteNetworkComment");
-        g.MapPost("/comments/{id:guid}/reports", async (ClaimsPrincipal u, People p, NetworkPostService s, Guid id, NetworkReportRequest r, CancellationToken ct) =>
-            {
-                await s.ReportCommentAsync(await Caller(u, p, ct), id, r, ct);
-                return TypedResults.NoContent();
-            })
-            .WithName("ReportNetworkComment");
     }
 
     // ======================= Modération (administration) =======================
@@ -248,7 +218,7 @@ internal static partial class NetworkEndpoints
     {
         g.MapGet("/moderation/network", async (ClaimsPrincipal u, People p, NetworkModerationService s, CancellationToken ct) =>
                 TypedResults.Ok(await s.QueueAsync(await Caller(u, p, ct), ct)))
-            .WithName("NetworkModerationQueue").WithSummary("Publications, commentaires, profils, photos et bannières signalés.");
+            .WithName("NetworkModerationQueue").WithSummary("Publications, profils, photos et bannières signalés (les commentaires : file du moteur d'interactions).");
         g.MapGet("/moderation/network/log", async (ClaimsPrincipal u, People p, NetworkModerationService s, CancellationToken ct) =>
                 TypedResults.Ok(await s.LogAsync(await Caller(u, p, ct), ct)))
             .WithName("NetworkModerationLog");

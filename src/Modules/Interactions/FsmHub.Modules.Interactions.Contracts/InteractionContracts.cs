@@ -7,8 +7,10 @@ public sealed record ContentRef(string Module, string Type, Guid Id);
 /// Droits d'un compte sur un contenu, décidés par le module propriétaire (jamais par le moteur).
 /// HideOnReports : le contenu est masqué automatiquement au 3e signalement (les annonces : non, l'administration décide).
 /// OwnerId : auteur du contenu (on ne signale pas son propre contenu). Label : libellé dans les files de modération.
+/// CanDeleteComments : supprimer les commentaires des autres sans être modérateur (réseau : l'auteur de la publication).
 /// </summary>
-public sealed record ContentAccess(bool CanView, bool CanComment, bool CanModerate, Guid? OwnerId, bool HideOnReports = true, string? Label = null);
+public sealed record ContentAccess(
+    bool CanView, bool CanComment, bool CanModerate, Guid? OwnerId, bool HideOnReports = true, string? Label = null, bool CanDeleteComments = false);
 
 /// <summary>Commentaire, tel que le moteur le décrit aux modules (notifications, compteurs).</summary>
 public sealed record CommentEvent(Guid CommentId, ContentRef Content, Guid AuthorId, Guid? ParentId, Guid? ParentAuthorId, Guid? ActorId);
@@ -62,7 +64,7 @@ public interface IInteractionModule
 }
 
 /// <summary>Signalements actifs d'un contenu (files de modération des modules).</summary>
-public sealed record ReportSummary(int Count, IReadOnlyDictionary<string, int> Reasons, IReadOnlyList<string> Comments);
+public sealed record ReportSummary(ContentRef Content, int Count, IReadOnlyDictionary<string, int> Reasons, IReadOnlyList<string> Comments, DateTimeOffset LastAt);
 
 /// <summary>Trace de modération (qui, quand, quoi, pourquoi), commune à tous les modules.</summary>
 public sealed record ModerationEntry(
@@ -74,8 +76,8 @@ public interface IInteractions
     /// <summary>Commentaires visibles par contenu.</summary>
     Task<IReadOnlyDictionary<Guid, int>> CommentCountsAsync(string module, string type, IReadOnlyCollection<Guid> ids, CancellationToken cancellationToken = default);
 
-    /// <summary>Signalements actifs par contenu (absent : aucun).</summary>
-    Task<IReadOnlyDictionary<Guid, ReportSummary>> ReportsAsync(string module, string type, IReadOnlyCollection<Guid> ids, CancellationToken cancellationToken = default);
+    /// <summary>Contenus de ce module ayant des signalements actifs (hors commentaires, qui ont leur file), les plus signalés d'abord.</summary>
+    Task<IReadOnlyList<ReportSummary>> OpenReportsAsync(string module, CancellationToken cancellationToken = default);
 
     /// <summary>Contenus de cette liste que ce compte a déjà signalés (signalement actif).</summary>
     Task<IReadOnlySet<Guid>> ReportedByAsync(Guid viewerId, string module, string type, IReadOnlyCollection<Guid> ids, CancellationToken cancellationToken = default);
@@ -85,7 +87,8 @@ public interface IInteractions
 
     Task LogAsync(ModerationEntry entry, CancellationToken cancellationToken = default);
 
-    Task<IReadOnlyList<ModerationEntry>> HistoryAsync(ContentRef target, CancellationToken cancellationToken = default);
+    /// <summary>Trace d'un contenu, ou (target null) dernières actions du module ; la plus récente d'abord.</summary>
+    Task<IReadOnlyList<ModerationEntry>> HistoryAsync(string module, ContentRef? target, int take = 100, CancellationToken cancellationToken = default);
 
     /// <summary>Commentaires masqués ou signalés de ce module que ce compte peut modérer (badge de la file).</summary>
     Task<int> CommentQueueCountAsync(Guid viewerId, string module, CancellationToken cancellationToken = default);

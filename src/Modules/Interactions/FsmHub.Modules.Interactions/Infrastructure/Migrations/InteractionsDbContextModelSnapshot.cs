@@ -151,6 +151,9 @@ namespace FsmHub.Modules.Interactions.Infrastructure.Migrations
                     b.HasKey("Id")
                         .HasName("pk_moderation_log");
 
+                    b.HasIndex("Module", "CreatedAt")
+                        .HasDatabaseName("ix_moderation_log_module_created_at");
+
                     b.HasIndex("Module", "TargetType", "TargetId", "CreatedAt")
                         .HasDatabaseName("ix_moderation_log_module_target_type_target_id_created_at");
 

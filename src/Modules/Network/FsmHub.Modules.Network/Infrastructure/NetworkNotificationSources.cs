@@ -1,6 +1,6 @@
+using FsmHub.Modules.Interactions.Contracts;
 using FsmHub.Modules.Network.Application;
 using FsmHub.Modules.Notifications.Contracts;
-using Microsoft.EntityFrameworkCore;
 
 namespace FsmHub.Modules.Network.Infrastructure;
 
@@ -9,7 +9,7 @@ namespace FsmHub.Modules.Network.Infrastructure;
 /// masquée, ni « Mes connexions » sans connexion), profil visible (compte actif, pas de blocage), file de
 /// modération non vide (administration).
 /// </summary>
-internal sealed class NetworkNotificationSources(People people, NetworkPostService posts, INetworkDb db) : INotificationSourceProvider
+internal sealed class NetworkNotificationSources(People people, NetworkPostService posts, IInteractions interactions) : INotificationSourceProvider
 {
     public string Module => NetworkNotifications.Module;
 
@@ -34,7 +34,8 @@ internal sealed class NetworkNotificationSources(People people, NetworkPostServi
                 "Post" => Guid.TryParse(source.Id, out var postId) && await posts.CanReadAsync(caller, postId, cancellationToken),
                 "Profile" => Guid.TryParse(source.Id, out var userId) && !hidden.Contains(userId)
                     && await people.UserAsync(userId, cancellationToken) is { IsActive: true, IsVerified: true },
-                "Queue" => caller.IsAdmin && await db.Reports.AnyAsync(r => r.Active, cancellationToken),
+                "Queue" => caller.IsAdmin && ((await interactions.OpenReportsAsync(Module, cancellationToken)).Count > 0
+                    || await interactions.CommentQueueCountAsync(viewerId, Module, cancellationToken) > 0),
                 _ => false,
             };
             if (ok)

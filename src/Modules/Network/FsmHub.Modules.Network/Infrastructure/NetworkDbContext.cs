@@ -16,9 +16,6 @@ internal sealed class NetworkDbContext(DbContextOptions<NetworkDbContext> option
     public DbSet<Post> Posts => Set<Post>();
     public DbSet<PostImage> Images => Set<PostImage>();
     public DbSet<PostLike> Likes => Set<PostLike>();
-    public DbSet<Comment> Comments => Set<Comment>();
-    public DbSet<Report> Reports => Set<Report>();
-    public DbSet<ModerationEntry> Log => Set<ModerationEntry>();
 
     protected override void OnModelCreating(ModelBuilder modelBuilder)
     {
@@ -99,42 +96,6 @@ internal sealed class NetworkDbContext(DbContextOptions<NetworkDbContext> option
             b.ToTable("post_likes");
             b.HasKey(l => new { l.PostId, l.UserId });
             b.HasIndex(l => new { l.PostId, l.CreatedAt });
-        });
-
-        modelBuilder.Entity<Comment>(b =>
-        {
-            b.ToTable("post_comments");
-            b.HasKey(c => c.Id);
-            b.Property(c => c.Id).ValueGeneratedNever();
-            b.Property(c => c.Body).HasMaxLength(NetworkLimits.CommentMax);
-            b.Property(c => c.Status).HasConversion<string>().HasMaxLength(10);
-            b.HasIndex(c => new { c.PostId, c.CreatedAt });
-            b.HasIndex(c => new { c.AuthorId, c.CreatedAt });
-        });
-
-        modelBuilder.Entity<Report>(b =>
-        {
-            b.ToTable("reports");
-            b.HasKey(r => r.Id);
-            b.Property(r => r.Id).ValueGeneratedNever();
-            b.Property(r => r.TargetType).HasConversion<string>().HasMaxLength(12);
-            b.Property(r => r.Reason).HasConversion<string>().HasMaxLength(24);
-            b.Property(r => r.Comment).HasMaxLength(NetworkLimits.ReasonMax);
-            b.HasIndex(r => new { r.TargetType, r.TargetId, r.ReporterId }).IsUnique().HasFilter("active");
-            b.HasIndex(r => new { r.Active, r.CreatedAt });
-        });
-
-        modelBuilder.Entity<ModerationEntry>(b =>
-        {
-            b.ToTable("moderation_log");
-            b.HasKey(l => l.Id);
-            b.Property(l => l.Id).ValueGeneratedNever();
-            b.Property(l => l.ActorName).HasMaxLength(200);
-            b.Property(l => l.Action).HasConversion<string>().HasMaxLength(24);
-            b.Property(l => l.TargetType).HasConversion<string>().HasMaxLength(12);
-            b.Property(l => l.Note).HasMaxLength(NetworkLimits.ReasonMax + 100);
-            b.HasIndex(l => new { l.TargetUserId, l.CreatedAt });
-            b.HasIndex(l => l.CreatedAt);
         });
     }
 

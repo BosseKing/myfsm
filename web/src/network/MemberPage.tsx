@@ -195,7 +195,7 @@ function RelationActions({ p }: { p: ProfileView }) {
   });
   const report = useMutation({
     mutationFn: (v: { reason: Schemas["ReportReason"]; comment: string | null }) =>
-      call(api.POST("/api/profiles/{handle}/reports", { params: { path: { handle: p.handle } }, body: { target: reporting ?? "Profil", ...v } })),
+      call(api.POST("/api/interactions/reports", { body: { content: { module: "Network", type: reporting ?? "Profil", id: p.userId }, ...v } })),
     onSuccess: () => { setReporting(null); toast("Merci, ton signalement a été transmis à l'administration."); },
   });
   const name = `${p.firstName} ${p.lastName}`;

@@ -9,20 +9,21 @@ import { Icon } from "../components/Icon";
 import { Modal } from "../components/Modal";
 import { PersonAvatar } from "../components/Social";
 import { Button, ErrorAlert } from "../components/ui";
+import { CommentQueue } from "../interactions/Comments";
 import { formatDate, formatDateTime } from "../format";
 import { postPath, profilePath } from "./network";
 
 type Item = Schemas["NetworkReportedItem"];
 
-const TARGET_LABELS: Record<Item["targetType"], string> = {
-  Publication: "Publication", Commentaire: "Commentaire", Profil: "Profil", Photo: "Photo de profil", Banniere: "Bannière",
+const TARGET_LABELS: Record<string, string> = {
+  Publication: "Publication", Comment: "Commentaire", Profil: "Profil", Photo: "Photo de profil", Banniere: "Bannière", Compte: "Compte",
 };
-const ACTION_LABELS: Record<Schemas["NetworkAction"], string> = {
-  MasquageAutomatique: "Masquage automatique", Retrait: "Retrait", Restauration: "Remise en ligne",
-  SignalementsIgnores: "Signalements classés", SuspensionPublication: "Publication suspendue", FinSuspension: "Fin de suspension",
+const ACTION_LABELS: Record<string, string> = {
+  MasquageAutomatique: "Masquage automatique", Retrait: "Retrait", Retablissement: "Remise en ligne", Suppression: "Suppression",
+  SignalementsRejetes: "Signalements classés", SuspensionPublication: "Publication suspendue", FinSuspension: "Fin de suspension",
 };
 
-/** Modération du réseau : publications, commentaires, profils, photos et bannières signalés ; journal. */
+/** Modération du réseau : publications, profils, photos et bannières signalés ; commentaires (moteur d'interactions) ; journal. */
 export function NetworkModerationQueue() {
   const queryClient = useQueryClient();
   const queue = useQuery({ queryKey: ["moderation", "network"], queryFn: () => call(api.GET("/api/moderation/network")), retry: false });
@@ -33,15 +34,19 @@ export function NetworkModerationQueue() {
       {queue.isPending ? <SkeletonRows count={3} /> : queue.isError ? <ErrorAlert error={queue.error} />
         : queue.data.length === 0 ? <EmptyState icon="check" title="Rien à modérer">Aucun contenu du réseau signalé.</EmptyState>
           : <div className="res-list">{queue.data.map((i) => <QueueItem key={`${i.targetType}-${i.targetId}`} item={i} onDone={refresh} />)}</div>}
+      <section>
+        <h2 className="feed-section-title">Commentaires</h2>
+        <CommentQueue module="Network" linkTo={(c) => (c.type === "Publication" ? `${postPath(c.id)}#commentaires` : null)} />
+      </section>
       {log.data && log.data.length > 0 && (
         <section>
           <h2 className="feed-section-title">Journal</h2>
           <ul className="row-list">
-            {log.data.slice(0, 30).map((l) => (
-              <li key={l.id} className="row-item">
+            {log.data.slice(0, 30).map((l, i) => (
+              <li key={`${l.createdAt}-${i}`} className="row-item">
                 <div className="row-main">
-                  <p className="row-title"><strong>{ACTION_LABELS[l.action]}</strong>{l.targetType && <span className="badge">{TARGET_LABELS[l.targetType]}</span>}</p>
-                  <p className="row-sub">{l.person.name} · par {l.actorName} · {formatDateTime(l.createdAt)}{l.note ? ` · « ${l.note} »` : ""}</p>
+                  <p className="row-title"><strong>{ACTION_LABELS[l.action] ?? l.action}</strong><span className="badge">{TARGET_LABELS[l.targetType] ?? l.targetType}</span></p>
+                  <p className="row-sub">{l.person ? `${l.person.name} · ` : ""}par {l.actorName} · {formatDateTime(l.createdAt)}{l.note ? ` · « ${l.note} »` : ""}</p>
                 </div>
               </li>
             ))}

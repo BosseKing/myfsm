@@ -222,12 +222,48 @@ public sealed class NotificationsTests(FsmHubApiFactory factory) : IAsyncLifetim
         var author = await StudentAsync();
         var commenter = await StudentAsync();
         var post = await NetworkPostAsync(author);
-        var comment = await OkAsync<NetworkCommentDto>(await Send(HttpMethod.Post, $"/api/network/posts/{post.Id}/comments", commenter.AccessToken, new NetworkCommentRequest("Super", null)));
+        var thread = await OkAsync<FsmHub.Modules.Interactions.Application.InteractionThread>(await Send(HttpMethod.Post, "/api/interactions/comments", commenter.AccessToken,
+            new FsmHub.Modules.Interactions.Application.NewCommentRequest(new("Network", "Publication", post.Id), "Super", null)));
+        var comment = thread.Comments.Single();
         Assert.EndsWith("a commenté ta publication", (await WaitForAsync(author, NotificationKind.PostCommented)).Text);
 
-        await Send(HttpMethod.Post, $"/api/network/posts/{post.Id}/comments", author.AccessToken, new NetworkCommentRequest("Merci", comment.Id));
+        await Send(HttpMethod.Post, "/api/interactions/comments", author.AccessToken,
+            new FsmHub.Modules.Interactions.Application.NewCommentRequest(new("Network", "Publication", post.Id), "Merci", comment.Id));
         Assert.EndsWith("a répondu à ton commentaire", (await WaitForAsync(commenter, NotificationKind.CommentReplied)).Text);
         await AssertNoneAsync(author, NotificationKind.CommentReplied);
+    }
+
+    /// <summary>
+    /// Notification « commentaire » telle que l'ancien code du réseau l'enregistrait (avant le moteur d'interactions) :
+    /// sa source est la publication, pas le commentaire ; elle reste ouvrable après la migration.
+    /// </summary>
+    [Fact]
+    public async Task A_comment_notification_created_before_the_interactions_migration_stays_openable()
+    {
+        var author = await StudentAsync();
+        var commenter = await StudentAsync();
+        var post = await NetworkPostAsync(author);
+        var id = Guid.CreateVersion7();
+        var url = $"/reseau/publications/{post.Id}#commentaires";
+        using (var scope = factory.Services.CreateScope())
+        {
+            var db = scope.ServiceProvider.GetRequiredService<NotificationsDbContext>();
+            var now = DateTimeOffset.UtcNow;
+            db.Notifications.Add(new Notification
+            {
+                Id = id, RecipientId = author.User.Id, Kind = NotificationKind.PostCommented,
+                Category = NotificationRules.CategoryOf(NotificationKind.PostCommented, false), GroupKey = $"comment:{post.Id:N}",
+                SourceModule = "Network", SourceType = "Post", SourceId = post.Id.ToString(), Url = url,
+                ActorIds = [commenter.User.Id], ActorCount = 1, EventCount = 1, CreatedAt = now, UpdatedAt = now,
+            });
+            await db.SaveChangesAsync();
+        }
+
+        var listed = (await ListAsync(author)).Single(n => n.Id == id);
+        Assert.False(listed.Unavailable);
+        var opened = await OkAsync<OpenResult>(await Send(HttpMethod.Post, $"/api/notifications/{id}/open", author.AccessToken));
+        Assert.False(opened.Unavailable);
+        Assert.Equal(url, opened.Url);
     }
 
     [Fact]
@@ -260,7 +296,8 @@ public sealed class NotificationsTests(FsmHubApiFactory factory) : IAsyncLifetim
         var author = await StudentAsync();
         var commenter = await StudentAsync();
         var post = await NetworkPostAsync(author);
-        await Send(HttpMethod.Post, $"/api/network/posts/{post.Id}/comments", commenter.AccessToken, new NetworkCommentRequest("Hello", null));
+        await Send(HttpMethod.Post, "/api/interactions/comments", commenter.AccessToken,
+            new FsmHub.Modules.Interactions.Application.NewCommentRequest(new("Network", "Publication", post.Id), "Hello", null));
         var n = await WaitForAsync(author, NotificationKind.PostCommented);
         await Send(HttpMethod.Delete, $"/api/network/posts/{post.Id}", author.AccessToken);
         var after = (await ListAsync(author)).Single(x => x.Id == n.Id);
@@ -505,7 +542,8 @@ public sealed class NotificationsTests(FsmHubApiFactory factory) : IAsyncLifetim
         for (var i = 0; i < ModerationRules.ReportsToHide; i++)
         {
             var reporter = await StudentAsync();
-            await Send(HttpMethod.Post, $"/api/network/posts/{post.Id}/reports", reporter.AccessToken, new NetworkReportRequest(ReportReason.Inapproprie, null));
+            await Send(HttpMethod.Post, "/api/interactions/reports", reporter.AccessToken,
+                new FsmHub.Modules.Interactions.Application.InteractionContentReport(new("Network", "Publication", post.Id), ReportReason.Inapproprie, null));
         }
 
         Assert.Contains("masqué après plusieurs signalements", (await WaitForAsync(author, NotificationKind.ContentHidden)).Text);

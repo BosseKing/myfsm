@@ -187,7 +187,7 @@ function DiscoverClubs() {
 function DelegateCard() {
   const pending = useQuery({ queryKey: ["delegate", "pending"], queryFn: () => call(api.GET("/api/delegate/students", { params: { query: { verified: false } } })) });
   const resources = useQuery({ queryKey: ["resources", "moderation"], queryFn: () => call(api.GET("/api/resources/moderation")) });
-  const comments = useQuery({ queryKey: ["moderation", "comments"], queryFn: () => call(api.GET("/api/moderation/comments")) });
+  const comments = useQuery({ queryKey: ["interactions", "queue", "Announcements", ""], queryFn: () => call(api.GET("/api/interactions/comments/queue", { params: { query: { module: "Announcements" } } })) });
   const toValidate = pending.data?.length ?? 0;
   const toModerate = (resources.data?.length ?? 0) + (comments.data?.length ?? 0);
   return (

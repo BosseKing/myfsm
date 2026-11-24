@@ -195,6 +195,60 @@ public sealed class InteractionsMigrationTests(EduPageApiFactory factory)
             "SELECT count(*)::int AS \"Value\" FROM information_schema.tables WHERE table_schema = 'communities' AND table_name IN ('post_comments', 'community_reports')").SingleAsync());
     }
 
+    [Fact]
+    public async Task Announcement_comments_reports_and_log_move_with_their_ids()
+    {
+        var cs = await CreateEmptyDatabaseAsync();
+        await using var interactions = Create<InteractionsDbContext>(cs, (o, c) => InteractionsDbContext.Configure(o, c), o => new InteractionsDbContext(o));
+        await using var announcements = Create<FsmHub.Modules.Announcements.Infrastructure.AnnouncementsDbContext>(cs,
+            (o, c) => FsmHub.Modules.Announcements.Infrastructure.AnnouncementsDbContext.Configure(o, c), o => new FsmHub.Modules.Announcements.Infrastructure.AnnouncementsDbContext(o));
+        await interactions.Database.MigrateAsync();
+        await announcements.GetService<IMigrator>().MigrateAsync("AnnouncementSearch");
+
+        var author = Guid.Parse("01a50000-0000-7000-8000-000000000100");
+        var u = Enumerable.Range(1, 3).Select(i => Guid.Parse($"01a50000-0000-7000-8000-00000000010{i}")).ToList();
+        var byAuthor = Guid.Parse("01a50000-0000-7000-8000-000000000005");
+        var removed = Guid.Parse("01a50000-0000-7000-8000-000000000006");
+#pragma warning disable EF1002
+        await announcements.Database.ExecuteSqlRawAsync($"""
+            INSERT INTO announcements.announcements (id, author_id, author_first_name, author_last_name, author_role, title, body, category, is_important,
+                comments_enabled, status, report_count, comment_count, created_at, updated_at) VALUES
+              ('{Post}', '{author}', 'Amel', 'Prof', 'Enseignant', 'Examen', 'Salle 102', 'Examen', false, true, 'Visible', 2, 0, now(), now());
+            INSERT INTO announcements.comments (id, announcement_id, parent_id, author_id, author_first_name, author_last_name, author_role, author_program, author_level,
+                body, status, report_count, created_at, updated_at) VALUES
+              ('{Visible}', '{Post}', NULL, '{u[0]}', 'A', 'B', 'Etudiant', 'LEEA', 1, 'Quelle heure ?', 'Visible', 0, now() - interval '4 hours', now()),
+              ('{Reply}', '{Post}', '{Visible}', '{author}', 'Amel', 'Prof', 'Enseignant', NULL, NULL, '9 h', 'Visible', 0, now() - interval '3 hours', now()),
+              ('{Hidden}', '{Post}', NULL, '{u[1]}', 'C', 'D', 'Etudiant', 'LEEA', 1, 'Spam', 'Masque', 3, now() - interval '2 hours', now()),
+              ('{byAuthor}', '{Post}', NULL, '{u[2]}', 'E', 'F', 'Etudiant', 'LEEA', 1, 'Hors sujet', 'SupprimeParAuteurAnnonce', 0, now() - interval '1 hour', now()),
+              ('{removed}', '{Post}', NULL, '{u[2]}', 'E', 'F', 'Etudiant', 'LEEA', 1, 'Insulte', 'Retire', 0, now(), now());
+            INSERT INTO announcements.content_reports (id, target_type, target_id, reporter_id, reason, comment, created_at, active) VALUES
+              ('01a50000-0000-7000-8000-000000000201', 'Annonce', '{Post}', '{u[0]}', 'HorsSujet', 'Pas officiel', now(), true),
+              ('01a50000-0000-7000-8000-000000000202', 'Annonce', '{Post}', '{u[1]}', 'HorsSujet', NULL, now(), true),
+              ('01a50000-0000-7000-8000-000000000203', 'Commentaire', '{Hidden}', '{u[0]}', 'Inapproprie', NULL, now(), true);
+            INSERT INTO announcements.moderation_actions (id, target_type, target_id, moderator_id, moderator_name, action, reason, note, created_at) VALUES
+              ('01a50000-0000-7000-8000-000000000301', 'Commentaire', '{removed}', '{author}', 'Karim D. (délégué)', 'Retrait', 'Inapproprie', 'Propos insultants', now()),
+              ('01a50000-0000-7000-8000-000000000302', 'Commentaire', '{byAuthor}', '{author}', 'Amel Prof', 'SuppressionParAuteur', NULL, NULL, now());
+            """);
+#pragma warning restore EF1002
+
+        await announcements.Database.MigrateAsync();
+
+        Assert.Empty(await announcements.Database.GetPendingMigrationsAsync());
+        var comments = await interactions.Comments.AsNoTracking().Where(c => c.Module == "Announcements").OrderBy(c => c.CreatedAt).ToListAsync();
+        Assert.Equal([Visible, Reply, Hidden, byAuthor, removed], comments.Select(c => c.Id));
+        Assert.All(comments, c => Assert.Equal(("Annonce", Post), (c.ContentType, c.ContentId)));
+        Assert.Equal((InteractionCommentStatus.Supprime, CommentDeletedBy.AuteurContenu), (comments[3].Status, comments[3].DeletedBy));
+        Assert.Equal((CommentDeletedBy.Moderation, "Propos insultants"), (comments[4].DeletedBy, comments[4].RemovalReason));
+        // Signalements en attente intacts (annonce : jamais masquée), trace recopiée avec les actions du moteur.
+        var reports = await interactions.Reports.AsNoTracking().Where(r => r.Module == "Announcements" && r.Active).ToListAsync();
+        Assert.Equal(2, reports.Count(r => r.TargetType == "Annonce" && r.TargetId == Post));
+        Assert.Equal(1, reports.Count(r => r.TargetType == "Comment" && r.TargetId == Hidden));
+        Assert.Equal(["Retrait", "Suppression"], await interactions.Log.Where(l => l.Module == "Announcements").OrderBy(l => l.Id).Select(l => l.Action).ToListAsync());
+        Assert.Equal(2, await announcements.Announcements.Where(a => a.Id == Post).Select(a => a.CommentCount).SingleAsync());
+        Assert.Equal(0, await announcements.Database.SqlQueryRaw<int>(
+            "SELECT count(*)::int AS \"Value\" FROM information_schema.tables WHERE table_schema = 'announcements' AND table_name IN ('comments', 'content_reports', 'moderation_actions')").SingleAsync());
+    }
+
     private static T Create<T>(string cs, Action<DbContextOptionsBuilder, string> configure, Func<DbContextOptions<T>, T> build)
         where T : DbContext
     {

@@ -3,13 +3,17 @@ using System.Text;
 using FsmHub.Modules.Announcements.Domain;
 using FsmHub.Modules.Groups.Contracts;
 using FsmHub.Modules.Identity.Contracts;
+using FsmHub.Modules.Interactions.Contracts;
 using FsmHub.SharedKernel.Abstractions;
 using Microsoft.EntityFrameworkCore;
 using Microsoft.Extensions.Logging;
 
 namespace FsmHub.Modules.Announcements.Application;
 
-/// <summary>Annonces : publication ciblée, pièces jointes, modification avec historique, signalements (file admin).</summary>
+/// <summary>
+/// Annonces : publication ciblée, pièces jointes, modification avec historique, file admin des annonces signalées.
+/// Commentaires, signalements et trace : moteur d'interactions (AnnouncementInteractions).
+/// </summary>
 internal sealed partial class AnnouncementService(
     IAnnouncementsDb db,
     IDocumentProcessor processor,
@@ -18,6 +22,7 @@ internal sealed partial class AnnouncementService(
     IGroupLookup groups,
     IUserDirectory users,
     AnnouncementNotifications notifications,
+    IInteractions interactions,
     TimeProvider clock,
     ILogger<AnnouncementService> logger)
 {
@@ -76,6 +81,19 @@ internal sealed partial class AnnouncementService(
         return a.Status == AnnouncementStatus.Visible && await VisibleTo(caller).AnyAsync(x => x.Id == id, ct) ? a : throw NotFound();
     }
 
+    /// <summary>Mêmes règles que LoadReadableAsync, par lots (moteur d'interactions).</summary>
+    internal async Task<List<Announcement>> ReadableManyAsync(Caller caller, IReadOnlyCollection<Guid> ids, CancellationToken ct)
+    {
+        var rows = await db.Announcements.AsNoTracking().Where(a => ids.Contains(a.Id) && a.Status != AnnouncementStatus.Supprimee).ToListAsync(ct);
+        if (caller.IsAdmin)
+        {
+            return rows;
+        }
+
+        var visible = (await VisibleTo(caller).Where(a => ids.Contains(a.Id)).Select(a => a.Id).ToListAsync(ct)).ToHashSet();
+        return rows.Where(a => a.AuthorId == caller.UserId || visible.Contains(a.Id)).ToList();
+    }
+
     // ======================= Consultation =======================
 
     public async Task<PublishOptions> OptionsAsync(Caller caller, CancellationToken ct)
@@ -111,14 +129,15 @@ internal sealed partial class AnnouncementService(
         var a = await LoadReadableAsync(caller, id, ct);
         var now = clock.GetUtcNow();
         var isMine = a.AuthorId == caller.UserId;
-        var reportedByMe = await db.Reports.AnyAsync(
-            r => r.TargetType == ReportedContent.Annonce && r.TargetId == id && r.ReporterId == caller.UserId && r.Active, ct);
+        var target = AnnouncementContent.Ref(id);
+        var reportedByMe = (await interactions.ReportedByAsync(caller.UserId, AnnouncementContent.Module, AnnouncementContent.Type, [id], ct)).Count > 0;
+        var reportCount = isMine || caller.IsAdmin
+            ? (await interactions.OpenReportsAsync(AnnouncementContent.Module, cancellationToken: ct)).FirstOrDefault(r => r.Content == target)?.Count ?? 0
+            : 0;
         string? removal = null;
         if (a.Status == AnnouncementStatus.Retiree)
         {
-            removal = await db.Moderation.AsNoTracking()
-                .Where(m => m.TargetType == ReportedContent.Annonce && m.TargetId == id && m.Action == ModerationActionType.Retrait)
-                .OrderByDescending(m => m.CreatedAt).Select(m => m.Note).FirstOrDefaultAsync(ct);
+            removal = (await interactions.HistoryAsync(AnnouncementContent.Module, target, 20, ct)).FirstOrDefault(m => m.Action == "Retrait")?.Note;
         }
 
         var online = a.Status == AnnouncementStatus.Visible;
@@ -132,7 +151,7 @@ internal sealed partial class AnnouncementService(
             online && a.CommentsEnabled,
             isMine && online,
             caller.IsAdmin,
-            isMine || caller.IsAdmin ? a.ReportCount : 0,
+            reportCount,
             reportedByMe,
             removal);
     }
@@ -345,50 +364,21 @@ internal sealed partial class AnnouncementService(
         await db.SaveChangesAsync(ct);
     }
 
-    // ======================= Signalements (file de l'administration) =======================
+    // ======================= Annonces signalées (file de l'administration) =======================
 
-    /// <summary>Pas de masquage automatique pour une annonce : les signalements vont dans la file de l'admin.</summary>
-    public async Task ReportAsync(Caller caller, Guid id, ContentReportRequest request, CancellationToken ct)
-    {
-        var a = await LoadReadableAsync(caller, id, ct);
-        if (a.Status != AnnouncementStatus.Visible)
-        {
-            throw NotFound();
-        }
-
-        if (a.AuthorId == caller.UserId)
-        {
-            throw new AnnouncementException(400, "own_content", "Tu ne peux pas signaler ta propre annonce.");
-        }
-
-        if (await db.Reports.AnyAsync(r => r.TargetType == ReportedContent.Annonce && r.TargetId == id && r.ReporterId == caller.UserId && r.Active, ct))
-        {
-            throw new AnnouncementException(409, "already_reported", "Tu as déjà signalé cette annonce.");
-        }
-
-        db.Reports.Add(NewReport(ReportedContent.Annonce, id, caller, request));
-        a.ReportCount++;
-        await db.SaveChangesAsync(ct);
-        await notifications.AnnouncementQueueAsync(ct);
-    }
-
+    /// <summary>Annonces signalées : jamais masquées automatiquement, l'administration décide.</summary>
     public async Task<IReadOnlyList<ReportedAnnouncementItem>> ReportedAsync(Caller caller, CancellationToken ct)
     {
         EnsureAdmin(caller);
         var now = clock.GetUtcNow();
+        var open = (await interactions.OpenReportsAsync(AnnouncementContent.Module, cancellationToken: ct))
+            .Where(r => r.Content.Type == AnnouncementContent.Type).Take(100).ToList();
+        var ids = open.Select(r => r.Content.Id).ToList();
         var items = await db.Announcements.AsNoTracking().Include(a => a.Targets).Include(a => a.Files)
-            .Where(a => a.Status == AnnouncementStatus.Visible && a.ReportCount > 0)
-            .OrderByDescending(a => a.ReportCount).ThenByDescending(a => a.CreatedAt).Take(100).ToListAsync(ct);
-        var ids = items.Select(a => a.Id).ToList();
-        var reports = await db.Reports.AsNoTracking()
-            .Where(r => r.TargetType == ReportedContent.Annonce && ids.Contains(r.TargetId) && r.Active).ToListAsync(ct);
-        return items.Select(a =>
-        {
-            var mine = reports.Where(r => r.TargetId == a.Id).ToList();
-            return new ReportedAnnouncementItem(Summary(a, caller, now, DateTimeOffset.MaxValue), mine.Count,
-                mine.GroupBy(r => r.Reason).ToDictionary(g => g.Key, g => g.Count()),
-                mine.Where(r => r.Comment is not null).Select(r => r.Comment!).ToList());
-        }).ToList();
+            .Where(a => ids.Contains(a.Id) && a.Status == AnnouncementStatus.Visible).ToDictionaryAsync(a => a.Id, ct);
+        return open.Where(r => items.ContainsKey(r.Content.Id)).Select(r => new ReportedAnnouncementItem(
+            Summary(items[r.Content.Id], caller, now, DateTimeOffset.MaxValue), r.Count,
+            r.Reasons.ToDictionary(k => Enum.Parse<ReportReason>(k.Key), k => k.Value), r.Comments)).ToList();
     }
 
     public async Task<AnnouncementDetail> RemoveAsync(Caller caller, Guid id, ContentModerationRequest request, CancellationToken ct)
@@ -402,12 +392,10 @@ internal sealed partial class AnnouncementService(
         var a = await db.Announcements.Include(x => x.Files).FirstOrDefaultAsync(x => x.Id == id && x.Status == AnnouncementStatus.Visible, ct)
             ?? throw NotFound();
         a.Status = AnnouncementStatus.Retiree;
-        a.ReportCount = 0;
         a.UpdatedAt = clock.GetUtcNow();
         await DeleteBlobsAsync(a, ct);
-        await LogAsync(caller, ReportedContent.Annonce, id, ModerationActionType.Retrait, request, ct);
-        await DeactivateReportsAsync(ReportedContent.Annonce, id, ct);
         await db.SaveChangesAsync(ct);
+        await DecideAsync(caller, a, "Retrait", request, ct);
         LogRemoved(id, caller.UserId);
         await notifications.RemovedAsync(a.AuthorId, "annonce", request.Note, ct);
         return await GetAsync(caller, id, ct);
@@ -417,26 +405,29 @@ internal sealed partial class AnnouncementService(
     public async Task<AnnouncementDetail> DismissAsync(Caller caller, Guid id, ContentModerationRequest request, CancellationToken ct)
     {
         EnsureAdmin(caller);
-        var a = await db.Announcements.FirstOrDefaultAsync(x => x.Id == id && x.Status == AnnouncementStatus.Visible, ct) ?? throw NotFound();
-        a.ReportCount = 0;
-        await LogAsync(caller, ReportedContent.Annonce, id, ModerationActionType.Restauration, request, ct);
-        await DeactivateReportsAsync(ReportedContent.Annonce, id, ct);
-        await db.SaveChangesAsync(ct);
+        var a = await db.Announcements.AsNoTracking().FirstOrDefaultAsync(x => x.Id == id && x.Status == AnnouncementStatus.Visible, ct) ?? throw NotFound();
+        await DecideAsync(caller, a, "SignalementsRejetes", request, ct);
         return await GetAsync(caller, id, ct);
     }
 
-    public async Task<IReadOnlyList<ModerationLogDto>> HistoryAsync(Caller caller, ReportedContent type, Guid id, CancellationToken ct)
+    /// <summary>Trace d'une annonce (administration).</summary>
+    public async Task<IReadOnlyList<ModerationLogDto>> HistoryAsync(Caller caller, Guid id, CancellationToken ct)
     {
-        if (type == ReportedContent.Annonce)
-        {
-            EnsureAdmin(caller);
-        }
-
-        return await db.Moderation.AsNoTracking().Where(m => m.TargetType == type && m.TargetId == id).OrderByDescending(m => m.CreatedAt)
-            .Select(m => new ModerationLogDto(m.Action, m.ModeratorName, m.Reason, m.Note, m.CreatedAt)).ToListAsync(ct);
+        EnsureAdmin(caller);
+        return (await interactions.HistoryAsync(AnnouncementContent.Module, AnnouncementContent.Ref(id), 200, ct))
+            .Select(m => new ModerationLogDto(m.Action, m.ActorName, Enum.TryParse<ReportReason>(m.Reason, out var r) ? r : null, m.Note, m.At)).ToList();
     }
 
-    // ======================= Administration =======================
+    private async Task DecideAsync(Caller caller, Announcement a, string action, ContentModerationRequest request, CancellationToken ct)
+    {
+        var target = AnnouncementContent.Ref(a.Id);
+        var me = await users.FindAsync(caller.UserId, ct);
+        await interactions.ClearReportsAsync(target, ct);
+        await interactions.LogAsync(new ModerationEntry(target, a.AuthorId, caller.UserId, me is null ? caller.Role : $"{me.FirstName} {me.LastName} (admin)",
+            action, request.Reason?.ToString(), string.IsNullOrWhiteSpace(request.Note) ? null : Truncate(request.Note.Trim(), 500), clock.GetUtcNow()), ct);
+    }
+
+    // ======================= Administration =======================    // ======================= Administration =======================
 
     public async Task<AnnouncementStatsResponse> StatsAsync(Caller caller, CancellationToken ct)
     {
@@ -449,10 +440,10 @@ internal sealed partial class AnnouncementService(
         return new AnnouncementStatsResponse(
             await online.CountAsync(a => a.ExpiresAt == null || a.ExpiresAt > now, ct),
             byRole.Sum(r => r.Count),
-            await db.Comments.CountAsync(c => c.CreatedAt >= weekAgo && c.Status == CommentStatus.Visible, ct),
+            await interactions.RecentCommentCountAsync(AnnouncementContent.Module, weekAgo, ct),
             await online.CountAsync(a => a.IsImportant && a.PinnedUntil > now && (a.ExpiresAt == null || a.ExpiresAt > now), ct),
-            await online.CountAsync(a => a.ReportCount > 0, ct),
-            await db.Comments.CountAsync(c => c.Status == CommentStatus.Masque || (c.Status == CommentStatus.Visible && c.ReportCount > 0), ct),
+            (await ReportedAsync(caller, ct)).Count,
+            await interactions.CommentQueueCountAsync(caller.UserId, AnnouncementContent.Module, ct),
             byRole.ToDictionary(r => r.Key, r => r.Count));
     }
 
@@ -487,43 +478,6 @@ internal sealed partial class AnnouncementService(
             a.AuthorRole, a.Targets.Select(t => t.Label).ToList(), a.IsImportant, a.Status == AnnouncementStatus.Visible && a.IsPinnedAt(now),
             a.PinnedUntil, a.ExpiresAt, a.IsExpiredAt(now), a.CreatedAt, a.EditedAt, a.Files.Count(f => !f.BlobDeleted), a.CommentCount,
             a.Status, a.AuthorId == caller.UserId, a.AuthorId != caller.UserId && a.CreatedAt > since, a.LastCommentAt);
-
-    internal static ContentReport NewReport(ReportedContent type, Guid id, Caller caller, ContentReportRequest request) => new()
-    {
-        Id = Guid.CreateVersion7(),
-        TargetType = type,
-        TargetId = id,
-        ReporterId = caller.UserId,
-        Reason = request.Reason,
-        Comment = string.IsNullOrWhiteSpace(request.Comment) ? null : Truncate(request.Comment.Trim(), AnnouncementLimits.ReportCommentMax),
-        CreatedAt = DateTimeOffset.UtcNow,
-    };
-
-    internal async Task LogAsync(Caller caller, ReportedContent type, Guid id, ModerationActionType action, ContentModerationRequest request, CancellationToken ct)
-    {
-        var me = await users.FindAsync(caller.UserId, ct);
-        var role = caller.IsAdmin ? "admin" : caller.IsDelegate ? "délégué" : "auteur de l'annonce";
-        db.Moderation.Add(new ModerationLog
-        {
-            Id = Guid.CreateVersion7(clock.GetUtcNow()),
-            TargetType = type,
-            TargetId = id,
-            ModeratorId = caller.UserId,
-            ModeratorName = me is null ? caller.Role : $"{me.FirstName} {me.LastName} ({role})",
-            Action = action,
-            Reason = request.Reason,
-            Note = string.IsNullOrWhiteSpace(request.Note) ? null : Truncate(request.Note.Trim(), 500),
-            CreatedAt = clock.GetUtcNow(),
-        });
-    }
-
-    internal async Task DeactivateReportsAsync(ReportedContent type, Guid id, CancellationToken ct)
-    {
-        foreach (var report in await db.Reports.Where(r => r.TargetType == type && r.TargetId == id && r.Active).ToListAsync(ct))
-        {
-            report.Active = false;
-        }
-    }
 
     internal static AnnouncementException NotFound() => new(404, "announcement_not_found", "Annonce introuvable.");
 

@@ -92,31 +92,7 @@ public sealed record AnnouncementStatsResponse(
 /// <summary>Toutes les annonces (admin) : Status null = toutes sauf supprimées ; Expired : expirées seulement.</summary>
 public sealed record AdminAnnouncementPage(IReadOnlyList<AnnouncementSummary> Items, int Total, int Page, int PageSize);
 
-// ======================= Commentaires =======================
-
-/// <summary>CanDelete : auteur du commentaire ou de l'annonce. Status Masque : visible seulement par son auteur.</summary>
-public sealed record CommentDto(
-    Guid Id,
-    string AuthorName,
-    string AuthorRole,
-    string Body,
-    DateTimeOffset CreatedAt,
-    CommentStatus Status,
-    bool IsMine,
-    bool CanDelete,
-    bool CanReport,
-    bool ReportedByMe,
-    Guid? ParentId = null,
-    string? AuthorHandle = null,
-    string? AuthorAvatarUrl = null);
-
-/// <param name="Body">Texte du commentaire.</param>
-/// <param name="ParentId">Répondre à ce commentaire (une réponse à une réponse est rattachée au commentaire d'origine).</param>
-public sealed record CommentRequest(string Body, Guid? ParentId = null);
-
 // ======================= Signalements et modération =======================
-
-public sealed record ContentReportRequest(ReportReason Reason, string? Comment);
 
 /// <summary>Note : explication obligatoire pour un retrait.</summary>
 public sealed record ContentModerationRequest(ReportReason? Reason, string? Note);
@@ -127,22 +103,8 @@ public sealed record ReportedAnnouncementItem(
     IReadOnlyDictionary<ReportReason, int> Reasons,
     IReadOnlyList<string> Comments);
 
-public sealed record ReportedCommentItem(
-    Guid CommentId,
-    Guid AnnouncementId,
-    string AnnouncementTitle,
-    string AuthorName,
-    string? AuthorProgram,
-    int? AuthorLevel,
-    string Body,
-    CommentStatus Status,
-    DateTimeOffset CreatedAt,
-    int ReportCount,
-    IReadOnlyDictionary<ReportReason, int> Reasons,
-    IReadOnlyList<string> Comments);
-
-public sealed record ModerationLogDto(
-    ModerationActionType Action, string ModeratorName, ReportReason? Reason, string? Note, DateTimeOffset CreatedAt);
+/// <summary>Action : MasquageAutomatique, Retrait, Retablissement, SignalementsRejetes, Suppression.</summary>
+public sealed record ModerationLogDto(string Action, string ModeratorName, ReportReason? Reason, string? Note, DateTimeOffset CreatedAt);
 
 // ======================= Fil d'actualité =======================
 

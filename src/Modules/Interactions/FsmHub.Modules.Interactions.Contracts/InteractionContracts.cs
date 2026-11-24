@@ -81,6 +81,9 @@ public sealed record ModerationEntry(
 /// <summary>Services du moteur pour les modules : compteurs, signalements, trace.</summary>
 public interface IInteractions
 {
+    /// <summary>Commentaires écrits depuis cette date dans ce module (statistiques ; supprimés exclus).</summary>
+    Task<int> RecentCommentCountAsync(string module, DateTimeOffset since, CancellationToken cancellationToken = default);
+
     /// <summary>Commentaires visibles par contenu.</summary>
     Task<IReadOnlyDictionary<Guid, int>> CommentCountsAsync(string module, string type, IReadOnlyCollection<Guid> ids, CancellationToken cancellationToken = default);
 

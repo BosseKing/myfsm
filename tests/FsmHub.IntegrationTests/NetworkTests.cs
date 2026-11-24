@@ -136,8 +136,8 @@ public sealed class NetworkTests(FsmHubApiFactory factory) : IAsyncLifetime
         await CommentOkAsync(a, postC.Id, "Commentaire de A");
         var announcement = await OkAsync<AnnouncementDetail>(await Send(HttpMethod.Post, "/api/announcements", _admin,
             new AnnouncementRequest("Info", "Texte", AnnouncementCategory.Information, [new TargetRequest(TargetKind.Fac, null, null, null, null, null)], null, false, null, null)));
-        await OkAsync<CommentDto>(await Send(HttpMethod.Post, $"/api/announcements/{announcement.Announcement.Id}/comments", a.AccessToken,
-            new FsmHub.Modules.Announcements.Application.CommentRequest("Sous l'annonce")));
+        await OkAsync<InteractionThread>(await Send(HttpMethod.Post, "/api/interactions/comments", a.AccessToken,
+            new NewCommentRequest(new ContentRef("Announcements", "Annonce", announcement.Announcement.Id), "Sous l'annonce", null)));
         Assert.Contains(await NetworkFeedAsync(b), p => p.Id == postA.Id);
         var handleA = await HandleAsync(a);
         var handleB = await HandleAsync(b);
@@ -151,7 +151,8 @@ public sealed class NetworkTests(FsmHubApiFactory factory) : IAsyncLifetime
         Assert.Equal(HttpStatusCode.NotFound, (await Send(HttpMethod.Get, $"/api/network/posts/{postB.Id}", a.AccessToken)).StatusCode);
         Assert.Empty((await ThreadAsync(b, postC.Id))!.Comments);
         Assert.Single((await ThreadAsync(c, postC.Id))!.Comments);
-        Assert.Empty(await GetAsync<List<CommentDto>>($"/api/announcements/{announcement.Announcement.Id}/comments", b.AccessToken));
+        Assert.Empty((await OkAsync<List<InteractionThread>>(await Send(HttpMethod.Post, "/api/interactions/threads", b.AccessToken,
+            new ThreadsRequest([new ContentRef("Announcements", "Annonce", announcement.Announcement.Id)])))).Single().Comments);
         Assert.Equal(HttpStatusCode.NotFound, (await Send(HttpMethod.Get, $"/api/profiles/{handleA}", b.AccessToken)).StatusCode);
         Assert.Equal(HttpStatusCode.NotFound, (await Send(HttpMethod.Get, $"/api/profiles/{handleB}", a.AccessToken)).StatusCode);
 

@@ -13,9 +13,6 @@ internal sealed class AnnouncementsDbContext(DbContextOptions<AnnouncementsDbCon
     public DbSet<AnnouncementTarget> Targets => Set<AnnouncementTarget>();
     public DbSet<AnnouncementRevision> Revisions => Set<AnnouncementRevision>();
     public DbSet<AnnouncementFile> Files => Set<AnnouncementFile>();
-    public DbSet<Comment> Comments => Set<Comment>();
-    public DbSet<ContentReport> Reports => Set<ContentReport>();
-    public DbSet<ModerationLog> Moderation => Set<ModerationLog>();
     public DbSet<FeedVisit> FeedVisits => Set<FeedVisit>();
 
     protected override void OnModelCreating(ModelBuilder modelBuilder)
@@ -80,48 +77,6 @@ internal sealed class AnnouncementsDbContext(DbContextOptions<AnnouncementsDbCon
             b.Property(f => f.StorageKey).HasMaxLength(256);
             b.Property(f => f.OriginalName).HasMaxLength(200);
             b.HasIndex(f => new { f.UploadedBy, f.CreatedAt });
-        });
-
-        modelBuilder.Entity<Comment>(b =>
-        {
-            b.ToTable("comments");
-            b.HasKey(c => c.Id);
-            b.Property(c => c.Id).ValueGeneratedNever();
-            b.Property(c => c.AuthorFirstName).HasMaxLength(100);
-            b.Property(c => c.AuthorLastName).HasMaxLength(100);
-            b.Property(c => c.AuthorRole).HasMaxLength(16);
-            b.Property(c => c.AuthorProgram).HasMaxLength(32);
-            b.Property(c => c.Body).HasMaxLength(AnnouncementLimits.CommentMax);
-            b.Property(c => c.Status).HasConversion<string>().HasMaxLength(32);
-            b.HasIndex(c => new { c.AnnouncementId, c.CreatedAt });
-            b.HasIndex(c => new { c.AuthorId, c.CreatedAt });
-            b.HasIndex(c => new { c.AuthorProgram, c.AuthorLevel, c.Status });
-            b.HasOne<Announcement>().WithMany().HasForeignKey(c => c.AnnouncementId).OnDelete(DeleteBehavior.Restrict);
-        });
-
-        modelBuilder.Entity<ContentReport>(b =>
-        {
-            b.ToTable("content_reports");
-            b.HasKey(r => r.Id);
-            b.Property(r => r.Id).ValueGeneratedNever();
-            b.Property(r => r.TargetType).HasConversion<string>().HasMaxLength(16);
-            b.Property(r => r.Reason).HasConversion<string>().HasMaxLength(24);
-            b.Property(r => r.Comment).HasMaxLength(AnnouncementLimits.ReportCommentMax);
-            // Un seul signalement ACTIF par compte et par contenu.
-            b.HasIndex(r => new { r.TargetType, r.TargetId, r.ReporterId }).IsUnique().HasFilter("active");
-        });
-
-        modelBuilder.Entity<ModerationLog>(b =>
-        {
-            b.ToTable("moderation_actions");
-            b.HasKey(m => m.Id);
-            b.Property(m => m.Id).ValueGeneratedNever();
-            b.Property(m => m.TargetType).HasConversion<string>().HasMaxLength(16);
-            b.Property(m => m.ModeratorName).HasMaxLength(200);
-            b.Property(m => m.Action).HasConversion<string>().HasMaxLength(24);
-            b.Property(m => m.Reason).HasConversion<string>().HasMaxLength(24);
-            b.Property(m => m.Note).HasMaxLength(500);
-            b.HasIndex(m => new { m.TargetType, m.TargetId });
         });
 
         modelBuilder.Entity<FeedVisit>(b =>

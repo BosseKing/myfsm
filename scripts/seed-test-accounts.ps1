@@ -304,14 +304,17 @@ else {
         body = "Ordre du jour :`n`n1. Calendrier des examens`n2. Sortie pédagogique"
     } 'délégué, sa classe'
 
-    $null = Invoke-Api POST "$ApiUrl/api/announcements/$exam/comments" @{ body = 'La calculatrice est-elle autorisée ?' } $studentToken
-    $null = Invoke-Api POST "$ApiUrl/api/announcements/$exam/comments" @{ body = 'Oui, non programmable seulement.' } $teacherToken
-    $spam = Invoke-Api POST "$ApiUrl/api/announcements/$exam/comments" @{ body = 'Vends sujets corrigés, contactez-moi en privé !' } $studentToken
+    # Commentaires et signalements : moteur d'interactions (contenu « Announcements / Annonce »).
+    $examRef = @{ module = 'Announcements'; type = 'Annonce'; id = $exam }
+    $null = Invoke-Api POST "$ApiUrl/api/interactions/comments" @{ content = $examRef; body = 'La calculatrice est-elle autorisée ?'; parentId = $null } $studentToken
+    $null = Invoke-Api POST "$ApiUrl/api/interactions/comments" @{ content = $examRef; body = 'Oui, non programmable seulement.'; parentId = $null } $teacherToken
+    $spamThread = Invoke-Api POST "$ApiUrl/api/interactions/comments" @{ content = $examRef; body = 'Vends sujets corrigés, contactez-moi en privé !'; parentId = $null } $studentToken
+    $spam = @($spamThread.Body.comments) | Where-Object { $_.isMine -and $_.body -like 'Vends sujets*' } | Select-Object -First 1
     foreach ($reporter in @($delegateToken, $teacherToken, $adminToken)) {
-        $null = Invoke-Api POST "$ApiUrl/api/comments/$($spam.Body.id)/reports" @{ reason = 'Inapproprie'; comment = 'Vente de sujets' } $reporter
+        $null = Invoke-Api POST "$ApiUrl/api/interactions/comments/$($spam.id)/reports" @{ reason = 'Inapproprie'; comment = 'Vente de sujets' } $reporter
     }
     Write-Host '  commentaire signalé 3 fois (masqué, file du délégué : Modération > Commentaires)'
-    $null = Invoke-Api POST "$ApiUrl/api/announcements/$meeting/reports" @{ reason = 'HorsSujet'; comment = 'Pas une annonce officielle' } $studentToken
+    $null = Invoke-Api POST "$ApiUrl/api/interactions/reports" @{ content = @{ module = 'Announcements'; type = 'Annonce'; id = $meeting }; reason = 'HorsSujet'; comment = 'Pas une annonce officielle' } $studentToken
     Write-Host '  annonce du délégué signalée (file de l''admin : Modération > Annonces)'
 }
 

@@ -6,7 +6,8 @@ using FsmHub.Modules.Notifications.Contracts;
 namespace FsmHub.Modules.Announcements.Infrastructure;
 
 /// <summary>Accès aux annonces à l'affichage d'une notification : annonce en ligne qui me concerne, files de modération non vides.</summary>
-internal sealed class AnnouncementNotificationSources(AnnouncementService announcements, CommentService comments, IUserDirectory users) : INotificationSourceProvider
+internal sealed class AnnouncementNotificationSources(AnnouncementService announcements, FsmHub.Modules.Interactions.Contracts.IInteractions interactions, IUserDirectory users)
+    : INotificationSourceProvider
 {
     public string Module => AnnouncementNotifications.Module;
 
@@ -28,7 +29,7 @@ internal sealed class AnnouncementNotificationSources(AnnouncementService announ
                 {
                     "Announcement" when Guid.TryParse(source.Id, out var id) =>
                         (await announcements.LoadReadableAsync(caller, id, cancellationToken)).Status == AnnouncementStatus.Visible,
-                    "Queue" when source.Id == "comments" => (await comments.QueueAsync(caller, cancellationToken)).Count > 0,
+                    "Queue" when source.Id == "comments" => await interactions.CommentQueueCountAsync(viewerId, AnnouncementContent.Module, cancellationToken) > 0,
                     "Queue" when source.Id == "announcements" => caller.IsAdmin && (await announcements.ReportedAsync(caller, cancellationToken)).Count > 0,
                     _ => false,
                 };

@@ -213,6 +213,7 @@ internal sealed partial class InteractionService(
         var hourAgo = now.AddHours(-1);
         if (await db.Comments.CountAsync(c => c.AuthorId == viewerId && c.Module == request.Content.Module && c.CreatedAt > hourAgo, ct) >= InteractionRules.CommentsPerHour)
         {
+            LogRateLimited(viewerId, request.Content.Module);
             throw new InteractionException(429, "comment_rate_limited", $"{InteractionRules.CommentsPerHour} commentaires par heure au plus : réessaie plus tard.");
         }
 
@@ -477,6 +478,9 @@ internal sealed partial class InteractionService(
 
     // ======================= Services pour les modules (IInteractions) =======================
 
+    public Task<int> RecentCommentCountAsync(string module, DateTimeOffset since, CancellationToken cancellationToken = default) =>
+        db.Comments.CountAsync(c => c.Module == module && c.CreatedAt >= since && c.Status != InteractionCommentStatus.Supprime, cancellationToken);
+
     public async Task<IReadOnlyDictionary<Guid, int>> CommentCountsAsync(string module, string type, IReadOnlyCollection<Guid> ids, CancellationToken cancellationToken = default) =>
         await db.Comments.AsNoTracking().Where(c => c.Module == module && c.ContentType == type && ids.Contains(c.ContentId) && c.Status == InteractionCommentStatus.Visible)
             .GroupBy(c => c.ContentId).Select(g => new { g.Key, Count = g.Count() }).ToDictionaryAsync(g => g.Key, g => g.Count, cancellationToken);
@@ -540,6 +544,9 @@ internal sealed partial class InteractionService(
 
     public async Task<int> CommentQueueCountAsync(Guid viewerId, string module, CancellationToken cancellationToken = default) =>
         (await QueueAsync(viewerId, module, cancellationToken)).Count;
+
+    [LoggerMessage(Level = LogLevel.Warning, Message = "Anti-spam : le compte {UserId} a atteint la limite de commentaires par heure ({Module}).")]
+    private partial void LogRateLimited(Guid userId, string module);
 
     [LoggerMessage(Level = LogLevel.Information, Message = "Commentaire {CommentId} masqué automatiquement ({Count} signalements).")]
     private partial void LogAutoHidden(Guid commentId, int count);

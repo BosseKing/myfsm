@@ -443,8 +443,8 @@ public sealed class NotificationsTests(FsmHubApiFactory factory) : IAsyncLifetim
 
         var delegateAnn = await OkAsync<AnnouncementDetail>(await Send(HttpMethod.Post, "/api/announcements", _admin,
             new AnnouncementRequest("Réunion", "Mardi.", AnnouncementCategory.Information, [new TargetRequest(TargetKind.Fac, null, null, null, null, null)], null, false, null, null)));
-        await Send(HttpMethod.Post, $"/api/announcements/{delegateAnn.Announcement.Id}/comments", target.AccessToken,
-            new FsmHub.Modules.Announcements.Application.CommentRequest("Quelle salle ?"));
+        await Send(HttpMethod.Post, "/api/interactions/comments", target.AccessToken, new FsmHub.Modules.Interactions.Application.NewCommentRequest(
+            new FsmHub.Modules.Interactions.Contracts.ContentRef("Announcements", "Annonce", delegateAnn.Announcement.Id), "Quelle salle ?", null));
         var adminSession = await _api.LoginAdminAsync();
         Assert.Contains("a commenté ton annonce « Réunion »", (await WaitForAsync(adminSession, NotificationKind.AnnouncementCommented)).Text);
     }

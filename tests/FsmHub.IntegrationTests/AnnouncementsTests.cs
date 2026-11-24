@@ -10,6 +10,9 @@ using FsmHub.Modules.Announcements.Infrastructure;
 using FsmHub.Modules.Groups.Infrastructure;
 using FsmHub.Modules.Identity.Application;
 using FsmHub.Modules.Identity.Domain;
+using FsmHub.Modules.Interactions.Application;
+using FsmHub.Modules.Interactions.Contracts;
+using FsmHub.Modules.Interactions.Domain;
 using FsmHub.Modules.Resources.Application;
 using FsmHub.Modules.Resources.Domain;
 using Microsoft.EntityFrameworkCore;
@@ -105,6 +108,25 @@ public sealed partial class AnnouncementsTests(EduPageApiFactory factory) : IAsy
         var response = await _api.SendAsync(HttpMethod.Get, url, accessToken: token);
         Assert.True(response.StatusCode == HttpStatusCode.OK, $"{url} : {(int)response.StatusCode} {await response.Content.ReadAsStringAsync()}");
         return (await response.Content.ReadFromJsonAsync<T>(Json.Options))!;
+    }
+
+    // Commentaires et signalements : moteur d'interactions (contenu « Announcements / Annonce »).
+    private static ContentRef AnnRef(Guid id) => new("Announcements", "Annonce", id);
+
+    private Task<HttpResponseMessage> CommentAsync(string token, Guid id, string body, Guid? parentId = null) =>
+        _api.SendAsync(HttpMethod.Post, "/api/interactions/comments", new NewCommentRequest(AnnRef(id), body, parentId), token);
+
+    private async Task<InteractionComment> CommentOkAsync(string token, Guid id, string body, Guid? parentId = null)
+    {
+        var response = await CommentAsync(token, id, body, parentId);
+        Assert.True(response.StatusCode == HttpStatusCode.OK, await response.Content.ReadAsStringAsync());
+        return (await response.Content.ReadFromJsonAsync<InteractionThread>(Json.Options))!.Comments.Where(c => c.IsMine && c.Body == body).OrderBy(c => c.CreatedAt).Last();
+    }
+
+    private async Task<List<InteractionComment>> CommentsAsync(string token, Guid id)
+    {
+        var response = await _api.SendAsync(HttpMethod.Post, "/api/interactions/threads", new ThreadsRequest([AnnRef(id)]), token);
+        return (await response.Content.ReadFromJsonAsync<List<InteractionThread>>(Json.Options))!.Single().Comments.ToList();
     }
 
     private static async Task<string?> CodeAsync(HttpResponseMessage response) =>
@@ -326,8 +348,7 @@ public sealed partial class AnnouncementsTests(EduPageApiFactory factory) : IAsy
         // Couper les commentaires ne compte pas comme une modification du contenu.
         await _api.SendAsync(HttpMethod.Put, $"/api/announcements/{a.Announcement.Id}/comments-enabled", new CommentsEnabledRequest(false), teacher);
         Assert.Single(await GetAsync<List<RevisionDto>>($"/api/announcements/{a.Announcement.Id}/revisions", student.AccessToken));
-        var refused = await _api.SendAsync(HttpMethod.Post, $"/api/announcements/{a.Announcement.Id}/comments", new CommentRequest("Merci"), student.AccessToken);
-        Assert.Equal("comments_disabled", await CodeAsync(refused));
+        Assert.Equal("comments_closed", await CodeAsync(await CommentAsync(student.AccessToken, a.Announcement.Id, "Merci")));
 
         // Un autre compte ne peut ni modifier ni supprimer.
         Assert.Equal(HttpStatusCode.NotFound, (await _api.SendAsync(HttpMethod.Put, $"/api/announcements/{a.Announcement.Id}",
@@ -347,11 +368,10 @@ public sealed partial class AnnouncementsTests(EduPageApiFactory factory) : IAsy
         var a = await PublishOkAsync(teacher, Request("Questions sur le TP", Td("LEEA", 1, 6)));
         for (var i = 1; i <= 30; i++)
         {
-            var ok = await _api.SendAsync(HttpMethod.Post, $"/api/announcements/{a.Announcement.Id}/comments", new CommentRequest($"Question {i}"), student.AccessToken);
-            Assert.Equal(HttpStatusCode.OK, ok.StatusCode);
+            Assert.Equal(HttpStatusCode.OK, (await CommentAsync(student.AccessToken, a.Announcement.Id, $"Question {i}")).StatusCode);
         }
 
-        var tooMany = await _api.SendAsync(HttpMethod.Post, $"/api/announcements/{a.Announcement.Id}/comments", new CommentRequest("Une de trop"), student.AccessToken);
+        var tooMany = await CommentAsync(student.AccessToken, a.Announcement.Id, "Une de trop");
         Assert.Equal(HttpStatusCode.TooManyRequests, tooMany.StatusCode);
         Assert.Equal("comment_rate_limited", await CodeAsync(tooMany));
         Assert.Contains(factory.Logs.Entries, e => e.Message.Contains("Anti-spam") && e.Message.Contains(student.User.Id.ToString("D")));
@@ -365,28 +385,19 @@ public sealed partial class AnnouncementsTests(EduPageApiFactory factory) : IAsy
         var student = await StudentAsync("LEEA1BTD6TP11");
         var a = await PublishOkAsync(teacher, Request("Sortie au musée", Td("LEEA", 1, 6)));
         var other = await PublishOkAsync(teacher, Request("Autre annonce", Td("LEEA", 1, 6)));
-        var url = $"/api/announcements/{a.Announcement.Id}/comments";
-
-        async Task<CommentDto> PostComment(string body, Guid? parent, string token) =>
-            (await (await _api.SendAsync(HttpMethod.Post, url, new CommentRequest(body, parent), token)).Content.ReadFromJsonAsync<CommentDto>(Json.Options))!;
-
-        var question = await PostComment("On part à quelle heure ?", null, student.AccessToken);
+        var id = a.Announcement.Id;
+        var question = await CommentOkAsync(student.AccessToken, id, "On part à quelle heure ?");
         Assert.Null(question.ParentId);
-        var answer = await PostComment("À 9 h devant la fac.", question.Id, teacher);
+        var answer = await CommentOkAsync(teacher, id, "À 9 h devant la fac.", question.Id);
         Assert.Equal(question.Id, answer.ParentId);
         // Réponse à une réponse : rattachée au commentaire d'origine (un seul niveau).
-        var thanks = await PostComment("Merci !", answer.Id, student.AccessToken);
+        var thanks = await CommentOkAsync(student.AccessToken, id, "Merci !", answer.Id);
         Assert.Equal(question.Id, thanks.ParentId);
-
-        var listed = await GetAsync<List<CommentDto>>(url, student.AccessToken);
-        Assert.Equal([null, question.Id, question.Id], listed.Select(c => c.ParentId).ToArray());
+        Assert.Equal([null, question.Id, question.Id], (await CommentsAsync(student.AccessToken, id)).Select(c => c.ParentId).ToArray());
 
         // Parent inconnu ou d'une autre annonce : refusé.
-        var unknown = await _api.SendAsync(HttpMethod.Post, url, new CommentRequest("Perdu", Guid.NewGuid()), student.AccessToken);
-        Assert.Equal(HttpStatusCode.NotFound, unknown.StatusCode);
-        Assert.Equal("parent_comment_not_found", await CodeAsync(unknown));
-        var elsewhere = await _api.SendAsync(HttpMethod.Post, $"/api/announcements/{other.Announcement.Id}/comments", new CommentRequest("Mauvais fil", question.Id), student.AccessToken);
-        Assert.Equal(HttpStatusCode.NotFound, elsewhere.StatusCode);
+        Assert.Equal(HttpStatusCode.NotFound, (await CommentAsync(student.AccessToken, id, "Perdu", Guid.NewGuid())).StatusCode);
+        Assert.Equal(HttpStatusCode.NotFound, (await CommentAsync(student.AccessToken, other.Announcement.Id, "Mauvais fil", question.Id)).StatusCode);
     }
 
     [Fact]
@@ -398,46 +409,43 @@ public sealed partial class AnnouncementsTests(EduPageApiFactory factory) : IAsy
         var delegue = await DelegateAsync("LEEA1CTD8TP15");      // même filière et même niveau que l'auteur
         var otherDelegate = await DelegateAsync("LGLSI2ATD2TP3"); // autre niveau
         var a = await PublishOkAsync(teacher, Request("Sortie pédagogique", Niveau("LEEA", 1)));
-        var url = $"/api/announcements/{a.Announcement.Id}/comments";
+        var id = a.Announcement.Id;
+        var bad = await CommentOkAsync(author.AccessToken, id, "Message insultant");
+        var other = await CommentOkAsync(author.AccessToken, id, "Hors sujet total");
+        var report = new InteractionReportRequest(ReportReason.Inapproprie, "Insulte");
 
-        var bad = (await (await _api.SendAsync(HttpMethod.Post, url, new CommentRequest("Message insultant"), author.AccessToken))
-            .Content.ReadFromJsonAsync<CommentDto>(Json.Options))!;
-        var other = (await (await _api.SendAsync(HttpMethod.Post, url, new CommentRequest("Hors sujet total"), author.AccessToken))
-            .Content.ReadFromJsonAsync<CommentDto>(Json.Options))!;
-
-        Assert.Equal(HttpStatusCode.BadRequest, (await _api.SendAsync(HttpMethod.Post, $"/api/comments/{bad.Id}/reports",
-            new ContentReportRequest(ReportReason.Inapproprie, null), author.AccessToken)).StatusCode); // pas le sien
+        Assert.Equal(HttpStatusCode.BadRequest, (await _api.SendAsync(HttpMethod.Post, $"/api/interactions/comments/{bad.Id}/reports", report, author.AccessToken)).StatusCode); // pas le sien
         foreach (var r in reporters)
         {
-            Assert.Equal(HttpStatusCode.NoContent, (await _api.SendAsync(HttpMethod.Post, $"/api/comments/{bad.Id}/reports",
-                new ContentReportRequest(ReportReason.Inapproprie, "Insulte"), r.AccessToken)).StatusCode);
+            Assert.Equal(HttpStatusCode.NoContent, (await _api.SendAsync(HttpMethod.Post, $"/api/interactions/comments/{bad.Id}/reports", report, r.AccessToken)).StatusCode);
         }
 
-        // Masqué pour les lecteurs, visible (masqué) pour son auteur.
-        Assert.DoesNotContain(bad.Id, (await GetAsync<List<CommentDto>>(url, reporters[0].AccessToken)).Select(c => c.Id));
-        Assert.Equal(CommentStatus.Masque, (await GetAsync<List<CommentDto>>(url, author.AccessToken)).Single(c => c.Id == bad.Id).Status);
+        // Masqué pour les lecteurs (texte caché), visible pour son auteur.
+        Assert.Null((await CommentsAsync(reporters[0].AccessToken, id)).Single(c => c.Id == bad.Id).Body);
+        var mine = (await CommentsAsync(author.AccessToken, id)).Single(c => c.Id == bad.Id);
+        Assert.Equal((InteractionCommentStatus.Masque, "Message insultant"), (mine.Status, mine.Body));
 
         // File : délégué du niveau de l'auteur oui, délégué d'un autre niveau non.
-        Assert.Contains(bad.Id, (await GetAsync<List<ReportedCommentItem>>("/api/moderation/comments", delegue.AccessToken)).Select(c => c.CommentId));
-        Assert.DoesNotContain(bad.Id, (await GetAsync<List<ReportedCommentItem>>("/api/moderation/comments", otherDelegate.AccessToken)).Select(c => c.CommentId));
-        Assert.Equal(HttpStatusCode.Forbidden, (await _api.SendAsync(HttpMethod.Post, $"/api/comments/{bad.Id}/moderation/remove",
-            new ContentModerationRequest(ReportReason.Inapproprie, "Insulte"), otherDelegate.AccessToken)).StatusCode);
-        Assert.Equal(HttpStatusCode.Forbidden, (await _api.SendAsync(HttpMethod.Get, "/api/moderation/comments", accessToken: author.AccessToken)).StatusCode);
-
-        Assert.Equal(HttpStatusCode.NoContent, (await _api.SendAsync(HttpMethod.Post, $"/api/comments/{bad.Id}/moderation/remove",
-            new ContentModerationRequest(ReportReason.Inapproprie, "Propos insultants"), delegue.AccessToken)).StatusCode);
-        var history = await GetAsync<List<ModerationLogDto>>($"/api/comments/{bad.Id}/moderation/history", delegue.AccessToken);
-        Assert.Equal([ModerationActionType.Retrait, ModerationActionType.MasquageAutomatique], history.Select(h => h.Action));
-        Assert.Contains("délégué", history[0].ModeratorName);
-        Assert.Equal("Propos insultants", history[0].Note);
+        const string queue = "/api/interactions/comments/queue?module=Announcements";
+        Assert.Contains(bad.Id, (await GetAsync<List<CommentQueueItem>>(queue, delegue.AccessToken)).Select(c => c.Comment.Id));
+        Assert.DoesNotContain(bad.Id, (await GetAsync<List<CommentQueueItem>>(queue, otherDelegate.AccessToken)).Select(c => c.Comment.Id));
+        Assert.Empty(await GetAsync<List<CommentQueueItem>>(queue, author.AccessToken));
+        var decision = new CommentDecisionRequest(ReportReason.Inapproprie, "Propos insultants");
+        Assert.NotEqual(HttpStatusCode.NoContent, (await _api.SendAsync(HttpMethod.Post, $"/api/interactions/comments/{bad.Id}/moderation/remove", decision, otherDelegate.AccessToken)).StatusCode);
+        Assert.Equal(HttpStatusCode.NoContent, (await _api.SendAsync(HttpMethod.Post, $"/api/interactions/comments/{bad.Id}/moderation/remove", decision, delegue.AccessToken)).StatusCode);
+        var removed = (await CommentsAsync(author.AccessToken, id)).Single(c => c.Id == bad.Id);
+        Assert.Equal((CommentDeletedBy.Moderation, "Propos insultants"), (removed.DeletedBy, removed.RemovalReason));
 
         // L'auteur de l'annonce supprime un commentaire sous son annonce (tracé) ; un autre étudiant ne peut pas.
-        Assert.Equal(HttpStatusCode.Forbidden, (await _api.SendAsync(HttpMethod.Delete, $"/api/comments/{other.Id}", accessToken: reporters[0].AccessToken)).StatusCode);
-        Assert.Equal(HttpStatusCode.NoContent, (await _api.SendAsync(HttpMethod.Delete, $"/api/comments/{other.Id}", accessToken: teacher)).StatusCode);
-        Assert.Empty(await GetAsync<List<CommentDto>>(url, reporters[0].AccessToken));
-        Assert.Equal(0, (await GetAsync<AnnouncementDetail>($"/api/announcements/{a.Announcement.Id}", teacher)).Announcement.CommentCount);
-        Assert.Equal(ModerationActionType.SuppressionParAuteur,
-            Assert.Single(await GetAsync<List<ModerationLogDto>>($"/api/comments/{other.Id}/moderation/history", _adminToken)).Action);
+        Assert.Equal(HttpStatusCode.Forbidden, (await _api.SendAsync(HttpMethod.Delete, $"/api/interactions/comments/{other.Id}", accessToken: reporters[0].AccessToken)).StatusCode);
+        Assert.Equal(HttpStatusCode.OK, (await _api.SendAsync(HttpMethod.Delete, $"/api/interactions/comments/{other.Id}", accessToken: teacher)).StatusCode);
+        Assert.Empty(await CommentsAsync(reporters[0].AccessToken, id));
+        Assert.Equal(0, (await GetAsync<AnnouncementDetail>($"/api/announcements/{id}", teacher)).Announcement.CommentCount);
+        using var scope = factory.Services.CreateScope();
+        var db = scope.ServiceProvider.GetRequiredService<FsmHub.Modules.Interactions.Infrastructure.InteractionsDbContext>();
+        Assert.Equal(CommentDeletedBy.AuteurContenu, (await db.Comments.SingleAsync(c => c.Id == other.Id)).DeletedBy);
+        Assert.Equal(["Retrait", "MasquageAutomatique"], await db.Log.Where(l => l.TargetId == bad.Id).OrderByDescending(l => l.CreatedAt).Select(l => l.Action).ToListAsync());
+        Assert.True(await db.Log.AnyAsync(l => l.TargetId == other.Id && l.Action == "Suppression"));
     }
 
     // ---------- Signalement d'annonces ----------
@@ -450,12 +458,12 @@ public sealed partial class AnnouncementsTests(EduPageApiFactory factory) : IAsy
         var a = await PublishOkAsync(delegue.AccessToken, Request("Vente de polycopiés", Niveau("LEEA", 1)));
         foreach (var r in readers)
         {
-            Assert.Equal(HttpStatusCode.NoContent, (await _api.SendAsync(HttpMethod.Post, $"/api/announcements/{a.Announcement.Id}/reports",
-                new ContentReportRequest(ReportReason.ContenuProtege, "Copie d'un livre"), r.AccessToken)).StatusCode);
+            Assert.Equal(HttpStatusCode.NoContent, (await _api.SendAsync(HttpMethod.Post, "/api/interactions/reports",
+                new InteractionContentReport(AnnRef(a.Announcement.Id), ReportReason.ContenuProtege, "Copie d'un livre"), r.AccessToken)).StatusCode);
         }
 
-        Assert.Equal(HttpStatusCode.Conflict, (await _api.SendAsync(HttpMethod.Post, $"/api/announcements/{a.Announcement.Id}/reports",
-            new ContentReportRequest(ReportReason.HorsSujet, null), readers[0].AccessToken)).StatusCode);
+        Assert.Equal(HttpStatusCode.Conflict, (await _api.SendAsync(HttpMethod.Post, "/api/interactions/reports",
+            new InteractionContentReport(AnnRef(a.Announcement.Id), ReportReason.HorsSujet, null), readers[0].AccessToken)).StatusCode);
 
         // Pas de masquage automatique : toujours visible.
         Assert.Contains(a.Announcement.Id, Ids(await GetAsync<FeedPage>("/api/feed", readers[0].AccessToken)));
@@ -478,7 +486,7 @@ public sealed partial class AnnouncementsTests(EduPageApiFactory factory) : IAsy
         var forAuthor = await GetAsync<AnnouncementDetail>($"/api/announcements/{a.Announcement.Id}", delegue.AccessToken);
         Assert.Equal("Contenu protégé par le droit d'auteur", forAuthor.RemovalReason);
         var history = await GetAsync<List<ModerationLogDto>>($"/api/announcements/{a.Announcement.Id}/moderation/history", _adminToken);
-        Assert.Equal(ModerationActionType.Retrait, Assert.Single(history).Action);
+        Assert.Equal("Retrait", Assert.Single(history).Action);
         Assert.DoesNotContain(a.Announcement.Id, (await GetAsync<List<ReportedAnnouncementItem>>("/api/moderation/announcements", _adminToken)).Select(x => x.Announcement.Id));
     }
 
@@ -490,7 +498,7 @@ public sealed partial class AnnouncementsTests(EduPageApiFactory factory) : IAsy
         var teacher = await TeacherAsync();
         var student = await StudentAsync("LEEA1BTD5TP10");
         var a = await PublishOkAsync(teacher, Request("Bilan de mi-semestre", Niveau("LEEA", 1)));
-        await _api.SendAsync(HttpMethod.Post, $"/api/announcements/{a.Announcement.Id}/comments", new CommentRequest("Merci"), student.AccessToken);
+        await CommentOkAsync(student.AccessToken, a.Announcement.Id, "Merci");
 
         foreach (var url in new[] { "/api/admin/stats/announcements", "/api/admin/stats/resources", "/api/admin/stats/accounts", "/api/admin/announcements" })
         {

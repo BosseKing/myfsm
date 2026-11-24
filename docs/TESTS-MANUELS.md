@@ -842,6 +842,16 @@ rappel 24 h avant la date limite **seulement si rien n'est rendu** (pendant les 
 4. L'auteur supprime son commentaire déjà signalé → ✅ la suppression est tracée (journal du réseau :
    « SuppressionParAuteur »).
 
+## 24. Page d’accueil publique et logo (refonte)
+
+1. Déconnecté, ouvre http://localhost:3000/accueil sur téléphone et sur ordinateur, en thème clair puis sombre.
+2. Le logo est le « m. » blanc et jaune sur fond violet (onglet du navigateur, en-tête, pied de page, écran de chargement).
+3. L’en-tête est aligné sur le contenu, avec une marge à gauche et à droite (pas collé aux bords).
+4. À droite (ou en dessous sur téléphone) : une vraie capture de l’application, sans étiquettes ni formes autour.
+5. Plus de « Projet étudiant, non officiel », de chiffres (classes, filières), de bloc « Bientôt » ni de « Ta place est prête ».
+6. Quatre fonctionnalités sous une ligne fine ; l’adresse @fsm.u-monastir.tn n’est jamais coupée.
+7. Installe l’appli (PWA) sur téléphone : la nouvelle icône apparaît sur l’écran d’accueil.
+
 ## Couvert uniquement par les tests automatiques
 
 `dotnet test` (Docker requis) : clubs et groupes (nom unique sans accents ni casse, passation obligatoire avant de

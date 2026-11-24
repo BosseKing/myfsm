@@ -7,13 +7,21 @@ namespace FsmHub.Modules.Groups.Infrastructure;
 
 internal sealed class GroupLookup(GroupsDbContext db, IOptions<GroupsOptions> options) : IGroupLookup
 {
+    // Service limité à la requête HTTP : une classe déjà lue dans la même requête n'est pas relue.
+    private readonly Dictionary<Guid, GroupInfo?> _seen = [];
+
     public async Task<GroupInfo?> FindAsync(Guid groupId, CancellationToken cancellationToken = default)
     {
+        if (_seen.TryGetValue(groupId, out var known))
+        {
+            return known;
+        }
+
         var group = await db.Groups.AsNoTracking()
             .Where(g => g.Id == groupId)
             .Select(g => new { g.Id, g.FullName, g.IsActive, g.EdupageId, g.Program, g.Level, g.Section, g.Td })
             .FirstOrDefaultAsync(cancellationToken);
-        return group is null ? null : ToInfo(group.Id, group.FullName, group.IsActive, group.EdupageId, group.Program, group.Level, group.Section, group.Td);
+        return _seen[groupId] = group is null ? null : ToInfo(group.Id, group.FullName, group.IsActive, group.EdupageId, group.Program, group.Level, group.Section, group.Td);
     }
 
     public async Task<IReadOnlyDictionary<Guid, GroupInfo>> FindManyAsync(IEnumerable<Guid> groupIds, CancellationToken cancellationToken = default)

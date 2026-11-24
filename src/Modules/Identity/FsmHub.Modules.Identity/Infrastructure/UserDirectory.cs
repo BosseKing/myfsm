@@ -6,21 +6,47 @@ using Microsoft.EntityFrameworkCore;
 
 namespace FsmHub.Modules.Identity.Infrastructure;
 
+/// <summary>
+/// Annuaire des comptes pour les autres modules. Service limité à la requête HTTP : un compte déjà lu dans la même
+/// requête n'est pas relu (chaque module résout l'appelant ; sans ce cache, jusqu'à 9 lectures identiques). Rien
+/// n'est gardé d'une requête à l'autre.
+/// </summary>
 internal sealed class UserDirectory(IdentityDbContext db, FsmHub.Modules.Groups.Contracts.IGroupLookup groups) : IUserDirectory
 {
-    public Task<UserSummary?> FindAsync(Guid userId, CancellationToken cancellationToken = default) =>
-        db.Users.AsNoTracking()
+    private readonly Dictionary<Guid, UserSummary?> _seen = [];
+
+    public async Task<UserSummary?> FindAsync(Guid userId, CancellationToken cancellationToken = default)
+    {
+        if (_seen.TryGetValue(userId, out var known))
+        {
+            return known;
+        }
+
+        var user = await db.Users.AsNoTracking()
             .Where(u => u.Id == userId)
             .Select(u => new UserSummary(u.Id, u.FirstName, u.LastName, u.Role.ToString(), u.VerifiedAt != null, u.GroupId, u.Status == UserStatus.Active, u.VerifiedAt, u.HideFromSearch))
             .FirstOrDefaultAsync(cancellationToken);
+        _seen[userId] = user;
+        return user;
+    }
 
     public async Task<IReadOnlyDictionary<Guid, UserSummary>> FindManyAsync(IEnumerable<Guid> userIds, CancellationToken cancellationToken = default)
     {
         var ids = userIds.Distinct().ToList();
-        return await db.Users.AsNoTracking()
-            .Where(u => ids.Contains(u.Id))
-            .Select(u => new UserSummary(u.Id, u.FirstName, u.LastName, u.Role.ToString(), u.VerifiedAt != null, u.GroupId, u.Status == UserStatus.Active, u.VerifiedAt, u.HideFromSearch))
-            .ToDictionaryAsync(u => u.Id, cancellationToken);
+        var missing = ids.Where(id => !_seen.ContainsKey(id)).ToList();
+        if (missing.Count > 0)
+        {
+            var found = await db.Users.AsNoTracking()
+                .Where(u => missing.Contains(u.Id))
+                .Select(u => new UserSummary(u.Id, u.FirstName, u.LastName, u.Role.ToString(), u.VerifiedAt != null, u.GroupId, u.Status == UserStatus.Active, u.VerifiedAt, u.HideFromSearch))
+                .ToDictionaryAsync(u => u.Id, cancellationToken);
+            foreach (var id in missing)
+            {
+                _seen[id] = found.GetValueOrDefault(id);
+            }
+        }
+
+        return ids.Where(id => _seen[id] is not null).ToDictionary(id => id, id => _seen[id]!);
     }
 
     /// <summary>Invitations dans un groupe : même moteur que la recherche globale.</summary>

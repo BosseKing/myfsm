@@ -172,13 +172,9 @@ internal sealed partial class CommunityService(
             .Where(p => p.UserId == caller.UserId && p.Membership == Membership.Confirme)
             .Join(db.Communities.Where(c => c.Kind == CommunityKind.Club && c.Status == CommunityStatus.Actif), p => p.CommunityId, c => c.Id, (p, c) => new { p, c })
             .OrderBy(x => x.c.Name).ToListAsync(ct);
-        var result = new List<MyClubDto>();
-        foreach (var r in rows)
-        {
-            result.Add(new MyClubDto(r.c.Id, r.c.Name, r.c.Slug, await ImageUrlAsync(r.c.ImageId, ct), r.c.Category, r.p.Role, r.p.Position));
-        }
-
-        return result;
+        var logos = await ImageUrlsAsync(rows.Select(r => r.c.ImageId).OfType<Guid>().Distinct().ToList(), ct);
+        return rows.Select(r => new MyClubDto(r.c.Id, r.c.Name, r.c.Slug, r.c.ImageId is { } i ? logos.GetValueOrDefault(i) : null,
+            r.c.Category, r.p.Role, r.p.Position)).ToList();
     }
 
     /// <summary>
@@ -943,7 +939,25 @@ internal sealed partial class CommunityService(
     {
         if (imageId is null) return null;
         var key = await db.Media.AsNoTracking().Where(m => m.Id == imageId && !m.BlobDeleted).Select(m => m.StorageKey).FirstOrDefaultAsync(ct);
-        return key is null ? null : await storage.GetPresignedDownloadUrlAsync(key, CommunityLimits.MediaUrlValidity, inline: true, contentType: "image/jpeg");
+        return key is null ? null : await storage.GetPresignedDownloadUrlAsync(key, CommunityLimits.MediaUrlValidity, inline: true, contentType: ImageType(key));
+    }
+
+    /// <summary>Images envoyées avant le passage au WebP : JPEG ou PNG (d'après l'extension).</summary>
+    private static string ImageType(string key) =>
+        key.EndsWith(".webp", StringComparison.Ordinal) ? "image/webp" : key.EndsWith(".png", StringComparison.Ordinal) ? "image/png" : "image/jpeg";
+
+    /// <summary>Logos de plusieurs communautés en une requête (liens signés calculés localement).</summary>
+    internal async Task<Dictionary<Guid, string>> ImageUrlsAsync(IReadOnlyCollection<Guid> imageIds, CancellationToken ct)
+    {
+        var keys = imageIds.Count == 0 ? [] : await db.Media.AsNoTracking().Where(m => imageIds.Contains(m.Id) && !m.BlobDeleted && m.StorageKey != null)
+            .Select(m => new { m.Id, m.StorageKey }).ToListAsync(ct);
+        var result = new Dictionary<Guid, string>();
+        foreach (var k in keys)
+        {
+            result[k.Id] = await storage.GetPresignedDownloadUrlAsync(k.StorageKey!, CommunityLimits.MediaUrlValidity, inline: true, contentType: ImageType(k.StorageKey!));
+        }
+
+        return result;
     }
 
     internal async Task<List<CommunitySummary>> SummariesAsync(CommunityCaller caller, IReadOnlyList<Community> items, CancellationToken ct)
@@ -951,11 +965,12 @@ internal sealed partial class CommunityService(
         var ids = items.Select(c => c.Id).ToList();
         var mine = await db.People.AsNoTracking().Where(p => ids.Contains(p.CommunityId) && p.UserId == caller.UserId).ToDictionaryAsync(p => p.CommunityId, ct);
         var follows = (await db.Followers.AsNoTracking().Where(f => ids.Contains(f.CommunityId) && f.UserId == caller.UserId).Select(f => f.CommunityId).ToListAsync(ct)).ToHashSet();
+        var logos = await ImageUrlsAsync(items.Select(c => c.ImageId).OfType<Guid>().Distinct().ToList(), ct);
         var result = new List<CommunitySummary>();
         foreach (var c in items)
         {
             mine.TryGetValue(c.Id, out var p);
-            result.Add(new CommunitySummary(c.Id, c.Kind, c.Name, c.Slug, await ImageUrlAsync(c.ImageId, ct), c.Category, c.Visibility, c.Status,
+            result.Add(new CommunitySummary(c.Id, c.Kind, c.Name, c.Slug, c.ImageId is { } i ? logos.GetValueOrDefault(i) : null, c.Category, c.Visibility, c.Status,
                 c.Description.Length <= 160 ? c.Description : c.Description[..160].TrimEnd() + "…", c.FollowerCount, c.MemberCount,
                 follows.Contains(c.Id), p?.Role ?? CommunityRole.Aucun, p?.Membership ?? Membership.Aucun));
         }

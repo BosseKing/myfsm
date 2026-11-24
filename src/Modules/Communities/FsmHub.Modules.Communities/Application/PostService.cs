@@ -61,7 +61,9 @@ internal sealed partial class PostService(
             throw new CommunityException(415, "images_only", "Formats acceptés : JPG et PNG.");
         }
 
-        var processed = processor.Prepare(content, detected.Value);
+        // Redimensionnée à l'envoi (WebP, sans EXIF) : 1 280 px au plus sur le grand côté, 400 px pour un logo. Une photo
+        // de téléphone (plusieurs Mo) n'est jamais servie telle quelle dans le fil.
+        var processed = processor.ToWebp(content, kind == MediaKind.Logo ? CommunityLimits.LogoMax : CommunityLimits.ImageMax);
         var now = clock.GetUtcNow();
         var id = Guid.CreateVersion7(now);
         var media = new PostMedia
@@ -70,9 +72,11 @@ internal sealed partial class PostService(
             CommunityId = communityId ?? Guid.Empty,
             UploadedBy = caller.UserId,
             Kind = kind,
-            StorageKey = $"communities/images/{now:yyyy/MM}/{id:N}{FileSniffer.Extension(processed.Kind)}",
-            ContentType = FileSniffer.ContentType(processed.Kind),
+            StorageKey = $"communities/images/{now:yyyy/MM}/{id:N}.webp",
+            ContentType = "image/webp",
             SizeBytes = processed.Content.LongLength,
+            Width = processed.Width,
+            Height = processed.Height,
             CreatedAt = now,
         };
         await storage.UploadAsync(media.StorageKey, new MemoryStream(processed.Content), media.ContentType, ct);
@@ -450,14 +454,9 @@ internal sealed partial class PostService(
         // Blocage : publications de groupe des comptes bloqués masquées ; celles au nom d'un club restent visibles.
         var hidden = await blocks.HiddenForAsync(userId, ct);
         posts = posts.Where(p => byId[p.CommunityId].IsClub || !hidden.Contains(p.AuthorId)).ToList();
-        var result = new List<FeedPost>();
-        foreach (var group in posts.GroupBy(p => p.CommunityId))
-        {
-            var dtos = await DtosAsync(caller, byId[group.Key], null, group.ToList(), since, ct);
-            result.AddRange(dtos.Select(d => d.Post));
-        }
-
-        return result.OrderByDescending(p => p.CreatedAt).ToList();
+        // Une seule passe pour toutes les communautés (pas de requêtes par club ou par groupe).
+        return (await DtosAsync(caller, byId, new Dictionary<Guid, CommunityPerson>(), posts, since, ct))
+            .Select(d => d.Post).OrderByDescending(p => p.CreatedAt).ToList();
     }
 
     internal async Task<int> CountNewAsync(Guid userId, DateTimeOffset since, CancellationToken ct)
@@ -661,17 +660,25 @@ internal sealed partial class PostService(
         return (canSee && visible) || reported || (caller.IsPlatformAdmin && c.IsClub && c.Status != CommunityStatus.Supprime);
     }
 
-    private async Task<List<PostDto>> DtosAsync(CommunityCaller caller, Community c, CommunityPerson? me, IReadOnlyList<Post> posts, DateTimeOffset since, CancellationToken ct)
+    private Task<List<PostDto>> DtosAsync(CommunityCaller caller, Community c, CommunityPerson? me, IReadOnlyList<Post> posts, DateTimeOffset since, CancellationToken ct) =>
+        DtosAsync(caller, new Dictionary<Guid, Community> { [c.Id] = c },
+            me is null ? new Dictionary<Guid, CommunityPerson>() : new Dictionary<Guid, CommunityPerson> { [c.Id] = me }, posts, since, ct);
+
+    /// <summary>Publications de plusieurs communautés : centres d'intérêt, signalements, logos et ressources jointes chargés une fois.</summary>
+    private async Task<List<PostDto>> DtosAsync(CommunityCaller caller, IReadOnlyDictionary<Guid, Community> byId, IReadOnlyDictionary<Guid, CommunityPerson> people,
+        IReadOnlyList<Post> posts, DateTimeOffset since, CancellationToken ct)
     {
         var ids = posts.Select(p => p.Id).ToList();
         var interested = (await db.Interests.AsNoTracking().Where(i => ids.Contains(i.PostId) && i.UserId == caller.UserId).Select(i => i.PostId).ToListAsync(ct)).ToHashSet();
         var reported = await interactions.ReportedByAsync(caller.UserId, CommunityContent.Module, CommunityContent.PostType, ids, ct);
-        var logo = await communities.ImageUrlAsync(c.ImageId, ct);
-        var manager = me is not null && CommunityPolicy.CanManage(me.Role);
+        var logos = await communities.ImageUrlsAsync(posts.Select(p => byId[p.CommunityId].ImageId).OfType<Guid>().Distinct().ToList(), ct);
         var links = await resourceLinks.VisibleAsync(posts.SelectMany(p => p.ResourceIds).Distinct().ToList(), ct);
         var result = new List<PostDto>();
         foreach (var p in posts)
         {
+            var c = byId[p.CommunityId];
+            var logo = c.ImageId is { } imageId ? logos.GetValueOrDefault(imageId) : null;
+            var manager = people.GetValueOrDefault(c.Id) is { } me && CommunityPolicy.CanManage(me.Role);
             var images = new List<FeedPostImage>();
             foreach (var m in p.Media.Where(m => m.Kind == MediaKind.Image && !m.BlobDeleted && m.StorageKey is not null).OrderBy(m => m.Position))
             {

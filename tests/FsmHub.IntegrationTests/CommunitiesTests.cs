@@ -418,6 +418,23 @@ public sealed class CommunitiesTests(FsmHubApiFactory factory) : IAsyncLifetime
         await Send(HttpMethod.Post, $"/api/admin/users/{admin.User.Id}/reactivate", _admin);
     }
 
+    /// <summary>Une grande photo (4 000 × 3 000) est réduite à 1 280 px en WebP à l'envoi : jamais servie en pleine taille.</summary>
+    [Fact]
+    public async Task Large_photos_are_resized_to_webp_on_upload()
+    {
+        var owner = await UserAsync();
+        var group = await GroupAsync(owner);
+        using var bitmap = new SKBitmap(4000, 3000);
+        using (var canvas = new SKCanvas(bitmap)) canvas.Clear(SKColors.Coral);
+        var big = SKImage.FromBitmap(bitmap).Encode(SKEncodedImageFormat.Jpeg, 95).ToArray();
+
+        var image = await OkAsync<UploadedImageResponse>(await UploadAsync("/api/posts/images", owner.AccessToken, group.Community.Id, big, "grande.jpg"));
+        var stored = factory.Storage.Objects.Single(o => o.Key.Contains(image.ImageId.ToString("N")));
+        Assert.EndsWith(".webp", stored.Key);
+        using var decoded = SKBitmap.Decode(stored.Value);
+        Assert.Equal((1280, 960), (decoded.Width, decoded.Height));
+    }
+
     [Fact]
     public async Task Deleting_a_group_is_logical_and_its_files_are_cleaned_afterwards()
     {

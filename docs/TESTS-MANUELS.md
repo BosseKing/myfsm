@@ -862,14 +862,15 @@ Le schéma produit est identique à l’ancien (colonnes, index, contraintes, fo
 
 ## 25. Connexion et inscription (refonte)
 
-1. Déconnecté, ouvre /connexion et /inscription sur ordinateur et sur téléphone, en clair puis en sombre.
-2. Ordinateur : panneau violet à gauche avec le logo, une phrase et une vraie capture de l’application (soleil jaune derrière). Plus de « Projet étudiant, non officiel » nulle part.
-3. Connexion : clique « Se connecter » sans rien remplir → « Indique ton e-mail » et « Indique ton mot de passe » sous les champs (le bouton n’est jamais grisé).
-4. L’icône en forme d’œil affiche puis masque le mot de passe ; « Mot de passe oublié ? » est sous le champ.
-5. Inscription : un seul champ mot de passe (plus de « Confirmation »). Clique « Créer mon compte » à vide → un message sous chaque champ, et « Choisis ta classe ».
-6. Tape une adresse @fsm.u-monastir.tn comme e-mail personnel → le message apparaît tout de suite.
-7. Crée un vrai compte (adresse personnelle, 8 caractères, classe choisie) → le compte est créé et le code arrive dans Mailpit.
-8. Le choix de la classe ne laisse plus de grand vide pendant le chargement.
+1. Déconnecté, ouvre /connexion et /inscription sur ordinateur et sur téléphone, en clair puis en sombre : logo et formulaire centrés, pas de panneau sur le côté.
+2. La carte du formulaire est carrée, sans ombre (un simple filet). Plus de « Projet étudiant, non officiel » nulle part.
+3. Les libellés sont dans les champs : au centre quand le champ est vide, ils remontent en haut du champ dès que tu cliques ou tapes.
+4. Aucune page ne défile, même sur un petit téléphone (ex. iPhone SE).
+5. Connexion : « Se connecter » sans rien remplir → « Indique ton e-mail » et « Indique ton mot de passe » (le bouton n’est jamais grisé). L’œil affiche puis masque le mot de passe.
+6. Inscription en 3 étapes (barre de progression) : nom → e-mail et mot de passe → classe. « Continuer » sur une étape incomplète montre ce qui manque ; « Retour » garde ce qui est déjà tapé.
+7. Une adresse @fsm.u-monastir.tn comme e-mail personnel est signalée tout de suite.
+8. Crée un vrai compte jusqu’au bout → compte créé, code dans Mailpit. Un e-mail déjà utilisé affiche l’erreur à la dernière étape.
+9. Mot de passe oublié et activation par invitation : même mise en page, libellés dans les champs.
 
 ## Couvert uniquement par les tests automatiques
 

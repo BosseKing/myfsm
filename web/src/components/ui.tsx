@@ -64,7 +64,7 @@ export function TextField({ label, hint, error, id, ...input }: FieldProps) {
   return (
     <div className="field">
       <label htmlFor={inputId}>{label}</label>
-      <input id={inputId} aria-invalid={error ? true : undefined} aria-describedby={error || hint ? `${inputId}-note` : undefined} {...input} />
+      <input id={inputId} placeholder=" " aria-invalid={error ? true : undefined} aria-describedby={error || hint ? `${inputId}-note` : undefined} {...input} />
       <FieldNote id={`${inputId}-note`} hint={hint} error={error} />
     </div>
   );
@@ -79,7 +79,7 @@ export function PasswordField({ label, hint, error, id, ...input }: Omit<FieldPr
     <div className="field">
       <label htmlFor={inputId}>{label}</label>
       <div className="password-input">
-        <input id={inputId} type={visible ? "text" : "password"} autoCapitalize="off" spellCheck={false}
+        <input id={inputId} type={visible ? "text" : "password"} autoCapitalize="off" spellCheck={false} placeholder=" "
           aria-invalid={error ? true : undefined} aria-describedby={error || hint ? `${inputId}-note` : undefined} {...input} />
         <button type="button" className="password-toggle" onClick={() => setVisible((v) => !v)}
           aria-label={visible ? "Masquer le mot de passe" : "Afficher le mot de passe"} aria-pressed={visible}>

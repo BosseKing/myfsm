@@ -37,7 +37,7 @@ export function LoginPage() {
 
   return (
     <AuthLayout>
-      <form className="card form" onSubmit={submit} noValidate>
+      <form className="card form form-float" onSubmit={submit} noValidate>
         <div>
           <h1>Connexion</h1>
           <p className="auth-lede">Avec ton e-mail personnel.</p>

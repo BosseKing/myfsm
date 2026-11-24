@@ -299,44 +299,57 @@ code { font-size: var(--text-sm); background: var(--color-bg-subtle); padding: 2
 }
 
 /* Pages publiques (connexion, inscription…) : panneau de présentation + formulaire */
-.auth-shell { min-height: 100dvh; display: grid; grid-template-columns: 1fr; background: var(--color-bg); }
-.auth-panel { display: none; }
-.auth-side { display: flex; flex-direction: column; align-items: center; justify-content: center; padding: var(--space-6) var(--gutter) var(--space-7); }
-.auth-brand { display: flex; flex-direction: column; align-items: flex-start; gap: var(--space-2); width: 100%; max-width: 440px; margin-bottom: var(--space-5); }
+.auth-shell {
+  min-height: 100dvh; display: flex; flex-direction: column; align-items: center; justify-content: center;
+  padding: max(var(--space-5), env(safe-area-inset-top)) var(--gutter) var(--space-5); background: var(--color-bg);
+}
+.auth-brand { display: flex; flex-direction: column; align-items: center; gap: var(--space-2); margin-bottom: var(--space-5); }
 .auth-brand a { display: inline-flex; align-items: center; gap: var(--space-2); color: var(--color-text); }
 .auth-brand a:hover { text-decoration: none; }
-.auth-brand img { width: 36px; height: 36px; }
+.auth-brand img { width: 40px; height: 40px; }
 .auth-brand strong { font-family: var(--font-display); font-size: var(--text-xl); font-weight: var(--weight-bold); letter-spacing: -0.03em; }
-.auth-card { width: 100%; max-width: 440px; }
-.auth-card > .card { padding: var(--space-6) var(--space-5); }
+.auth-card { width: 100%; max-width: 420px; }
+/* Carte du formulaire : carrée, sans ombre, un simple filet. */
+.auth-card > .card { padding: var(--space-6) var(--space-5); border-radius: 0; box-shadow: none; border: 1px solid var(--color-border); }
 .auth-card h1 { font-size: var(--text-2xl); letter-spacing: -0.03em; margin-bottom: var(--space-1); }
-.auth-card .auth-lede { color: var(--color-text-secondary); margin-bottom: var(--space-3); }
+.auth-card .auth-lede { color: var(--color-text-secondary); }
 .auth-links { display: flex; flex-direction: column; align-items: center; gap: var(--space-2); margin-top: var(--space-5); font-size: var(--text-sm); color: var(--color-text-secondary); text-align: center; }
 .auth-forgot { align-self: flex-end; margin-top: calc(-1 * var(--space-2)); font-size: var(--text-sm); }
-@media (min-width: 960px) {
-  .auth-shell { grid-template-columns: minmax(400px, 5fr) 7fr; }
-  .auth-panel {
-    position: sticky; top: 0; height: 100dvh; display: flex; flex-direction: column; gap: var(--space-6);
-    padding: var(--space-6) var(--space-7); background: var(--color-accent); color: var(--color-on-accent); overflow: hidden;
-  }
-  /* Soleil de la marque, derrière la capture. */
-  .auth-panel::after { content: ""; position: absolute; right: -90px; bottom: 90px; width: 300px; height: 300px; border-radius: 50%; background: var(--sun); }
-  .auth-panel > * { position: relative; z-index: 1; }
-  .auth-logo { display: inline-flex; align-items: center; gap: var(--space-2); color: inherit; font-family: var(--font-display); font-size: var(--text-xl); letter-spacing: -0.03em; }
-  .auth-logo:hover { text-decoration: none; }
-  .auth-logo img { width: 40px; height: 40px; border-radius: 10px; box-shadow: 0 0 0 2px rgb(255 255 255 / 35%); }
-  .auth-pitch { display: flex; flex-direction: column; gap: var(--space-3); max-width: 400px; margin-top: var(--space-6); }
-  .auth-pitch-title { font-family: var(--font-display); font-size: 40px; font-weight: var(--weight-bold); line-height: 1.05; letter-spacing: -0.035em; }
-  .auth-pitch p:not(.auth-pitch-title) { font-size: var(--text-lg); opacity: .88; }
-  /* Vraie capture de l'application, qui dépasse du bas du panneau. */
-  .auth-shot {
-    position: absolute; z-index: 1; right: var(--space-7); bottom: -220px; width: 270px; height: auto;
-    border: 9px solid #15141f; border-radius: 42px; box-shadow: 0 30px 60px -20px rgb(0 0 0 / 45%);
-  }
-  .auth-foot { margin-top: auto; font-size: var(--text-sm); }
-  .auth-panel .faculty-mark { color: inherit; opacity: .9; }
-  .auth-brand { display: none; }
+.auth-actions { display: flex; gap: var(--space-3); }
+.auth-actions > .btn { flex: 1 1 0; min-width: 0; padding-inline: var(--space-4); }
+.auth-actions > .btn-secondary { flex: 0 0 auto; }
+/* Petits écrans (hauteur) : tout tient sans défiler. */
+@media (max-height: 720px) {
+  .auth-shell { padding-top: var(--space-3); padding-bottom: var(--space-3); }
+  .auth-brand { margin-bottom: var(--space-3); }
+  .auth-brand img { width: 32px; height: 32px; }
+  .auth-card > .card { padding: var(--space-5) var(--space-4); gap: var(--space-3); }
+  .auth-card h1 { font-size: var(--text-xl); }
+  .auth-card .muted.small { margin: 0; }
+  .form-float .field > label { height: 52px; }
+  .form-float .field input, .form-float .field select, .form-float .password-toggle { min-height: 52px; height: 52px; }
+  .auth-links { margin-top: var(--space-3); }
 }
+/* Inscription par étapes : 3 segments. */
+.auth-steps { display: flex; flex-direction: column; gap: var(--space-2); margin-top: var(--space-3); font-size: var(--text-sm); color: var(--color-text-secondary); }
+.auth-steps-bar { display: grid; grid-template-columns: repeat(3, 1fr); gap: var(--space-1); }
+.auth-steps-bar i { height: 4px; border-radius: var(--radius-pill); background: var(--color-bg-subtle); }
+.auth-steps-bar i.done { background: var(--color-accent); }
+
+/* Libellés dans le champ (formulaires publics) : au centre quand le champ est vide, en haut dès qu'on tape. */
+.form-float .field { position: relative; }
+.form-float .field > label {
+  position: absolute; z-index: 1; left: calc(var(--space-4) + 1.5px); top: 0; height: 56px; display: flex; align-items: center;
+  font-size: var(--text-base); font-weight: var(--weight-medium); color: var(--color-text-secondary);
+  pointer-events: none; transform-origin: left top; transition: transform .15s ease, color .15s;
+}
+.form-float .field input, .form-float .field select { min-height: 56px; padding-top: 20px; padding-bottom: 2px; }
+.form-float .field:has(input:focus) > label, .form-float .field:has(input:not(:placeholder-shown)) > label,
+.form-float .field:has(select) > label { transform: translateY(-11px) scale(.8); }
+.form-float .field:has(input:focus) > label, .form-float .field:has(select:focus) > label { color: var(--color-accent); }
+.form-float .field:has([aria-invalid="true"]) > label { color: var(--color-danger); }
+.form-float .password-toggle { height: 56px; }
+@media (prefers-reduced-motion: reduce) { .form-float .field > label { transition: none; } }
 /* ======================= Cartes ======================= */
 .card { padding: var(--space-5); border-radius: var(--radius-lg); background: var(--color-surface); box-shadow: var(--shadow); min-width: 0; }
 .card + .card { margin-top: var(--space-4); }

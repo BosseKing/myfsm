@@ -10,7 +10,6 @@ import { Menu } from "./Menu";
 import { PersonAvatar } from "./Social";
 import { ThemeSwitch } from "./ThemeSwitch";
 import { FacultyMark, useFsmBranding } from "./branding";
-import todayShot from "../assets/screens/today-mobile.webp";
 import { useRoomsEnabled } from "../timetable/rooms";
 import { useMediaSession } from "../network/media";
 import { HeaderSearch } from "../search/SearchBox";
@@ -276,32 +275,16 @@ function NavItem({ to, icon, end, active, count = 0, className, children }: {
   );
 }
 
-/**
- * Pages publiques (connexion, inscription…). Ordinateur : panneau de la marque à gauche (vraie capture de
- * l'application), formulaire à droite. Mobile : logo au-dessus du formulaire.
- */
+/** Pages publiques (connexion, inscription…) : logo et formulaire centrés, sans panneau. */
 export function AuthLayout({ children }: { children: ReactNode }) {
   const fsm = useFsmBranding();
   return (
     <main className="auth-shell">
-      <aside className="auth-panel" aria-label="myFsm">
-        <Link to="/accueil" className="auth-logo" aria-label="Accueil myFsm">
-          <img src="/icon.svg" alt="" /> <strong>myFsm</strong>
-        </Link>
-        <div className="auth-pitch">
-          <p className="auth-pitch-title">Le réseau des étudiants de la FSM.</p>
-          <p>Ton emploi du temps, les annonces de ta classe et les cours partagés.</p>
-        </div>
-        <img className="auth-shot" src={todayShot} width={780} height={1688} alt="" loading="lazy" />
-        {fsm && <div className="auth-foot"><FacultyMark size={32} /></div>}
-      </aside>
-      <div className="auth-side">
-        <div className="auth-brand">
-          <Link to="/accueil" aria-label="Accueil myFsm"><img src="/icon.svg" alt="" /><strong>myFsm</strong></Link>
-          {fsm && <FacultyMark size={24} />}
-        </div>
-        <div className="auth-card">{children}</div>
+      <div className="auth-brand">
+        <Link to="/accueil" aria-label="Accueil myFsm"><img src="/icon.svg" alt="" /><strong>myFsm</strong></Link>
+        {fsm && <FacultyMark size={24} />}
       </div>
+      <div className="auth-card">{children}</div>
     </main>
   );
 }

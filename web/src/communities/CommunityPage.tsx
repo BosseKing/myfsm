@@ -186,7 +186,7 @@ function Posts({ d }: { d: CommunityDetail }) {
   const items = posts.data?.pages.flatMap((p) => p.items) ?? [];
   return (
     <section className="c-posts">
-      {d.canPublish && <PostComposer community={d} onPublished={refresh} />}
+      {d.canPublish && <div id="publier"><PostComposer community={d} onPublished={refresh} /></div>}
       {posts.isPending ? <SkeletonFeed count={2} /> : posts.isError ? <ErrorAlert error={posts.error} /> : items.length === 0 ? (
         <p className="feed-empty">Aucune publication pour l'instant.</p>
       ) : (

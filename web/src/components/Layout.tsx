@@ -15,6 +15,7 @@ import { useMediaSession } from "../network/media";
 import { HeaderSearch } from "../search/SearchBox";
 import { useMyProfile, useNetworkSummary } from "../network/network";
 import { AdminNotificationsLink, NotificationBell } from "../notifications/NotificationsUI";
+import { PublishButton } from "./PublishMenu";
 import { useNotificationsRealtime } from "../notifications/notifications";
 import { useClassroomMe } from "../classroom/classroom";
 
@@ -79,6 +80,7 @@ function MemberShell() {
               <MobileMenu isDelegate={isDelegate} rooms={isTeacher && roomsEnabled} courses={classroom} />
             </nav>
           )}
+          {!incomplete && <PublishButton />}
           {!incomplete && <NotificationBell />}
           <MeMenu />
         </div>

@@ -21,7 +21,8 @@ public sealed record FeedPost(
     int CommentCount,
     DateTimeOffset CreatedAt,
     DateTimeOffset? EditedAt,
-    bool IsNew);
+    bool IsNew,
+    IReadOnlyList<FsmHub.Modules.Resources.Contracts.ResourceLink> Resources);
 
 public sealed record FeedPostImage(Guid Id, string Url, int? Width, int? Height);
 

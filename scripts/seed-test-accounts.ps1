@@ -604,6 +604,16 @@ if ($robot) {
     }
     $null = Invoke-Api POST "$ApiUrl/api/interactions/comments/$($spam.id)/reports" @{ reason = 'Inapproprie'; comment = 'Vente de corrigés' } $tok['club.responsable']
 }
+# Publication avec une ressource jointe (lien vers une ressource déjà déposée, sans copie du fichier), une seule fois.
+$myPosts = Invoke-Api GET "$ApiUrl/api/profiles/$($me.Body.handle)/posts" $null $tok['etudiant.verifie']
+if (-not (@($myPosts.Body.items) | Where-Object { @($_.resources).Count -gt 0 })) {
+    $mine = Invoke-Api GET "$ApiUrl/api/resources/mine" $null $tok['etudiant.verifie']
+    $shared = @($mine.Body) | Where-Object { $_.status -eq 'Visible' } | Select-Object -First 1
+    if ($shared) {
+        $linked = Invoke-Api POST "$ApiUrl/api/network/posts" @{ body = 'Mon résumé est en ligne, bonnes révisions !'; visibility = 'Fsm'; imageIds = @(); videoUrl = $null; resourceIds = @($shared.id) } $tok['etudiant.verifie']
+        Assert-Status $linked 200 'Publication avec ressource jointe'
+    }
+}
 Write-Host '  etudiant.verifie : réglages par défaut, J''aime regroupés (3), commentaire et réponse, demande de connexion reçue'
 Write-Host '  réseau : 1 commentaire signalé (file Commentaires de Modération → Réseau)'
 

@@ -116,7 +116,8 @@ public sealed record PostRequest(
     string? VideoLink,
     PostKind Kind = PostKind.Texte,
     DateTimeOffset? EventStartsAt = null,
-    string? EventPlace = null);
+    string? EventPlace = null,
+    IReadOnlyList<Guid>? ResourceIds = null);
 
 public sealed record UploadedVideoResponse(Guid VideoId, long SizeBytes, int DurationSeconds, VideoState State);
 

@@ -168,6 +168,11 @@ namespace FsmHub.Modules.Network.Infrastructure.Migrations
                         .HasColumnType("integer")
                         .HasColumnName("like_count");
 
+                    b.PrimitiveCollection<List<Guid>>("ResourceIds")
+                        .IsRequired()
+                        .HasColumnType("uuid[]")
+                        .HasColumnName("resource_ids");
+
                     b.Property<NpgsqlTsVector>("SearchVector")
                         .ValueGeneratedOnAddOrUpdate()
                         .HasColumnType("tsvector")

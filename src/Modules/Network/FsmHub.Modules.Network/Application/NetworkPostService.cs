@@ -21,6 +21,7 @@ internal sealed class NetworkPostService(
     IHourlyQuota quota,
     NetworkNotifications notifications,
     IInteractions interactions,
+    FsmHub.Modules.Resources.Contracts.IResourceLinks resourceLinks,
     TimeProvider clock,
     ILogger<NetworkPostService> logger)
 {
@@ -62,6 +63,7 @@ internal sealed class NetworkPostService(
 
         var (body, video) = Validate(request);
         var images = await ImagesAsync(caller, request.ImageIds, null, ct);
+        var resourceIds = await ResourceIdsAsync(request, ct);
         // Compté en base sur une heure glissante (publications supprimées comprises) : tient même si Redis est en panne.
         if (await db.Posts.CountAsync(p => p.AuthorId == caller.UserId && p.CreatedAt > now.AddHours(-1), ct) >= NetworkLimits.PostsPerHour)
         {
@@ -76,6 +78,7 @@ internal sealed class NetworkPostService(
             Visibility = request.Visibility,
             VideoSource = video?.Source,
             VideoRef = video?.Ref,
+            ResourceIds = resourceIds,
             Status = NetworkPostStatus.Visible,
             CreatedAt = now,
         };
@@ -105,6 +108,7 @@ internal sealed class NetworkPostService(
         post.Visibility = request.Visibility;
         post.VideoSource = video?.Source;
         post.VideoRef = video?.Ref;
+        post.ResourceIds = await ResourceIdsAsync(request, ct);
         post.EditedAt = clock.GetUtcNow();
         await db.SaveChangesAsync(ct);
         return await GetAsync(caller, post.Id, ct);
@@ -332,6 +336,12 @@ internal sealed class NetworkPostService(
         return (post, hidden);
     }
 
+    /// <summary>Ressources jointes : 3 au plus, en ligne (un lien, jamais une copie du fichier).</summary>
+    private async Task<List<Guid>> ResourceIdsAsync(NetworkPostRequest request, CancellationToken ct) =>
+        await resourceLinks.CheckAsync(request.ResourceIds, ct)
+            ?? throw new NetworkException(400, "invalid_resources",
+                $"Joins au plus {FsmHub.Modules.Resources.Contracts.ResourceLinkRules.Max} ressources, encore en ligne.");
+
     private static NetworkException NotFound() => new(404, "post_not_found", "Publication introuvable.");
 
     private static (string Body, (string Source, string Ref)? Video) Validate(NetworkPostRequest request)
@@ -354,7 +364,7 @@ internal sealed class NetworkPostService(
             throw new NetworkException(400, "too_many_images", $"{NetworkLimits.ImagesMax} images au plus.");
         }
 
-        if (body.Length == 0 && (request.ImageIds?.Count ?? 0) == 0 && video is null)
+        if (body.Length == 0 && (request.ImageIds?.Count ?? 0) == 0 && video is null && (request.ResourceIds?.Count ?? 0) == 0)
         {
             throw new NetworkException(400, "empty_post", "Écris un texte, ajoute une image ou un lien vidéo.");
         }
@@ -421,6 +431,7 @@ internal sealed class NetworkPostService(
         var reported = await interactions.ReportedByAsync(caller.UserId, NetworkContent.Module, NetworkContent.PostType, ids, ct);
         var authors = await people.UsersAsync(posts.Select(p => p.AuthorId).Distinct(), ct);
         var cards = await people.CardsAsync(caller.UserId, authors.Keys, ct);
+        var links = await resourceLinks.VisibleAsync(posts.SelectMany(p => p.ResourceIds).Distinct().ToList(), ct);
 
         var result = new List<NetworkPost>(posts.Count);
         foreach (var p in posts)
@@ -439,7 +450,8 @@ internal sealed class NetworkPostService(
                 p.VideoSource is { } source && p.VideoRef is { } reference ? new NetworkVideo(source, reference) : null,
                 p.LikeCount, liked.Contains(p.Id), p.CommentCount, p.CommentsEnabled, p.Status,
                 p.AuthorId == caller.UserId, reported.Contains(p.Id), p.CreatedAt, p.EditedAt,
-                since is { } s && p.CreatedAt > s && p.AuthorId != caller.UserId));
+                since is { } s && p.CreatedAt > s && p.AuthorId != caller.UserId,
+                p.ResourceIds.Select(links.GetValueOrDefault).OfType<FsmHub.Modules.Resources.Contracts.ResourceLink>().ToList()));
         }
 
         return result;

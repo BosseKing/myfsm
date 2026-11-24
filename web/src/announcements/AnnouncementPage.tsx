@@ -3,6 +3,7 @@ import { useState } from "react";
 import { useNavigate, useParams } from "react-router";
 import { api, call } from "../api/client";
 import { CommentsSection, useThreads } from "../interactions/Comments";
+import { ResourceLinkList } from "../resources/ResourceLinks";
 import { confirmAction, Skeleton, SkeletonCard, toast } from "../components/Feedback";
 import { Icon } from "../components/Icon";
 import { BackLink, PersonAvatar, SocialCard } from "../components/Social";
@@ -93,6 +94,7 @@ export function AnnouncementPage() {
             </div>
             <Markdown source={d.body} />
             {d.attachments.length > 0 && <Attachments id={id} detail={d} />}
+            <ResourceLinkList links={d.resources} />
             {reported && <p className="s-note"><Icon name="flag" size={14} /> Tu as signalé cette annonce.</p>}
             <ErrorAlert error={remove.error ?? toggleComments.error} />
           </SocialCard>

@@ -305,7 +305,11 @@ public sealed class CommunitiesBoundaryTests
                 "FsmHub.Modules.Identity.Infrastructure",
                 "FsmHub.Modules.Identity.Api",
                 "FsmHub.Modules.Announcements",
-                "FsmHub.Modules.Resources",
+                // Ressources : seul le contrat public (ressources jointes aux publications) est permis.
+                "FsmHub.Modules.Resources.Domain",
+                "FsmHub.Modules.Resources.Application",
+                "FsmHub.Modules.Resources.Infrastructure",
+                "FsmHub.Modules.Resources.Api",
                 "FsmHub.Modules.Timetable")
             .GetResult();
 

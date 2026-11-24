@@ -19114,7 +19114,8 @@
           "canModerate",
           "reportCount",
           "reportedByMe",
-          "removalReason"
+          "removalReason",
+          "resources"
         ],
         "type": "object",
         "properties": {
@@ -19160,6 +19161,12 @@
               "null",
               "string"
             ]
+          },
+          "resources": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/ResourceLink"
+            }
           }
         },
         "description": "Détail, avec les droits de l'appelant. ReportCount : visible par l'auteur et l'administration."
@@ -19222,6 +19229,16 @@
           "commentsEnabled": {
             "type": "boolean",
             "default": true
+          },
+          "resourceIds": {
+            "type": [
+              "null",
+              "array"
+            ],
+            "items": {
+              "type": "string",
+              "format": "uuid"
+            }
           }
         },
         "description": "Création ou modification. IsImportant : épinglée jusqu'à PinnedUntil (30 jours au plus).\r\nExpiresAt : facultatif, l'annonce sort du fil ensuite. FileIds : pièces jointes envoyées avant (5 au plus)."
@@ -21443,7 +21460,8 @@
           "commentCount",
           "createdAt",
           "editedAt",
-          "isNew"
+          "isNew",
+          "resources"
         ],
         "type": "object",
         "properties": {
@@ -21522,6 +21540,12 @@
           },
           "isNew": {
             "type": "boolean"
+          },
+          "resources": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/ResourceLink"
+            }
           }
         },
         "description": "Publication d'un club ou d'un groupe, prête à afficher (fil d'accueil, page du club ou du groupe).\r\nCommunityKind : « Club » ou « Groupe ». Kind : « Texte » ou « Evenement ». Les URL d'images et de vidéos\r\nsont signées et valables 30 minutes."
@@ -23392,7 +23416,8 @@
           "reportedByMe",
           "createdAt",
           "editedAt",
-          "isNew"
+          "isNew",
+          "resources"
         ],
         "type": "object",
         "properties": {
@@ -23461,6 +23486,12 @@
           },
           "isNew": {
             "type": "boolean"
+          },
+          "resources": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/ResourceLink"
+            }
           }
         },
         "description": "Publication personnelle, prête à afficher (fil, profil, page de la publication)."
@@ -23499,6 +23530,16 @@
               "null",
               "string"
             ]
+          },
+          "resourceIds": {
+            "type": [
+              "null",
+              "array"
+            ],
+            "items": {
+              "type": "string",
+              "format": "uuid"
+            }
           }
         },
         "description": "Texte en Markdown limité ; 10 images au plus (envoyées avant via /images) ; lien YouTube ou Facebook facultatif.\r\nVisibility : Mes connexions ou Toute la FSM."
@@ -24262,6 +24303,16 @@
               "null",
               "string"
             ]
+          },
+          "resourceIds": {
+            "type": [
+              "null",
+              "array"
+            ],
+            "items": {
+              "type": "string",
+              "format": "uuid"
+            }
           }
         },
         "description": "Publication. ImageIds : images envoyées avant (10 au plus). VideoId : vidéo envoyée (clubs validés).\r\nVideoLink : lien YouTube ou Facebook. Événement (clubs) : EventStartsAt obligatoire, EventPlace facultatif."
@@ -25132,6 +25183,40 @@
           }
         },
         "description": "« 5 nouvelles ressources en Algèbre 1 » : ressources d'une matière publiées le même jour."
+      },
+      "ResourceLink": {
+        "required": [
+          "id",
+          "title",
+          "type",
+          "subjectName",
+          "program",
+          "level"
+        ],
+        "type": "object",
+        "properties": {
+          "id": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "title": {
+            "type": "string"
+          },
+          "type": {
+            "type": "string"
+          },
+          "subjectName": {
+            "type": "string"
+          },
+          "program": {
+            "type": "string"
+          },
+          "level": {
+            "type": "integer",
+            "format": "int32"
+          }
+        },
+        "description": "Ressource jointe à une annonce ou à une publication : un lien vers la ressource, jamais une copie du fichier."
       },
       "ResourceListItem": {
         "required": [

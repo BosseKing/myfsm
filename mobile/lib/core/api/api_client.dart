@@ -5,7 +5,7 @@ import 'package:dio/dio.dart';
 import 'package:dio_cookie_manager/dio_cookie_manager.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
-import '../config.dart';
+import '../server.dart';
 import '../storage/secure_cookie_storage.dart';
 import 'api_error.dart';
 import 'generated/export.dart';
@@ -36,7 +36,8 @@ final dioProvider = Provider<Dio>((ref) {
   final jar = ref.watch(cookieJarProvider);
   final tokens = ref.watch(tokenStoreProvider);
   final options = BaseOptions(
-    baseUrl: apiBaseUrl,
+    // Adresse du serveur choisie dans l'appli (développement) : changer d'adresse recrée le client.
+    baseUrl: ref.watch(serverUrlProvider),
     connectTimeout: const Duration(seconds: 15),
     receiveTimeout: const Duration(seconds: 30),
     headers: {'Accept': 'application/json'},

@@ -32,6 +32,10 @@ Wi-Fi que le PC.
 2. Téléphone branché en USB, débogage USB activé (voir `docs/TESTS-MANUELS.md`, section 28).
 3. `flutter run --dart-define=API_BASE_URL=http://192.168.1.20:3000`
 
+L'adresse du serveur se change aussi **dans l'appli**, sans recompiler : lien « Serveur : … » (premier écran,
+connexion, Moi), bouton « Tester » puis « Enregistrer ». Ce réglage n'existe que dans les versions de
+développement : la version publiée utilise toujours l'adresse de compilation.
+
 En développement seulement, l'appli accepte le http (réglage du manifeste `debug`) ; la version finale n'accepte
 que https. Les images du stockage local (`localhost:9000`) sont redirigées vers l'IP du PC.
 

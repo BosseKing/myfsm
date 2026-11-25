@@ -905,7 +905,7 @@ Le schéma produit est identique à l’ancien (colonnes, index, contraintes, fo
 4. Branche le téléphone en USB, accepte « Autoriser le débogage USB » sur le téléphone. `flutter devices` doit le lister.
 5. Téléphone et PC sur le même Wi-Fi. Adresse du PC : `ipconfig` → « Adresse IPv4 » (ex. 192.168.1.20).
 6. Si le téléphone n’atteint pas le site : ouvre `http://192.168.1.20:3000` dans le navigateur du téléphone ; si la page ne s’ouvre pas, autorise le port 3000 dans le pare-feu Windows (Pare-feu Windows Defender → Paramètres avancés → Règles de trafic entrant → Nouvelle règle → Port TCP 3000 → réseau Privé).
-7. Dans `mobile/` : `flutter run --dart-define=API_BASE_URL=http://192.168.1.20:3000` (l’appli s’installe et s’ouvre).
+7. Dans `mobile/` : `flutter run --dart-define=API_BASE_URL=http://192.168.1.20:3000` (l’appli s’installe et s’ouvre). L’adresse se change aussi dans l’appli, sans recompiler : lien « Serveur : … » sous les boutons du premier écran, sous la connexion, ou dans Moi → saisis `192.168.1.20:3000`, « Tester » puis « Enregistrer » (version de développement seulement).
 
 **À vérifier**
 
@@ -922,6 +922,7 @@ Le schéma produit est identique à l’ancien (colonnes, index, contraintes, fo
 11. Hors connexion : consulte l’emploi du temps, passe le téléphone en mode avion, rouvre l’onglet Emploi → la semaine s’affiche avec « Hors connexion · Mis à jour le … ».
 12. Notifications (cloche en haut) : nombre non lues, liste, toucher → bon écran, glisser vers la gauche pour retirer, « Tout marquer comme lu ».
 13. Menu → Salles libres (si activées sur le serveur) : « Maintenant », filtres bâtiment / type, détail d’une salle avec sa journée (lecture seule). Désactivées : l’entrée n’apparaît pas.
+13 bis. Adresse du serveur : « Serveur : … » → une mauvaise adresse affiche « Serveur injoignable… » et n’est pas enregistrée ; la bonne adresse « Le serveur répond », puis l’appli repart sur ce serveur (reconnexion demandée). L’adresse reste après redémarrage.
 14. Moi (avatar en haut à droite) : nom, classe, « Compte vérifié », apparence Automatique / Clair / Sombre (gardée après redémarrage), « Se déconnecter » → premier écran.
 
 ## Couvert uniquement par les tests automatiques

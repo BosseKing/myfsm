@@ -9,6 +9,7 @@ import '../../core/config.dart';
 import '../../core/theme/theme_mode.dart';
 import '../../core/theme/tokens.dart';
 import '../../core/widgets/feedback.dart';
+import '../../core/widgets/server_settings.dart';
 
 const _roleLabels = {UserRole.etudiant: 'Étudiant', UserRole.delegue: 'Délégué', UserRole.enseignant: 'Enseignant', UserRole.admin: 'Administration'};
 
@@ -78,6 +79,7 @@ class MePage extends ConsumerWidget {
             ),
           ),
           const SizedBox(height: Space.s5),
+          const Center(child: ServerLink()),
           Padding(
             padding: const EdgeInsets.symmetric(horizontal: Space.s4),
             child: OutlinedButton.icon(

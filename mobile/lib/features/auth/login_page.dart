@@ -6,6 +6,7 @@ import '../../core/api/api_error.dart';
 import '../../core/auth/session.dart';
 import '../../core/widgets/feedback.dart';
 import '../../core/widgets/fields.dart';
+import '../../core/widgets/server_settings.dart';
 import 'auth_scaffold.dart';
 
 class LoginPage extends ConsumerStatefulWidget {
@@ -54,13 +55,16 @@ class _LoginPageState extends ConsumerState<LoginPage> {
     return AuthScaffold(
       title: 'Connexion',
       lede: 'Avec votre e-mail personnel.',
-      footer: Wrap(
-        crossAxisAlignment: WrapCrossAlignment.center,
-        children: [
-          const Text('Pas encore de compte ? '),
-          TextButton(onPressed: () => context.go('/inscription'), child: const Text('Créer un compte')),
-        ],
-      ),
+      footer: Column(children: [
+        Wrap(
+          crossAxisAlignment: WrapCrossAlignment.center,
+          children: [
+            const Text('Pas encore de compte ? '),
+            TextButton(onPressed: () => context.go('/inscription'), child: const Text('Créer un compte')),
+          ],
+        ),
+        const ServerLink(),
+      ]),
       children: [
         if (widget.notice != null) NoticeBox(widget.notice!),
         if (tooMany)

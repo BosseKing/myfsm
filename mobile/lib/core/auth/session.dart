@@ -2,6 +2,7 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 
 import '../api/api_client.dart';
 import '../api/generated/export.dart';
+import '../server.dart';
 
 sealed class Session {
   const Session();
@@ -33,7 +34,9 @@ extension CurrentUserX on CurrentUserResponse {
 class SessionNotifier extends Notifier<Session> {
   @override
   Session build() {
-    final tokens = ref.read(tokenStoreProvider);
+    // Nouvelle adresse de serveur (développement) : la session repart de zéro et se restaure auprès de lui.
+    ref.watch(serverUrlProvider);
+    final tokens = ref.read(tokenStoreProvider)..token = null;
     tokens.onExpired = () => state = const SessionAnonymous();
     tokens.onRefreshed = (auth) => state = SessionAuthenticated(auth.user);
     Future.microtask(_restore);

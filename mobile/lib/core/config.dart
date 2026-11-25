@@ -5,12 +5,13 @@
 /// (adresse IP du PC ; le port 3000 est celui du site, qui relaie /api vers le serveur).
 library;
 
+import 'server.dart';
+
+/// Adresse de compilation ; en développement, l'appli peut en utiliser une autre (voir [Server]).
 const apiBaseUrl = String.fromEnvironment('API_BASE_URL', defaultValue: 'http://10.0.2.2:3000');
 
-/// Adresse du site (ouvrir une page qui n'existe pas encore dans l'appli).
-const webBaseUrl = String.fromEnvironment('WEB_BASE_URL', defaultValue: apiBaseUrl);
-
-final Uri _base = Uri.parse(apiBaseUrl);
+/// Adresse du site (ouvrir une page qui n'existe pas encore dans l'appli) ; vide : même adresse que le serveur.
+const _webBaseUrl = String.fromEnvironment('WEB_BASE_URL');
 
 /// Adresse d'une image ou d'un fichier renvoyée par l'API, utilisable depuis le téléphone :
 /// - chemin relatif (« /api/… ») → préfixé par l'adresse du serveur ;
@@ -20,10 +21,11 @@ String? mediaUrl(String? url) {
   if (url == null || url.isEmpty) return null;
   final uri = Uri.tryParse(url);
   if (uri == null) return null;
-  if (!uri.hasScheme) return _base.resolveUri(uri).toString();
-  if (uri.host == 'localhost' || uri.host == '127.0.0.1') return uri.replace(host: _base.host).toString();
+  final base = Uri.parse(Server.current);
+  if (!uri.hasScheme) return base.resolveUri(uri).toString();
+  if (uri.host == 'localhost' || uri.host == '127.0.0.1') return uri.replace(host: base.host).toString();
   return url;
 }
 
 /// Lien vers la même page sur le site.
-Uri webUrl(String path) => Uri.parse(webBaseUrl).resolve(path);
+Uri webUrl(String path) => Uri.parse(_webBaseUrl.isEmpty ? Server.current : _webBaseUrl).resolve(path);

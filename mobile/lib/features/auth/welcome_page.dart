@@ -3,6 +3,7 @@ import 'package:go_router/go_router.dart';
 
 import '../../core/theme/tokens.dart';
 import '../../core/widgets/logo.dart';
+import '../../core/widgets/server_settings.dart';
 
 /// Premier écran de l'appli (non connecté) : logo, phrase de la marque, « Se connecter », « Créer un compte ».
 class WelcomePage extends StatelessWidget {
@@ -39,6 +40,7 @@ class WelcomePage extends StatelessWidget {
               FilledButton(onPressed: () => context.go('/inscription'), child: const Text('Créer un compte')),
               const SizedBox(height: Space.s3),
               OutlinedButton(onPressed: () => context.go('/connexion'), child: const Text('Se connecter')),
+              const Center(child: ServerLink()),
             ],
           ),
         ),

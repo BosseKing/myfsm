@@ -4,12 +4,14 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:intl/date_symbol_data_local.dart';
 
 import 'core/router.dart';
+import 'core/server.dart';
 import 'core/theme/app_theme.dart';
 import 'core/theme/theme_mode.dart';
 
 Future<void> main() async {
   WidgetsFlutterBinding.ensureInitialized();
   await initializeDateFormatting('fr_FR');
+  await Server.load(); // adresse du serveur enregistrée (développement), avant tout appel réseau
   runApp(const ProviderScope(child: MyFsmApp()));
 }
 

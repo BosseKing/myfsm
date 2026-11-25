@@ -1,0 +1,2 @@
+Inter (Rasmus Andersson) et Bricolage Grotesque (Mathieu Triay) : SIL Open Font License 1.1, https://openfontlicense.org
+Fichiers statiques issus de Google Fonts.

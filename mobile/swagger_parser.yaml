@@ -1,0 +1,18 @@
+# Client API Dart généré depuis l'OpenAPI du serveur (même source que le client TypeScript du web).
+# Régénérer après un changement d'API :
+#   dart run swagger_parser && dart run build_runner build --delete-conflicting-outputs
+swagger_parser:
+  schema_path: ../web/openapi/v1.json
+  output_directory: lib/core/api/generated
+  name: fsm
+  language: dart
+  json_serializer: json_serializable
+  root_client: true
+  root_client_name: FsmApi
+  put_clients_in_folder: true
+  put_in_folder: false
+  enums_to_json: true
+  unknown_enum_value: true
+  mark_files_as_generated: true
+  original_http_response: false
+  include_if_null: false

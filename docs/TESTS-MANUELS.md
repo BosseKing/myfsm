@@ -895,6 +895,35 @@ Le schéma produit est identique à l’ancien (colonnes, index, contraintes, fo
 7. Profil d’un membre : la bannière commence juste sous l’en-tête et est moins haute ; les publications ont exactement la même largeur que sur l’accueil (à droite : personnes à connaître).
 8. « Publier » → un club ou un groupe : le formulaire s’ouvre directement dans la fenêtre ; publie : la page du club s’ouvre avec la publication.
 
+## 28. Application mobile Android — lot 1 (sur ton téléphone)
+
+**Préparation (une seule fois)**
+
+1. Licences Android (à accepter toi-même) : dans un terminal, `flutter doctor --android-licenses`, puis réponds `y` à chaque licence.
+2. Sur le téléphone : Paramètres → À propos du téléphone → touche 7 fois « Numéro de build » (les options pour les développeurs s’activent).
+3. Paramètres → Système → Options pour les développeurs → active « Débogage USB ».
+4. Branche le téléphone en USB, accepte « Autoriser le débogage USB » sur le téléphone. `flutter devices` doit le lister.
+5. Téléphone et PC sur le même Wi-Fi. Adresse du PC : `ipconfig` → « Adresse IPv4 » (ex. 192.168.1.20).
+6. Si le téléphone n’atteint pas le site : ouvre `http://192.168.1.20:3000` dans le navigateur du téléphone ; si la page ne s’ouvre pas, autorise le port 3000 dans le pare-feu Windows (Pare-feu Windows Defender → Paramètres avancés → Règles de trafic entrant → Nouvelle règle → Port TCP 3000 → réseau Privé).
+7. Dans `mobile/` : `flutter run --dart-define=API_BASE_URL=http://192.168.1.20:3000` (l’appli s’installe et s’ouvre).
+
+**À vérifier**
+
+1. Icône « m. » violette sur l’écran d’accueil du téléphone, nom « myFsm ».
+2. Premier écran : « Le réseau des étudiants de la FSM. », boutons « Créer un compte » et « Se connecter ». Clair et sombre selon le téléphone.
+3. Connexion : « Se connecter » à vide → messages sous les champs ; l’œil affiche le mot de passe ; mauvais mot de passe → message du serveur ; compte de test (`etudiant.verifie@example.com` / `Test-1234`) → accueil.
+4. Ferme l’appli complètement puis rouvre-la : tu es toujours connecté (session gardée chiffrée sur le téléphone).
+5. Inscription en 2 étapes (comme le site) ; adresse @fsm.u-monastir.tn refusée tout de suite ; choix de la classe en cascade ; un vrai compte se crée, le code arrive dans Mailpit.
+6. Compte non vérifié : bandeau « Accès limité » sur l’accueil → « Vérifier » → adresse universitaire, code de Mailpit → « Compte vérifié ».
+7. Mot de passe oublié : code dans Mailpit, nouveau mot de passe, retour à la connexion avec un message.
+8. Accueil : « Aujourd’hui » (cours en cours avec la barre de progression, ou prochain cours), semaine A/B, puis le fil (filtres Tout, Réseau, Annonces, Ressources, Clubs & groupes), chargement en continu en descendant, tirer vers le bas pour actualiser.
+9. Toucher une publication, une annonce ou des ressources : page « Bientôt dans l’appli » avec « Ouvrir sur le site » (lots suivants).
+10. Emploi : jour par jour (bande des jours, glisser à gauche / droite), créneaux sans cours, ligne de l’heure actuelle, semaines précédente / suivante, icône « aujourd’hui ».
+11. Hors connexion : consulte l’emploi du temps, passe le téléphone en mode avion, rouvre l’onglet Emploi → la semaine s’affiche avec « Hors connexion · Mis à jour le … ».
+12. Notifications (cloche en haut) : nombre non lues, liste, toucher → bon écran, glisser vers la gauche pour retirer, « Tout marquer comme lu ».
+13. Menu → Salles libres (si activées sur le serveur) : « Maintenant », filtres bâtiment / type, détail d’une salle avec sa journée (lecture seule). Désactivées : l’entrée n’apparaît pas.
+14. Moi (avatar en haut à droite) : nom, classe, « Compte vérifié », apparence Automatique / Clair / Sombre (gardée après redémarrage), « Se déconnecter » → premier écran.
+
 ## Couvert uniquement par les tests automatiques
 
 `dotnet test` (Docker requis) : clubs et groupes (nom unique sans accents ni casse, passation obligatoire avant de

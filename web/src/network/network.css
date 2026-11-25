@@ -2,8 +2,9 @@
 
 /* ---------- Profil public ---------- */
 .page.page-member { max-width: var(--home-width); }
-.member-cover { margin-bottom: var(--space-4); border-radius: var(--radius-lg); background: var(--color-surface); box-shadow: var(--shadow); }
-.member-banner { position: relative; aspect-ratio: 3 / 1; max-height: 260px; width: 100%; border-radius: var(--radius-lg) var(--radius-lg) 0 0; background: var(--color-bg-subtle) center / cover no-repeat; }
+.member-cover { margin-top: calc(-1 * var(--space-5)); margin-bottom: var(--space-4); border-radius: var(--radius-card); background: var(--color-surface); box-shadow: var(--shadow); }
+/* Bannière collée sous l'en-tête, un tiers moins haute qu'avant (comme Facebook). */
+.member-banner { position: relative; aspect-ratio: 9 / 2; max-height: 175px; width: 100%; border-radius: var(--radius-card) var(--radius-card) 0 0; background: var(--color-bg-subtle) center / cover no-repeat; }
 .member-banner .member-banner-edit { position: absolute; top: var(--space-3); right: var(--space-3); }
 .member-banner-edit .menu-trigger { display: inline-flex; align-items: center; gap: var(--space-1); min-height: 34px; padding: 0 var(--space-3); border: 0; border-radius: var(--radius-pill); background: var(--color-surface); color: var(--color-text); font: inherit; font-size: var(--text-sm); font-weight: var(--weight-semibold); box-shadow: var(--shadow); cursor: pointer; }
 .member-cover-body { display: grid; grid-template-columns: auto minmax(0, 1fr) auto; align-items: end; gap: var(--space-2) var(--space-5); padding: 0 var(--space-5) var(--space-5); }
@@ -41,12 +42,18 @@
 .member-clubs a:hover { text-decoration: none; }
 .member-clubs a:hover strong { text-decoration: underline; }
 .member-clubs a > span { display: flex; flex-direction: column; min-width: 0; }
-.member-about-mobile { padding: var(--space-4); border-radius: var(--radius-lg); background: var(--color-surface); box-shadow: var(--shadow); }
+.member-about-mobile { padding: var(--space-4); border-radius: var(--radius-card); background: var(--color-surface); box-shadow: var(--shadow); }
 
+.member-right { display: none; }
 @media (min-width: 980px) {
-  .member-grid { grid-template-columns: 300px minmax(0, 1fr); align-items: start; }
-  .member-side { display: block; position: sticky; top: calc(var(--header-height) + var(--space-4)); padding: var(--space-5); border-radius: var(--radius-lg); background: var(--color-surface); box-shadow: var(--shadow); }
+  .member-grid { grid-template-columns: var(--home-left) minmax(0, 1fr); align-items: start; gap: var(--space-5); }
+  .member-side { display: block; position: sticky; top: calc(var(--header-height) + var(--space-4)); padding: var(--space-5); border-radius: var(--radius-card); background: var(--color-surface); box-shadow: var(--shadow); }
   .member-tab-about { display: none; }
+}
+/* Même grille que l'accueil (gauche · publications · droite) : les publications ont la même largeur. */
+@media (min-width: 1100px) {
+  .member-grid { grid-template-columns: var(--home-left) minmax(0, 1fr) var(--home-right); }
+  .member-right { display: flex; flex-direction: column; gap: var(--space-3); position: sticky; top: calc(var(--header-height) + var(--space-4)); }
 }
 @media (max-width: 719px) {
   .member-cover { margin-inline: calc(-1 * var(--gutter)); margin-top: calc(-1 * var(--space-5)); border-radius: 0; box-shadow: none; }
@@ -87,7 +94,7 @@ a.net-people-name:hover { text-decoration: underline; }
 }
 
 .net-requests { display: flex; flex-direction: column; gap: var(--space-2); margin: 0; padding: 0; list-style: none; }
-.net-request { display: grid; grid-template-columns: auto minmax(0, 1fr) auto; align-items: center; gap: var(--space-2) var(--space-3); padding: var(--space-3) var(--space-4); border-radius: var(--radius-lg); background: var(--color-surface); box-shadow: var(--shadow); }
+.net-request { display: grid; grid-template-columns: auto minmax(0, 1fr) auto; align-items: center; gap: var(--space-2) var(--space-3); padding: var(--space-3) var(--space-4); border-radius: var(--radius-card); background: var(--color-surface); box-shadow: var(--shadow); }
 .net-request-main { display: flex; flex-direction: column; gap: 2px; min-width: 0; }
 .net-request-message { margin-top: var(--space-1); padding: var(--space-2) var(--space-3); border-radius: var(--radius); background: var(--color-bg-subtle); font-size: var(--text-sm); white-space: pre-line; }
 .net-request-actions { display: flex; flex-wrap: wrap; align-items: center; gap: var(--space-2); }
@@ -114,7 +121,8 @@ a.net-people-name:hover { text-decoration: underline; }
 .net-time:hover { text-decoration: underline; }
 .net-likes-btn { display: inline-flex; align-items: center; gap: var(--space-1); padding: 0; border: 0; background: none; color: inherit; font: inherit; cursor: pointer; }
 .net-likes-btn:hover { color: var(--color-accent); text-decoration: underline; }
-.net-like-dot { display: grid; place-items: center; width: 18px; height: 18px; border-radius: 50%; background: var(--color-accent); color: var(--color-on-accent); }
+/* Pastille « J'aime » : pouce centré (plus spécifique que « .s-stats span », qui la passait en ligne). */
+.net-like-dot, .s-stats .net-like-dot { display: grid; place-items: center; flex: none; width: 18px; height: 18px; padding: 0; border-radius: 50%; background: var(--color-accent); color: var(--color-on-accent); }
 
 .net-editor { display: flex; flex-direction: column; gap: var(--space-3); }
 .net-editor-who { display: flex; align-items: center; gap: var(--space-3); }

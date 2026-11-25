@@ -12,6 +12,7 @@ type Community = Schemas["CommunitySummary"];
 
 // Chargée à la demande : l'en-tête ne charge pas tout le réseau.
 const PostEditor = lazy(() => import("../network/posts").then((m) => ({ default: m.PostEditor })));
+const CommunityPublishModal = lazy(() => import("../communities/components").then((m) => ({ default: m.CommunityPublishModal })));
 
 /** Publier dans un club (équipe : rédacteur, admin, responsable) ou un groupe (membre confirmé). Le serveur vérifie toujours. */
 const canPublishIn = (c: Community) =>
@@ -38,6 +39,7 @@ function PublishChooser({ onClose }: { onClose: () => void }) {
   const navigate = useNavigate();
   const queryClient = useQueryClient();
   const [network, setNetwork] = useState(false);
+  const [place, setPlace] = useState<Community | null>(null);
   const verified = !isStudent(user) || user.isVerified;
   const options = useQuery({ queryKey: ["announcements", "options"], queryFn: () => call(api.GET("/api/announcements/options")), enabled: verified });
   const clubs = useQuery({ queryKey: ["communities", "clubs", "mine"], queryFn: () => call(api.GET("/api/communities/clubs/mine")), enabled: verified });
@@ -54,6 +56,18 @@ function PublishChooser({ onClose }: { onClose: () => void }) {
     }} /></Suspense>;
   }
 
+  // Club ou groupe : le formulaire s'ouvre directement dans la fenêtre.
+  if (place) {
+    return <Suspense fallback={null}><CommunityPublishModal kind={place.kind === "Club" ? "Club" : "Groupe"} slug={place.slug} name={place.name} onClose={onClose}
+      onPublished={() => {
+        onClose();
+        toast("Publication en ligne.");
+        void queryClient.invalidateQueries({ queryKey: ["feed"] });
+        void queryClient.invalidateQueries({ queryKey: ["communities"] });
+        navigate(communityPath(place));
+      }} /></Suspense>;
+  }
+
   return (
     <Modal title="Publier" onClose={onClose}>
       {!verified ? <p className="muted">Vérifie ton adresse universitaire pour publier.</p> : (
@@ -65,7 +79,7 @@ function PublishChooser({ onClose }: { onClose: () => void }) {
           )}
           {places.map((c) => (
             <Choice key={c.id} icon={c.kind === "Club" ? "sparkles" : "users"} title={c.name} text={c.kind === "Club" ? "Publication du club" : "Publication du groupe"}
-              onClick={() => go(`${communityPath(c)}#publier`)} />
+              onClick={() => setPlace(c)} />
           ))}
           <Choice icon="book" title="Ressource" text="Cours, TD, examen corrigé, partagé avec ta promo" onClick={() => go("/ressources/deposer")} />
         </ul>

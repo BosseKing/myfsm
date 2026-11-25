@@ -11,7 +11,6 @@ import { CommentsSection, useThreads, type Thread } from "../interactions/Commen
 import { confirmAction, EmptyState, SkeletonRows, toast } from "../components/Feedback";
 import { Icon } from "../components/Icon";
 import { Menu } from "../components/Menu";
-import { BackLink } from "../components/Social";
 import { Button, ErrorAlert, Loading } from "../components/ui";
 import { coursePath, formatSize, SUPPORT_ACCEPT, useCourse, type CourseDetail, type CourseFile } from "./classroom";
 import { AssignmentRow, FileRow, FileUploader } from "./components";
@@ -23,7 +22,7 @@ export function CoursePage() {
   const course = useCourse(id);
   const [params, setParams] = useSearchParams();
   if (course.isPending) return <main className="page"><Loading /></main>;
-  if (course.isError) return <main className="page"><BackLink to="/cours">Mes cours</BackLink><ErrorAlert error={course.error} /></main>;
+  if (course.isError) return <main className="page"><ErrorAlert error={course.error} /></main>;
   const c = course.data;
   const former = c.summary.myRole === "Ancien";
   const tabs: [Tab, string][] = former
@@ -33,7 +32,6 @@ export function CoursePage() {
   const tab: Tab = tabs.some(([k]) => k === requested) ? requested! : tabs[0]![0];
   return (
     <main className="page page-wide page-course">
-      <BackLink to="/cours">Mes cours</BackLink>
       <CourseHeader c={c} />
       {former && <p className="cl-note"><Icon name="alert" size={16} /> Tu n'es plus inscrit à ce cours (changement de classe) : tes rendus et tes notes restent consultables en lecture seule.</p>}
       {c.summary.status === "Archive" && <p className="cl-note"><Icon name="alert" size={16} /> Cours archivé : lecture seule, aucun rendu possible.</p>}

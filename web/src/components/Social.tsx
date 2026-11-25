@@ -74,6 +74,3 @@ export function SocialAction({ icon, to, onClick, active, disabled, children }: 
 }
 
 /** Lien « ← Clubs » en haut des pages de détail. */
-export function BackLink({ to, children }: { to: string; children: ReactNode }) {
-  return <Link to={to} className="back-link"><Icon name="arrowLeft" size={18} /> {children}</Link>;
-}

@@ -70,6 +70,7 @@ internal sealed class CommunitiesDbContext(DbContextOptions<CommunitiesDbContext
         modelBuilder.Entity<Post>(b =>
         {
             b.ToTable("posts");
+            b.Property(p => p.ResourceIds).HasDefaultValueSql("'{}'::uuid[]");
             b.HasKey(p => p.Id);
             b.Property(p => p.Id).ValueGeneratedNever();
             b.Property(p => p.AuthorFirstName).HasMaxLength(100);

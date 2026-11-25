@@ -23,8 +23,7 @@
 /* Carte du moment */
 .now-card {
   position: relative; overflow: hidden; display: flex; flex-direction: column; gap: var(--space-2);
-  padding: var(--space-5); border-radius: var(--radius-lg); background: var(--color-accent); color: var(--color-on-accent);
-  box-shadow: var(--shadow-lg);
+  padding: var(--space-5); border-radius: var(--radius-card); background: var(--color-accent); color: var(--color-on-accent);
 }
 .now-card::after { content: ""; position: absolute; right: -40px; top: -40px; width: 140px; height: 140px; border-radius: 50%; background: var(--sun); opacity: .95; }
 .now-card > * { position: relative; z-index: 1; }
@@ -45,7 +44,7 @@
 .bento { display: grid; grid-template-columns: 1fr 1fr; gap: var(--space-3); align-content: start; }
 .tile {
   display: flex; flex-direction: column; gap: var(--space-1); min-width: 0; padding: var(--space-4);
-  border-radius: var(--radius-lg); background: var(--t-soft); color: var(--color-text);
+  border-radius: var(--radius-card); background: var(--t-soft); color: var(--color-text);
 }
 a.tile:hover { text-decoration: none; transform: translateY(-1px); }
 .tile-wide { grid-column: 1 / -1; }
@@ -63,7 +62,7 @@ a.tile:hover { text-decoration: none; transform: translateY(-1px); }
 
 
 /* ---------- États sans emploi du temps ---------- */
-.tt-empty { display: flex; flex-direction: column; align-items: flex-start; gap: var(--space-2); padding: var(--space-6) var(--space-5); border-radius: var(--radius-lg); background: var(--t-soft); }
+.tt-empty { display: flex; flex-direction: column; align-items: flex-start; gap: var(--space-2); padding: var(--space-6) var(--space-5); border-radius: var(--radius-card); background: var(--t-soft); }
 .tt-empty-mark { display: grid; place-items: center; width: 48px; height: 48px; margin-bottom: var(--space-2); border-radius: var(--radius); background: var(--t); color: #fff; }
 .tt-empty h2 { font-size: var(--text-xl); }
 .tt-empty-body { display: flex; flex-direction: column; align-items: flex-start; gap: var(--space-4); color: var(--color-text-secondary); max-width: 34rem; }
@@ -136,7 +135,7 @@ a.tile:hover { text-decoration: none; transform: translateY(-1px); }
 .tt-slot.is-free .tt-slot-time { padding-top: var(--space-2); }
 .tt-card-teacher { color: var(--color-text-secondary); font-size: 12px; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
 .tt-card.is-compact.is-tall .tt-card-teacher { white-space: normal; }
-.tt-empty-day { display: flex; flex-direction: column; align-items: center; gap: var(--space-2); padding: var(--space-7) var(--space-4); border-radius: var(--radius-lg); background: var(--color-surface); box-shadow: var(--shadow); text-align: center; }
+.tt-empty-day { display: flex; flex-direction: column; align-items: center; gap: var(--space-2); padding: var(--space-7) var(--space-4); border-radius: var(--radius-card); background: var(--color-surface); box-shadow: var(--shadow); text-align: center; }
 .tt-skeleton { display: flex; flex-direction: column; gap: var(--space-2); }
 .tt-skeleton .tt-strip { margin-bottom: var(--space-3); }
 
@@ -144,7 +143,7 @@ a.tile:hover { text-decoration: none; transform: translateY(-1px); }
 .page-week { --tt-row-min: 84px; }
 .tt-scroll .legend { margin: 0 0 var(--space-2); }
 .tt-scroll { overflow-x: auto; margin-inline: calc(-1 * var(--gutter)); padding: 0 var(--gutter) var(--space-2); scrollbar-width: thin; }
-.tt-grid { display: grid; gap: 0; min-width: min-content; border-radius: var(--radius-lg); background: var(--color-surface); box-shadow: var(--shadow); overflow: hidden; }
+.tt-grid { display: grid; gap: 0; min-width: min-content; border-radius: var(--radius-card); background: var(--color-surface); box-shadow: var(--shadow); overflow: hidden; }
 .tt-corner { grid-row: 1; grid-column: 1; position: sticky; left: 0; z-index: 3; background: var(--color-surface); }
 .tt-dayhead { display: flex; align-items: center; gap: var(--space-2); padding: var(--space-2) var(--space-3); color: var(--color-text-secondary); font-size: var(--text-sm); font-weight: var(--weight-semibold); z-index: 2; }
 .tt-dayhead b { display: inline-grid; place-items: center; min-width: 34px; height: 34px; border-radius: 50%; font-family: var(--font-display); font-size: var(--text-lg); color: var(--color-text); font-variant-numeric: tabular-nums; }
@@ -168,7 +167,7 @@ a.tile:hover { text-decoration: none; transform: translateY(-1px); }
 
 /* Vue Liste */
 .tt-list { display: flex; flex-direction: column; gap: var(--space-3); }
-.tt-list-day { border-radius: var(--radius-lg); background: var(--color-surface); box-shadow: var(--shadow); overflow: hidden; }
+.tt-list-day { border-radius: var(--radius-card); background: var(--color-surface); box-shadow: var(--shadow); overflow: hidden; }
 .tt-list-day h2 { display: flex; flex-wrap: wrap; align-items: center; gap: var(--space-2); padding: var(--space-3) var(--space-4); font-family: var(--font); font-size: var(--text-base); font-weight: var(--weight-semibold); letter-spacing: 0; }
 .tt-list-day h2 .small { margin-left: auto; font-weight: var(--weight-medium); }
 .tt-list-day.is-today { box-shadow: 0 0 0 2px var(--color-accent-soft), var(--shadow); }

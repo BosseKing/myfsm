@@ -115,6 +115,6 @@ a.kpi:hover { text-decoration: none; border-color: var(--color-text-secondary); 
 @media (min-width: 720px) { .closure-row { grid-template-columns: 2fr 1fr 1fr auto; } }
 
 /* Signal anti-aspiration (recherches de personnes plafonnées) */
-.admin-alert-card { display: flex; flex-direction: column; gap: var(--space-2); margin-bottom: var(--space-4); padding: var(--space-4); border-radius: var(--radius-lg); background: var(--color-surface); box-shadow: 0 0 0 1px var(--color-border); }
+.admin-alert-card { display: flex; flex-direction: column; gap: var(--space-2); margin-bottom: var(--space-4); padding: var(--space-4); border-radius: var(--radius-card); background: var(--color-surface); box-shadow: 0 0 0 1px var(--color-border); }
 .admin-alert-card h2 { display: flex; align-items: center; gap: var(--space-2); font-family: var(--font); font-size: var(--text-base); font-weight: var(--weight-semibold); letter-spacing: 0; }
 .admin-alert-card h2 svg { color: var(--color-danger); }

@@ -99,8 +99,10 @@ namespace FsmHub.Modules.Announcements.Infrastructure.Migrations
 
                     b.PrimitiveCollection<List<Guid>>("ResourceIds")
                         .IsRequired()
+                        .ValueGeneratedOnAdd()
                         .HasColumnType("uuid[]")
-                        .HasColumnName("resource_ids");
+                        .HasColumnName("resource_ids")
+                        .HasDefaultValueSql("'{}'::uuid[]");
 
                     b.Property<NpgsqlTsVector>("SearchVector")
                         .ValueGeneratedOnAddOrUpdate()

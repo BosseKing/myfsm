@@ -1,3 +1,4 @@
+import { RichTextEditor } from "../components/RichText";
 import "../resources/resources.css";
 import { useMuteToggle } from "../notifications/notifications";
 import "../announcements/announcements.css";
@@ -14,11 +15,12 @@ import { PersonAvatar, SocialAction, SocialCard } from "../components/Social";
 import { CommentsSection, useThreads } from "../interactions/Comments";
 import { Skeleton, toast } from "../components/Feedback";
 import type { Schemas } from "../api/client";
-import { Alert, Button, ErrorAlert } from "../components/ui";
+import { Alert, Button, ErrorAlert, Loading } from "../components/ui";
+import { Modal } from "../components/Modal";
 import { ResourceLinkList, ResourcePicker, type ResourceLink } from "../resources/ResourceLinks";
 import { formatDateTime } from "../format";
 import {
-  categoryLabel, communityPath, followerCount, initials, memberCount, uploadPostImage, uploadVideo, videoDuration,
+  categoryLabel, communityPath, followerCount, initials, memberCount, uploadPostImage, uploadVideo, useCommunity, videoDuration,
   type CommunityDetail, type CommunitySummary, type FeedPost, type PostDto,
 } from "./communities";
 import { confirmAction } from "../components/Feedback";
@@ -247,7 +249,10 @@ export function PostItem({ dto, showCommunity = true, onChange, onDeleted }: {
 }
 
 /** Rédiger une publication : texte, images (10), lien vidéo, vidéo envoyée (clubs), événement (clubs). */
-export function PostComposer({ community, onPublished }: { community: CommunityDetail; onPublished: () => void }) {
+/** `startOpen` : formulaire déjà ouvert (fenêtre « Publier ») ; `onCancel` : fermer cette fenêtre. */
+export function PostComposer({ community, onPublished, startOpen, onCancel }: {
+  community: CommunityDetail; onPublished: () => void; startOpen?: boolean; onCancel?: () => void;
+}) {
   const c = community.community;
   const isClub = c.kind === "Club";
   const [body, setBody] = useState("");
@@ -261,11 +266,11 @@ export function PostComposer({ community, onPublished }: { community: CommunityD
   const [progress, setProgress] = useState<number | null>(null);
   const [error, setError] = useState<unknown>(null);
   const [resources, setResources] = useState<ResourceLink[]>([]);
-  const [open, setOpen] = useState(false);
+  const [open, setOpen] = useState(!!startOpen);
   const imageInput = useRef<HTMLInputElement>(null);
   const videoInput = useRef<HTMLInputElement>(null);
 
-  const reset = () => { setBody(""); setImages([]); setLink(""); setVideo(null); setEvent(false); setEventDate(""); setPlace(""); setResources([]); setOpen(false); };
+  const reset = () => { setBody(""); setImages([]); setLink(""); setVideo(null); setEvent(false); setEventDate(""); setPlace(""); setResources([]); setOpen(false); onCancel?.(); };
   const publish = useMutation({
     mutationFn: () => call(api.POST("/api/communities/{id}/posts", {
       params: { path: { id: c.id } },
@@ -318,10 +323,7 @@ export function PostComposer({ community, onPublished }: { community: CommunityD
   const canPublish = (body.trim() || images.length || video || link.trim() || resources.length) && (!event || eventDate) && !busy;
   return (
     <form className="card form composer" onSubmit={(e) => { e.preventDefault(); if (canPublish) publish.mutate(); }}>
-      <label className="field">
-        <span className="sr-only">Texte</span>
-        <textarea rows={4} maxLength={5000} value={body} autoFocus placeholder="Quoi de neuf ? (**gras**, listes, liens)" onChange={(e) => setBody(e.target.value)} />
-      </label>
+      <RichTextEditor value={body} onChange={setBody} label="Texte" placeholder="Quoi de neuf ?" maxLength={5000} autoFocus />
 
       {images.length > 0 && (
         <ul className="composer-images">
@@ -393,3 +395,16 @@ export function PostComments({ postId }: { postId: string }) {
 }
 
 export const formatEventDate = (iso: string) => formatDateTime(iso);
+
+/** Fenêtre « Publier » → un club ou un groupe : le formulaire s'ouvre directement, sans changer de page. */
+export function CommunityPublishModal({ kind, slug, name, onClose, onPublished }: {
+  kind: "Club" | "Groupe"; slug: string; name: string; onClose: () => void; onPublished: () => void;
+}) {
+  const detail = useCommunity(kind, slug);
+  return (
+    <Modal title={`Publier dans ${name}`} onClose={onClose}>
+      {detail.isPending ? <Loading /> : detail.isError ? <ErrorAlert error={detail.error} />
+        : <PostComposer community={detail.data} startOpen onCancel={onClose} onPublished={onPublished} />}
+    </Modal>
+  );
+}

@@ -2,7 +2,7 @@
  * En-tête (avatar, source, auteur · date, ⋯) → contenu → compteurs → barre d'actions de même largeur.
  * Mobile : la carte occupe toute la largeur de l'écran (sans coins ni ombre), séparée par le fond.
  */
-.s-card { display: flex; flex-direction: column; min-width: 0; border-radius: var(--radius-lg); background: var(--color-surface); box-shadow: var(--shadow); overflow: hidden; }
+.s-card { display: flex; flex-direction: column; min-width: 0; border-radius: var(--radius-card); background: var(--color-surface); box-shadow: var(--shadow); overflow: hidden; }
 .s-head { display: flex; align-items: flex-start; gap: var(--space-3); padding: var(--space-3) var(--space-3) 0 var(--space-4); }
 .s-head > .c-avatar, .s-head > .p-avatar, .s-head > .i-avatar, .s-head > a { flex: none; }
 .s-head-main { display: flex; flex-direction: column; gap: 1px; flex: 1; min-width: 0; padding-top: 2px; }

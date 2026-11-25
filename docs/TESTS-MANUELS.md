@@ -842,6 +842,59 @@ rappel 24 h avant la date limite **seulement si rien n'est rendu** (pendant les 
 4. L'auteur supprime son commentaire déjà signalé → ✅ la suppression est tracée (journal du réseau :
    « SuppressionParAuteur »).
 
+## 23. Migration initiale (une seule migration par module)
+
+Avant l’ouverture, les 38 migrations de développement sont remplacées par une migration initiale par module (11).
+Le schéma produit est identique à l’ancien (colonnes, index, contraintes, fonctions, extensions comparés).
+
+1. Après `docker compose up -d --build`, l’API démarre sans erreur (`docker compose logs api` : aucune exception de migration).
+2. Connecte-toi, ouvre l’accueil, le Réseau, un club, les Ressources et la recherche (un nom avec accent, ex. « Hélène ») : tout s’affiche comme avant.
+3. Publie un message sur le Réseau avec une ressource jointe : il apparaît.
+## 24. Page d’accueil publique et logo (refonte)
+
+1. Déconnecté, ouvre http://localhost:3000/accueil sur téléphone et sur ordinateur, en thème clair puis sombre.
+2. Le logo est le « m. » blanc et jaune sur fond violet (onglet du navigateur, en-tête, pied de page, écran de chargement).
+3. L’en-tête est aligné sur le contenu, avec une marge à gauche et à droite (pas collé aux bords).
+4. À droite (ou en dessous sur téléphone) : une vraie capture de l’application posée sur la forme violette (rond jaune, carré vert), sans étiquettes autour.
+5. Plus de « Projet étudiant, non officiel », de chiffres (classes, filières), de bloc « Bientôt » ni de « Ta place est prête » ; le pied de page n’a plus de phrase, seulement le logo.
+6. Quatre fonctionnalités sous une ligne fine ; l’adresse @fsm.u-monastir.tn n’est jamais coupée.
+7. Installe l’appli (PWA) sur téléphone : la nouvelle icône apparaît sur l’écran d’accueil.
+
+## 25. Connexion et inscription (refonte)
+
+1. Déconnecté, ouvre /connexion et /inscription sur ordinateur et sur téléphone, en clair puis en sombre : logo et formulaire centrés, pas de panneau sur le côté, textes au vouvoiement.
+2. La carte du formulaire est carrée, sans ombre (un simple filet). Plus de « Projet étudiant, non officiel » nulle part.
+3. Les libellés sont dans les champs : au centre quand le champ est vide, ils remontent en haut du champ dès que tu cliques ou tapes.
+4. Aucune page ne défile, même sur un petit téléphone (ex. iPhone SE).
+5. Connexion : « Se connecter » sans rien remplir → « Indiquez votre e-mail » et « Indiquez votre mot de passe » (le bouton n’est jamais grisé). L’œil affiche puis masque le mot de passe.
+6. Inscription en 2 étapes (barre de progression) : prénom, nom, e-mail et mot de passe → classe. « Continuer » sur une étape incomplète montre ce qui manque ; « Retour » garde ce qui est déjà tapé.
+7. Une adresse @fsm.u-monastir.tn comme e-mail personnel est signalée tout de suite.
+8. Crée un vrai compte jusqu’au bout → compte créé, code dans Mailpit. Un e-mail déjà utilisé affiche l’erreur à la dernière étape.
+9. Mot de passe oublié et activation par invitation : même mise en page, libellés dans les champs.
+
+## 26. Accueil connecté et éditeur de publication (refonte)
+
+1. Connecte-toi (ordinateur) : l’en-tête occupe toute la largeur avec une petite marge de chaque côté (éléments espacés) ; l’accueil occupe la largeur de l’écran sans grandes marges.
+2. Toutes les cartes (fil, profil, colonne de droite, Ressources, Emploi du temps…) sont carrées, sans ombre, avec un filet fin. Les fenêtres (publier, confirmer) et les menus restent arrondis.
+3. Les publications du fil sont rapprochées (petit espace entre elles), épinglées comprises.
+4. Fais défiler un long fil : les colonnes latérales restent visibles ; si elle est plus haute que l’écran, elle défile seule (molette au-dessus d’elle). « À rendre bientôt » n’apparaît que s’il y a quelque chose à rendre.
+5. Téléphone : au-dessus du fil, seulement « Aujourd’hui » (et le bloc délégué) ; plus de salles libres ni de suggestions avant le fil.
+6. « Quoi de neuf ? » : barre Gras · Liste · Liste numérotée · Lien. Tape un mot, clique Gras : il s’affiche en gras, sans « ** ». Fais une liste, ajoute un lien (Ctrl+K aussi). Publie : le rendu dans le fil est identique.
+7. Modifie une ancienne publication qui contient du gras : le gras s’affiche directement dans l’éditeur.
+8. Colle un texte copié d’un site : il arrive en texte simple (pas de couleurs ni de polices).
+9. Même éditeur pour les publications de clubs et groupes et pour les annonces (plus d’onglet « Aperçu »).
+
+## 27. Navigation, pages séparées, publication et profil (refonte, suite)
+
+1. Plus aucun bouton « Retour » en haut des pages (annonce, ressource, cours, devoir, club, formulaires) : on utilise le retour du navigateur.
+2. Onglet actif de l’en-tête (ordinateur et téléphone) : icône pleine et couleur violette, sans trait dessous ni fond.
+3. Emploi du temps et Salles libres sont deux pages séparées (plus de bascule « Ma semaine | Salles libres ») : Salles libres est dans « Plus » (ordinateur) et dans « Menu » (téléphone).
+4. Clubs et Groupes sont deux pages séparées (plus de bascule « Clubs | Groupes »).
+5. Sous une publication aimée, la pastille bleue « J’aime » a le pouce bien au centre.
+6. Ouvre une publication (Commenter, ou lien d’une notification) : la publication et ses commentaires à gauche, « Autres publications » puis « Personnes que vous pourriez connaître » à droite (en dessous sur téléphone). Idem pour une publication de club ou de groupe (la carte du club en premier).
+7. Profil d’un membre : la bannière commence juste sous l’en-tête et est moins haute ; les publications ont exactement la même largeur que sur l’accueil (à droite : personnes à connaître).
+8. « Publier » → un club ou un groupe : le formulaire s’ouvre directement dans la fenêtre ; publie : la page du club s’ouvre avec la publication.
+
 ## Couvert uniquement par les tests automatiques
 
 `dotnet test` (Docker requis) : clubs et groupes (nom unique sans accents ni casse, passation obligatoire avant de
@@ -857,7 +910,7 @@ empreinte stable, doublons, quota de 20 dépôts, limite de 100 aperçus / tél�
 masquage à 3 signalements, droits des délégués), garde-fou de l'emploi du temps et application forcée, calcul des semaines A/B,
 cours communs à plusieurs classes, délai de 30 jours entre deux changements de classe, réutilisation d'un refresh
 token volé, expiration de session (30 j glissants, 90 j max), synchro nocturne, nouvelle année automatique,
-rattachement des étudiants quand une classe change d'identifiant EduPage, migrations sur une base existante, réseau (50 demandes par jour et 300 en attente, demandes croisées simultanées, noms des schémas OpenAPI uniques), recherche (contenus interdits jamais trouvés en suggestions comme en page complète, plafond de 300 recherches de personnes par heure et signalement à l'administration, 60 recherches par minute, termes absents des journaux, index utilisés et temps de réponse avec 5 000 comptes et 5 000 publications), notifications (chaque événement au bon destinataire, regroupement, blocage, contenu devenu inaccessible, push neutre des groupes secrets, annonce importante envoyée à la fin des heures calmes si toujours visible, plafond de 10 push par heure, abonnement expiré supprimé, service push en panne sans effet sur l'action, conservation 90 jours, fan-out d'une annonce à toute la fac avec 5 000 comptes, job interrompu au milieu d'un lot sans doublon, temps réel fermé au « logout partout », à la suspension et au retrait de la vérification), Classroom (pilote, inscription calculée et changement de classe, code d'accès, retrait, co-enseignant retiré sans accès, rendu à 23:59:59 accepté et à 00:00:00 refusé ou en retard, statuts recalculés quand la date limite change, rendu de groupe conservé quand un membre part, aucune lecture du rendu ou de la note d'un autre même par l'adresse, cours archivé sans rendu, empreinte SHA-256 du fichier stocké, ZIP jamais ouvert, 10 fichiers / 50 Mo par rendu, fichiers des versions intermédiaires supprimés 30 jours après la date limite avec l'accusé de réception intact, CSV avec BOM et formules neutralisées, moyenne à partir de 5 notes, rendu noté fermé puis rouvert par l'enseignant, archive ZIP, rappel seulement aux étudiants qui n'ont rien rendu, verrouillage des groupes, plafond de 2 Go par cours et alerte de stockage, feature flag désactivé).
+rattachement des étudiants quand une classe change d'identifiant EduPage, modèle de chaque module identique à ses migrations, réseau (50 demandes par jour et 300 en attente, demandes croisées simultanées, noms des schémas OpenAPI uniques), recherche (contenus interdits jamais trouvés en suggestions comme en page complète, plafond de 300 recherches de personnes par heure et signalement à l'administration, 60 recherches par minute, termes absents des journaux, index utilisés et temps de réponse avec 5 000 comptes et 5 000 publications), notifications (chaque événement au bon destinataire, regroupement, blocage, contenu devenu inaccessible, push neutre des groupes secrets, annonce importante envoyée à la fin des heures calmes si toujours visible, plafond de 10 push par heure, abonnement expiré supprimé, service push en panne sans effet sur l'action, conservation 90 jours, fan-out d'une annonce à toute la fac avec 5 000 comptes, job interrompu au milieu d'un lot sans doublon, temps réel fermé au « logout partout », à la suspension et au retrait de la vérification), Classroom (pilote, inscription calculée et changement de classe, code d'accès, retrait, co-enseignant retiré sans accès, rendu à 23:59:59 accepté et à 00:00:00 refusé ou en retard, statuts recalculés quand la date limite change, rendu de groupe conservé quand un membre part, aucune lecture du rendu ou de la note d'un autre même par l'adresse, cours archivé sans rendu, empreinte SHA-256 du fichier stocké, ZIP jamais ouvert, 10 fichiers / 50 Mo par rendu, fichiers des versions intermédiaires supprimés 30 jours après la date limite avec l'accusé de réception intact, CSV avec BOM et formules neutralisées, moyenne à partir de 5 notes, rendu noté fermé puis rouvert par l'enseignant, archive ZIP, rappel seulement aux étudiants qui n'ont rien rendu, verrouillage des groupes, plafond de 2 Go par cours et alerte de stockage, feature flag désactivé).
 
 ## Checklist avant fusion
 

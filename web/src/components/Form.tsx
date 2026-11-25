@@ -1,17 +1,15 @@
 import "./form.css";
 import type { ReactNode } from "react";
-import { BackLink } from "./Social";
 
 /**
- * Page de formulaire : en-tête (retour, titre), sections numérotées à gauche, aperçu en direct à droite sur
+ * Page de formulaire : en-tête (titre), sections numérotées à gauche, aperçu en direct à droite sur
  * ordinateur (masqué sur mobile), barre d'envoi fixe en bas de l'écran.
  */
-export function FormPage({ back, title, intro, preview, children }: {
-  back: { to: string; label: string }; title: string; intro?: ReactNode; preview?: ReactNode; children: ReactNode;
+export function FormPage({ title, intro, preview, children }: {
+  title: string; intro?: ReactNode; preview?: ReactNode; children: ReactNode;
 }) {
   return (
     <main className={`page page-form${preview ? " has-preview" : ""}`}>
-      <BackLink to={back.to}>{back.label}</BackLink>
       <header className="form-head">
         <h1>{title}</h1>
         {intro && <p className="muted">{intro}</p>}

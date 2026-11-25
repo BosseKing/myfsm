@@ -11,7 +11,6 @@ import { contentReasonLabel, type ReportReason } from "./announcements";
 import { CommentQueue as SharedCommentQueue } from "../interactions/Comments";
 import { AnnouncementCard } from "./components";
 import { EmptyState, SkeletonRows } from "../components/Feedback";
-import { BackLink } from "../components/Social";
 
 /** Mes annonces : en ligne, expirées ou retirées. */
 export function MyAnnouncementsPage() {
@@ -20,7 +19,6 @@ export function MyAnnouncementsPage() {
     <main className="page page-wide-md">
       <header className="res-head">
         <div>
-          <BackLink to="/">Fil</BackLink>
           <h1>Mes annonces</h1>
         </div>
         <Link className="btn" to="/annonces/nouvelle"><Icon name="plus" size={18} /> Publier</Link>
@@ -41,7 +39,6 @@ export function ExpiredAnnouncementsPage() {
     <main className="page page-wide-md">
       <header className="res-head">
         <div>
-          <BackLink to="/">Fil</BackLink>
           <h1>Annonces expirées</h1>
           <p className="muted">Elles n'apparaissent plus dans le fil, mais restent consultables.</p>
         </div>

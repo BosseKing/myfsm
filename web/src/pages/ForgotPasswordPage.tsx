@@ -34,7 +34,7 @@ export function ForgotPasswordPage() {
     };
     return (
       <AuthLayout>
-        <form className="card form" onSubmit={submit} noValidate>
+        <form className="card form form-float" onSubmit={submit} noValidate>
           <h1>Mot de passe oublié</h1>
           <p className="muted">
             Saisissez votre e-mail personnel, ou votre adresse universitaire si vous l'avez vérifiée. Vous recevrez un code
@@ -56,7 +56,7 @@ export function ForgotPasswordPage() {
   };
   return (
     <AuthLayout>
-      <form className="card form" onSubmit={submit} noValidate>
+      <form className="card form form-float" onSubmit={submit} noValidate>
         <h1>Nouveau mot de passe</h1>
         <Alert kind="info">
           Si un compte correspond à <strong>{email}</strong>, un code à 6 chiffres vient d'y être envoyé.

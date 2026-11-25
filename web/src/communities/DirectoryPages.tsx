@@ -1,6 +1,7 @@
+import { PostAside } from "../announcements/PostAside";
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { useEffect, useRef, useState, type ReactNode } from "react";
-import { Link, NavLink, useNavigate, useParams, useSearchParams } from "react-router";
+import { Link, useNavigate, useParams, useSearchParams } from "react-router";
 import { api, call } from "../api/client";
 import { isStudent } from "../auth/session";
 import { useMe } from "../auth/useMe";
@@ -16,7 +17,6 @@ import { ChoiceCard, FormPage, FormSection, SubmitBar } from "../components/Form
 import { Alert } from "../components/ui";
 import { toast } from "../components/Feedback";
 import { CommunityAvatar, CommunityCard, CommunityStrip, PostComments, PostItem } from "./components";
-import { BackLink } from "../components/Social";
 import { confirmAction } from "../components/Feedback";
 import { SkeletonFeed, SkeletonGrid } from "../components/Feedback";
 
@@ -56,7 +56,6 @@ export function ClubsPage() {
 
   return (
     <main className="page page-wide-md">
-      <CommunityTabs />
       <header className="res-head">
         <div>
           <h1>Clubs</h1>
@@ -122,7 +121,6 @@ export function GroupsPage() {
 
   return (
     <main className="page page-wide-md">
-      <CommunityTabs />
       <header className="res-head">
         <div>
           <h1>Groupes</h1>
@@ -278,7 +276,7 @@ export function CommunityForm({ kind, initial, onDone, page, above }: {
     imageUrl: logo.url, category: isClub ? category : null, visibility: isClub ? null : visibility, status: isClub ? "EnAttente" : "Actif",
     followerCount: 0, memberCount: 1, iFollow: false, myMembership: "Confirme", myRole: "Responsable",
   } as CommunitySummary;
-  return <FormPage back={page.back} title={page.title} preview={<CommunityCard c={preview} />}>{form}</FormPage>;
+  return <FormPage title={page.title} preview={<CommunityCard c={preview} />}>{form}</FormPage>;
 }
 
 export function NewCommunityPage({ kind }: { kind: CommunityKind }) {
@@ -288,7 +286,7 @@ export function NewCommunityPage({ kind }: { kind: CommunityKind }) {
   const requests = useQuery({ queryKey: ["communities", "requests"], queryFn: () => call(api.GET("/api/communities/clubs/requests")), enabled: kind === "Club" && verified });
   const back = kind === "Club" ? { to: "/clubs", label: "Clubs" } : { to: "/groupes", label: "Groupes" };
   const title = kind === "Club" ? "Demander la création d'un club" : "Créer un groupe";
-  if (!verified) return <main className="page"><BackLink to={back.to}>{back.label}</BackLink><h1>{title}</h1><Gate /></main>;
+  if (!verified) return <main className="page"><h1>{title}</h1><Gate /></main>;
   return (
     <CommunityForm kind={kind} page={{ back, title }}
       above={requests.data && requests.data.length > 0 && (
@@ -314,35 +312,25 @@ export function PostPage() {
   const navigate = useNavigate();
   const post = useQuery({ queryKey: ["posts", "detail", id], queryFn: () => call(api.GET("/api/posts/{id}", { params: { path: { id } } })), retry: false });
   if (post.isPending) return <main className="page page-detail"><SkeletonFeed count={1} /></main>;
-  if (post.isError) return <main className="page"><BackLink to="/">Fil</BackLink>{isForbidden(post.error) ? <Gate /> : <ErrorAlert error={post.error} />}</main>;
+  if (post.isError) return <main className="page">{isForbidden(post.error) ? <Gate /> : <ErrorAlert error={post.error} />}</main>;
   const p = post.data.post;
   const path = communityPath({ kind: p.communityKind, slug: p.communitySlug });
   return (
     <main className="page page-detail">
-      <BackLink to={path}>{p.communityName}</BackLink>
       <h1 className="sr-only">Publication de {p.communityName}</h1>
       <div className="detail-layout">
         <div className="detail-main">
           <PostItem dto={post.data} onDeleted={() => navigate(-1)} />
           <PostComments postId={id} />
         </div>
-        <aside className="detail-aside">
+        <PostAside currentKey={`p-${id}`}>
           <Link to={path} className="info-card info-community">
             <CommunityAvatar name={p.communityName} url={p.communityImageUrl} size={56} />
             <span><strong>{p.communityName}</strong><span className="muted small">{p.communityKind === "Club" ? "Club" : "Groupe"} · voir la page</span></span>
           </Link>
-        </aside>
+        </PostAside>
       </div>
     </main>
   );
 }
 
-/** Onglet « Communauté » de l'en-tête : Clubs | Groupes. */
-function CommunityTabs() {
-  return (
-    <nav className="sub-tabs" aria-label="Communauté">
-      <NavLink to="/clubs">Clubs</NavLink>
-      <NavLink to="/groupes">Groupes</NavLink>
-    </nav>
-  );
-}

@@ -12,12 +12,12 @@
 /* Squelettes : même forme que le contenu attendu, reflet animé */
 .sk { display: block; flex: none; max-width: 100%; border-radius: 6px; background: linear-gradient(90deg, var(--skeleton) 0%, var(--skeleton-shine) 50%, var(--skeleton) 100%); background-size: 200% 100%; animation: sk-shine 1.3s ease-in-out infinite; }
 @keyframes sk-shine { from { background-position: 100% 0; } to { background-position: -100% 0; } }
-.sk-card { display: flex; flex-direction: column; gap: var(--space-3); padding: var(--space-4); border-radius: var(--radius-lg); background: var(--color-surface); box-shadow: var(--shadow); }
+.sk-card { display: flex; flex-direction: column; gap: var(--space-3); padding: var(--space-4); border-radius: var(--radius-card); background: var(--color-surface); box-shadow: var(--shadow); }
 .sk-row { display: flex; align-items: center; gap: var(--space-3); }
 .sk-col { display: flex; flex-direction: column; gap: var(--space-2); flex: 1; min-width: 0; }
 .sk-actions { display: flex; justify-content: space-around; padding-top: var(--space-3); border-top: 1px solid var(--color-border); }
 .sk-feed { display: flex; flex-direction: column; gap: var(--space-3); }
-.sk-rows { display: flex; flex-direction: column; border-radius: var(--radius-lg); background: var(--color-surface); box-shadow: var(--shadow); }
+.sk-rows { display: flex; flex-direction: column; border-radius: var(--radius-card); background: var(--color-surface); box-shadow: var(--shadow); }
 .sk-line { padding: var(--space-3) var(--space-4); }
 .sk-line + .sk-line { border-top: 1px solid var(--color-border); }
 .sk-grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(min(100%, 300px), 1fr)); gap: var(--space-3); }

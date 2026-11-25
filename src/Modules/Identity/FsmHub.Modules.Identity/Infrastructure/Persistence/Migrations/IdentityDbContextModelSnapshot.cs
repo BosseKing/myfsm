@@ -150,7 +150,9 @@ namespace FsmHub.Modules.Identity.Infrastructure.Persistence.Migrations
                         .HasColumnName("group_id");
 
                     b.Property<bool>("HideFromSearch")
+                        .ValueGeneratedOnAdd()
                         .HasColumnType("boolean")
+                        .HasDefaultValue(false)
                         .HasColumnName("hide_from_search");
 
                     b.Property<DateTimeOffset?>("LastLoginAt")
@@ -164,7 +166,9 @@ namespace FsmHub.Modules.Identity.Infrastructure.Persistence.Migrations
                         .HasColumnName("last_name");
 
                     b.Property<bool>("MustChangePassword")
+                        .ValueGeneratedOnAdd()
                         .HasColumnType("boolean")
+                        .HasDefaultValue(false)
                         .HasColumnName("must_change_password");
 
                     b.Property<bool>("MustReselectGroup")

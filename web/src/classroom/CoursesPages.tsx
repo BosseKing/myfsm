@@ -7,7 +7,6 @@ import { useCurrentUser } from "../auth/session";
 import { EmptyState, SkeletonGrid, SkeletonRows, toast } from "../components/Feedback";
 import { groupTreeQuery } from "../components/GroupPicker";
 import { Icon } from "../components/Icon";
-import { BackLink } from "../components/Social";
 import { Button, ErrorAlert, Loading } from "../components/ui";
 import { coursePath, formatDue, useClassroomMe, useCourse, useCourses, useToDo, type Semester } from "./classroom";
 import { AssignmentRow, ClassesPicker, CourseCard } from "./components";
@@ -139,7 +138,6 @@ function CourseForm({ course, admin }: { course?: Awaited<ReturnType<typeof useC
 
   return (
     <main className="page page-narrow-form">
-      <BackLink to={course ? coursePath(course.summary.id) : admin ? "/admin/classroom" : "/cours"}>{course ? course.summary.title : admin ? "Classroom" : "Mes cours"}</BackLink>
       <h1>{course ? "Modifier le cours" : admin ? "Créer un cours pour un enseignant" : "Nouveau cours"}</h1>
       <form className="card form stack" onSubmit={(e) => { e.preventDefault(); save.mutate(); }}>
         {admin && !course && (
@@ -207,7 +205,6 @@ export function ToDoPage() {
   const todo = useToDo();
   return (
     <main className="page">
-      <BackLink to="/cours">Mes cours</BackLink>
       <h1>À rendre</h1>
       <p className="muted">Triés par date limite (heure de Tunis).</p>
       {todo.isPending ? <SkeletonRows count={4} /> : todo.isError ? <ErrorAlert error={todo.error} />
@@ -225,6 +222,7 @@ export function DueSoonCard() {
   const todo = useToDo(7, !!me.data?.showNav && student);
   if (!me.data?.showNav || !student) return null;
   const items = todo.data ?? [];
+  if (!todo.isPending && items.length === 0) return null; // rien à rendre : pas de bloc
   return (
     <section className="side-card cl-due" aria-label="À rendre bientôt">
       <h2 className="side-title"><span>À rendre bientôt</span></h2>

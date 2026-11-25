@@ -5,7 +5,6 @@ import { Icon, type IconName } from "../components/Icon";
 import { ErrorAlert } from "../components/ui";
 import { KindPill, SessionCard, TimetableStatusMessage, type SessionState } from "./components";
 import { RoomLinksContext, useRoomsEnabled } from "./rooms";
-import { TimetableTabs } from "./RoomsPages";
 import {
   addDays, formatDayMonth, formatDayNumber, formatDelay, formatLongDay, formatWeekday, formatWeekRange, toMinutes,
   useMyTimetable, useNowTick, type Day, type MyTimetable, type Session,
@@ -76,7 +75,6 @@ export function WeekPage() {
   return (
     <RoomLinksContext.Provider value={roomsEnabled}>
     <main className="page page-wide page-week" style={{ "--tt-head-h": `${headHeight}px` } as React.CSSProperties}>
-      {roomsEnabled && <TimetableTabs />}
       <header className="tt-head" ref={head}>
         <div className="tt-head-title">
           <p className="tt-head-sub">

@@ -1,13 +1,16 @@
 /* ======================= Pages de détail (annonce, publication, ressource) et commentaires ======================= */
 
-/* Mise en page : une colonne sur mobile ; contenu + colonne de contexte (320 px) sur ordinateur */
-.page.page-detail { max-width: 1080px; }
+/* Mise en page (comme une vidéo YouTube) : une colonne sur mobile ; publication et commentaires + colonne « à lire aussi » sur ordinateur */
+.page.page-detail { max-width: 1240px; }
 .detail-layout { display: grid; gap: var(--space-4); align-items: start; }
 .detail-main { display: flex; flex-direction: column; gap: var(--space-4); min-width: 0; }
 .detail-aside { display: flex; flex-direction: column; gap: var(--space-4); min-width: 0; }
 @media (min-width: 960px) {
-  .detail-layout { grid-template-columns: minmax(0, 1fr) 320px; }
-  .detail-aside { position: sticky; top: calc(var(--header-height) + var(--space-4)); }
+  .detail-layout { grid-template-columns: minmax(0, 1fr) 360px; gap: var(--space-5); }
+  .detail-aside {
+    position: sticky; top: calc(var(--header-height) + var(--space-4)); max-height: calc(100dvh - var(--header-height) - 2 * var(--space-4));
+    overflow-y: auto; overscroll-behavior: contain; scrollbar-width: thin;
+  }
 }
 
 /* Carte principale */
@@ -27,7 +30,7 @@
 .file-preview img { display: block; max-width: 100%; max-height: 70vh; margin: 0 auto; }
 
 /* Colonne de contexte : informations en lignes */
-.info-card { display: flex; flex-direction: column; gap: var(--space-3); padding: var(--space-4); border-radius: var(--radius-lg); background: var(--color-surface); box-shadow: var(--shadow); }
+.info-card { display: flex; flex-direction: column; gap: var(--space-3); padding: var(--space-4); border-radius: var(--radius-card); background: var(--color-surface); box-shadow: var(--shadow); }
 .info-card h2 { font-family: var(--font); font-size: var(--text-base); font-weight: var(--weight-semibold); letter-spacing: 0; }
 .info-rows { margin: 0; display: flex; flex-direction: column; }
 .info-rows > div { display: flex; justify-content: space-between; gap: var(--space-3); padding: var(--space-2) 0; border-top: 1px solid var(--color-border); font-size: var(--text-sm); }
@@ -46,7 +49,7 @@
 }
 
 /* Commentaires */
-.cm-section { display: flex; flex-direction: column; gap: var(--space-4); padding: var(--space-4); border-radius: var(--radius-lg); background: var(--color-surface); box-shadow: var(--shadow); }
+.cm-section { display: flex; flex-direction: column; gap: var(--space-4); padding: var(--space-4); border-radius: var(--radius-card); background: var(--color-surface); box-shadow: var(--shadow); }
 .cm-section h2 { font-family: var(--font); font-size: var(--text-base); font-weight: var(--weight-semibold); letter-spacing: 0; }
 .cm-composer { display: flex; align-items: flex-start; gap: var(--space-3); }
 .cm-input { position: relative; flex: 1; min-width: 0; }
@@ -96,3 +99,13 @@
 /* Commentaires en version compacte (sous une publication) */
 .cm-compact { display: flex; flex-direction: column; gap: var(--space-2); }
 .cm-thread { list-style: none; }
+
+/* « Autres publications » : vignette (ou avatar), titre sur deux lignes, auteur · date. */
+.more-posts { display: flex; flex-direction: column; gap: var(--space-1); margin: 0; padding: 0; list-style: none; }
+.more-post { display: grid; grid-template-columns: 96px minmax(0, 1fr); align-items: start; gap: var(--space-3); padding: var(--space-2) 0; color: var(--color-text); }
+.more-post:hover { text-decoration: none; }
+.more-post:hover strong { color: var(--color-accent); }
+.more-post > img { width: 96px; aspect-ratio: 16 / 10; object-fit: cover; background: var(--color-bg-subtle); }
+.more-post > .p-avatar { justify-self: center; margin-top: var(--space-1); }
+.more-post > span { display: flex; flex-direction: column; gap: 2px; min-width: 0; }
+.more-post strong { display: -webkit-box; -webkit-line-clamp: 2; -webkit-box-orient: vertical; overflow: hidden; font-size: var(--text-sm); font-weight: var(--weight-semibold); line-height: 1.35; }

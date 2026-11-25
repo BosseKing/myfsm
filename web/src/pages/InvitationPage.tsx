@@ -26,11 +26,11 @@ export function InvitationPage() {
   const mismatch = confirmPassword.length > 0 && password !== confirmPassword;
 
   return (
-    <AuthLayout subtitle="Activation du compte">
+    <AuthLayout>
       {!token ? (
         <Alert kind="error">Lien d'invitation incomplet. Ouvrez le lien reçu par e-mail.</Alert>
       ) : (
-        <form className="card form" onSubmit={submit} noValidate>
+        <form className="card form form-float" onSubmit={submit} noValidate>
           <h1>Choisir mon mot de passe</h1>
           <ErrorAlert error={accept.error} />
           <TextField label="Mot de passe" type="password" autoComplete="new-password" value={password}

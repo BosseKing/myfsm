@@ -895,6 +895,13 @@ Le schéma produit est identique à l’ancien (colonnes, index, contraintes, fo
 7. Profil d’un membre : la bannière commence juste sous l’en-tête et est moins haute ; les publications ont exactement la même largeur que sur l’accueil (à droite : personnes à connaître).
 8. « Publier » → un club ou un groupe : le formulaire s’ouvre directement dans la fenêtre ; publie : la page du club s’ouvre avec la publication.
 
+## 29. Page d’accueil : section « L’application myFsm »
+
+1. Ouvre /accueil (déconnecté) : sous les fonctionnalités, un bandeau violet clair « L’application myFsm » avec une vraie capture de l’emploi du temps de l’appli (coupée en bas du bandeau).
+2. Sans liens de stores (par défaut) : sur un téléphone Android (Chrome), bouton « Installer l’application » → fenêtre d’installation du navigateur → l’icône « m. » arrive sur l’écran d’accueil ; sur iPhone (Safari), le mode d’emploi « Partager → Sur l’écran d’accueil » ; sur ordinateur sans proposition, une phrase qui invite à ouvrir myFsm sur le téléphone ; appli déjà installée : « myFsm est installée sur cet appareil ».
+3. Avec les liens : dans `.env`, `ANDROID_APP_URL=https://play.google.com/store/apps/details?id=tn.myfsm.app` et/ou `IOS_APP_URL=https://apps.apple.com/…`, puis `docker compose up -d api` → boutons « Disponible sur Google Play » / « Télécharger dans l’App Store » (seulement ceux renseignés), ouverts dans un nouvel onglet. Une adresse en http est ignorée (pas de bouton).
+4. Remets les deux variables vides tant que l’appli n’est pas publiée.
+
 ## Couvert uniquement par les tests automatiques
 
 `dotnet test` (Docker requis) : clubs et groupes (nom unique sans accents ni casse, passation obligatoire avant de

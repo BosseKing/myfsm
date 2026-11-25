@@ -16,7 +16,20 @@ public sealed class AppConfigTests(FsmHubApiFactory factory)
         Assert.Equal(HttpStatusCode.OK, response.StatusCode);
         var config = await response.Content.ReadFromJsonAsync<AppConfig>(Json.Options);
         Assert.False(config!.FsmBranding);
+        Assert.Null(config.AndroidAppUrl); // appli pas encore publiée : pas de bouton de téléchargement
+        Assert.Null(config.IosAppUrl);
     }
+
+    /// <summary>Liens des stores : https seulement, sinon rien (pas de bouton vers une adresse douteuse).</summary>
+    [Theory]
+    [InlineData("https://play.google.com/store/apps/details?id=tn.myfsm.app", "https://play.google.com/store/apps/details?id=tn.myfsm.app")]
+    [InlineData("  https://apps.apple.com/app/id123  ", "https://apps.apple.com/app/id123")]
+    [InlineData("http://play.google.com/store", null)]
+    [InlineData("javascript:alert(1)", null)]
+    [InlineData("", null)]
+    [InlineData(null, null)]
+    public void Store_links_are_published_only_in_https(string? configured, string? published) =>
+        Assert.Equal(published, AppConfig.HttpsOrNull(configured));
 
     /// <summary>Paramètre d'URL invalide (valeur d'énumération inconnue, nombre illisible) : 400, jamais 500.</summary>
     [Fact]

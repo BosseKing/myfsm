@@ -44,6 +44,27 @@
 .lp-tone-sky { --t-soft: var(--sky-soft); --t-ink: var(--sky-ink); }
 .lp-tone-pink { --t-soft: var(--pink-soft); --t-ink: var(--pink-ink); }
 
+/* ---------- Application mobile ---------- */
+.lp-app {
+  position: relative; overflow: hidden; display: grid; gap: var(--space-6); align-items: center;
+  margin-bottom: var(--space-8); padding: var(--space-7) var(--space-5) 0; background: var(--color-accent-soft);
+}
+.lp-app-text { display: flex; flex-direction: column; align-items: flex-start; gap: var(--space-4); max-width: 30rem; }
+.lp-app-text h2 { font-size: clamp(28px, 6vw, 40px); letter-spacing: -0.035em; line-height: 1.08; }
+.lp-app-note { display: inline-flex; align-items: center; gap: var(--space-2); max-width: 28rem; color: var(--color-text-secondary); }
+.lp-app-note strong { color: var(--color-text); }
+/* Boutons des stores : deux lignes (« Disponible sur » / nom du store). */
+.lp-store { gap: var(--space-3); padding-inline: var(--space-5); }
+.lp-store > span { display: flex; flex-direction: column; align-items: flex-start; line-height: 1.1; font-size: var(--text-lg); }
+.lp-store small { font-size: 11px; font-weight: var(--weight-medium); opacity: .8; }
+/* Téléphone coupé par le bas du bandeau. */
+.lp-app-phone { justify-self: center; width: min(250px, 66vw); margin-bottom: -160px; }
+@media (min-width: 960px) {
+  .lp-app { grid-template-columns: 1.15fr 1fr; padding: var(--space-8) var(--space-8) 0; }
+  .lp-app-text { padding-bottom: var(--space-8); }
+  .lp-app-phone { width: 280px; margin-bottom: -220px; align-self: start; }
+}
+
 /* ---------- Pied de page ---------- */
 .lp-footer { margin-top: auto; border-top: 1px solid var(--color-border, rgb(21 20 31 / 8%)); color: var(--color-text-secondary); font-size: var(--text-sm); }
 .lp-footer-inner { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: var(--space-3); max-width: var(--lp-width); margin: 0 auto; padding: var(--space-5) var(--lp-pad); }

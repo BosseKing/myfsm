@@ -1,8 +1,8 @@
-import 'package:cached_network_image/cached_network_image.dart';
 import 'package:flutter/material.dart';
 
 import '../api/api_error.dart';
 import '../config.dart';
+import 'media_image.dart';
 import '../theme/tokens.dart';
 
 /// Encadré d'erreur (messages de l'API, à plat).
@@ -140,7 +140,7 @@ class PersonAvatar extends StatelessWidget {
         alignment: Alignment.center,
         child: src == null
             ? Text(initials(name), style: TextStyle(fontSize: size * .36, fontWeight: FontWeight.w700, color: t.textSecondary))
-            : CachedNetworkImage(imageUrl: src, width: size, height: size, fit: BoxFit.cover),
+            : MediaImage(src, width: size, height: size),
       ),
     );
   }

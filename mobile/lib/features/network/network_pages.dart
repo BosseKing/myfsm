@@ -1,4 +1,3 @@
-import 'package:cached_network_image/cached_network_image.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
@@ -10,6 +9,7 @@ import '../../core/config.dart';
 import '../../core/theme/tokens.dart';
 import '../../core/widgets/async_view.dart';
 import '../../core/widgets/feedback.dart';
+import '../../core/widgets/media_image.dart';
 import '../comments/comments_section.dart';
 import '../home/feed_cards.dart';
 import '../shell/app_bar.dart';
@@ -363,7 +363,7 @@ class _ProfileHeader extends ConsumerWidget {
         Stack(clipBehavior: Clip.none, children: [
           AspectRatio(
             aspectRatio: 9 / 2,
-            child: banner != null ? CachedNetworkImage(imageUrl: banner, fit: BoxFit.cover) : Container(color: t.accentSoft),
+            child: banner != null ? MediaImage(banner) : Container(color: t.accentSoft),
           ),
           Positioned(
             left: Space.s4,

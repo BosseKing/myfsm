@@ -928,6 +928,8 @@ Le schéma produit est identique à l’ancien (colonnes, index, contraintes, fo
 ## 30. Application mobile — réseau, publications, ressources, annonces, clubs, cours, recherche, paramètres
 
 0. Images : dans `.env`, `STORAGE_PUBLIC_URL=http://<IP du PC>:9000` puis `docker compose up -d api` (les adresses des images sont signées avec leur hôte). Les photos du fil, des clubs et des profils s’affichent sur le téléphone.
+   Photos de profil, bannières et images des publications (servies par `/media`) : ✅ affichées (l’appli ouvre la session média comme le site). Le téléphone doit être sur le même réseau que le PC.
+   Vidéo YouTube d’une publication : ✅ miniature avec bouton lecture ; un appui ouvre la vidéo dans YouTube.
 1. Fil : sous chaque publication du réseau, « J’aime » (le nombre change tout de suite) et « Commenter » (ouvre la publication).
 2. Publication : texte en entier, commentaires (écrire, répondre, supprimer les siens ; commentaire retiré par la modération : mention grise).
 3. Bouton « + » en haut : « Publication sur le réseau » (texte, visibilité Mes connexions / Toute la FSM) → la publication s’ouvre ; club ou groupe dont tu fais partie (équipe / membre) → publication du club ; « Annonce ou ressource » → le site.

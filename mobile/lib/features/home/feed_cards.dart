@@ -1,12 +1,12 @@
-import 'package:cached_network_image/cached_network_image.dart';
 import 'package:flutter/material.dart';
 import 'package:go_router/go_router.dart';
 
 import '../../core/api/generated/export.dart';
-import '../../core/config.dart';
 import '../../core/theme/tokens.dart';
 import '../../core/time.dart';
+import '../../core/widgets/async_view.dart';
 import '../../core/widgets/feedback.dart';
+import '../../core/widgets/media_image.dart';
 import '../../core/widgets/markdown_view.dart';
 import '../network/network_pages.dart' show NetworkActions;
 
@@ -165,7 +165,7 @@ class _Images extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final shown = urls.take(4).toList();
-    Widget img(String u) => CachedNetworkImage(imageUrl: mediaUrl(u)!, fit: BoxFit.cover, placeholder: (_, _) => const Skeleton(height: double.infinity, radius: 0));
+    Widget img(String u) => MediaImage(u, placeholder: const Skeleton(height: double.infinity, radius: 0));
     if (shown.length == 1) return AspectRatio(aspectRatio: 4 / 3, child: img(shown.first));
     return GridView.count(
       crossAxisCount: 2,
@@ -187,6 +187,34 @@ class _Images extends StatelessWidget {
       ],
     );
   }
+}
+
+/// Vidéo d'une publication : miniature 16:9 et bouton lecture ; s'ouvre dans YouTube ou le navigateur.
+class _Video extends StatelessWidget {
+  const _Video({required this.thumb, required this.link});
+  final String? thumb, link;
+
+  @override
+  Widget build(BuildContext context) => AspectRatio(
+        aspectRatio: 16 / 9,
+        child: Material(
+          color: Colors.black,
+          child: InkWell(
+            onTap: link == null ? null : () => openExternal(context, link!),
+            child: Stack(fit: StackFit.expand, children: [
+              if (thumb != null) MediaImage(thumb!),
+              Center(
+                child: Container(
+                  width: 64,
+                  height: 64,
+                  decoration: const BoxDecoration(color: Colors.black54, shape: BoxShape.circle),
+                  child: const Icon(Icons.play_arrow_rounded, color: Colors.white, size: 40, semanticLabel: 'Lire la vidéo'),
+                ),
+              ),
+            ]),
+          ),
+        ),
+      );
 }
 
 class AnnouncementCard extends StatelessWidget {
@@ -238,7 +266,14 @@ class NetworkPostCard extends StatelessWidget {
       subtitle: [if (p.author.classLabel != null) p.author.classLabel!, formatRelative(p.createdAt), visibility].join(' · '),
       isNew: p.isNew,
       onTap: full ? null : () => context.push('/reseau/publications/${p.id}'),
-      media: p.images.isEmpty ? null : _Images([for (final i in p.images) i.url]),
+      media: p.images.isNotEmpty
+          ? _Images([for (final i in p.images) i.url])
+          : p.video == null
+              ? null
+              : _Video(
+                  thumb: p.video!.source == 'YouTube' ? 'https://i.ytimg.com/vi/${p.video!.ref}/hqdefault.jpg' : null,
+                  link: p.video!.source == 'YouTube' ? 'https://youtu.be/${p.video!.ref}' : p.video!.ref,
+                ),
       stats: [
         if (p.resources.isNotEmpty) _Stat(Icons.menu_book_outlined, '${p.resources.length} ressource${p.resources.length > 1 ? 's' : ''}'),
       ],
@@ -255,14 +290,19 @@ class CommunityPostCard extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    final images = [for (final i in p.images) i.url, if (p.images.isEmpty && p.video?.thumbnailUrl != null) p.video!.thumbnailUrl!];
+    final images = [for (final i in p.images) i.url];
+    final v = p.video;
     return SocialCard(
       avatar: PersonAvatar(name: p.communityName, url: p.communityImageUrl),
       title: p.communityName,
       subtitle: [p.communityKind == 'Club' ? 'Club' : 'Groupe', formatRelative(p.createdAt)].join(' · '),
       isNew: p.isNew,
       onTap: full ? null : () => context.push('/publications/${p.id}'),
-      media: images.isEmpty ? null : _Images(images),
+      media: images.isNotEmpty
+          ? _Images(images)
+          : v == null
+              ? null
+              : _Video(thumb: v.thumbnailUrl, link: v.url ?? (v.source == 'YouTube' && v.ref != null ? 'https://youtu.be/${v.ref}' : v.ref)),
       stats: [
         if (p.event != null) _Stat(Icons.event_outlined, 'Événement · ${formatDateTime(p.event!.startsAt)}'),
         if (p.commentCount > 0) _Stat(Icons.chat_bubble_outline, '${p.commentCount} commentaire${p.commentCount > 1 ? 's' : ''}'),

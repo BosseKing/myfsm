@@ -13,18 +13,14 @@ const apiBaseUrl = String.fromEnvironment('API_BASE_URL', defaultValue: 'http://
 /// Adresse du site (ouvrir une page qui n'existe pas encore dans l'appli) ; vide : même adresse que le serveur.
 const _webBaseUrl = String.fromEnvironment('WEB_BASE_URL');
 
-/// Adresse d'une image ou d'un fichier renvoyée par l'API, utilisable depuis le téléphone :
-/// - chemin relatif (« /api/… ») → préfixé par l'adresse du serveur ;
-/// - en développement, le stockage local répond sur « localhost », inaccessible depuis le téléphone :
-///   l'hôte est remplacé par celui du serveur (même machine), le port est conservé.
+/// Adresse d'une image ou d'un fichier renvoyée par l'API : un chemin relatif (« /api/… ») est préfixé par
+/// l'adresse du serveur ; une adresse complète (stockage, URL signée) est utilisée telle quelle — la modifier
+/// invaliderait sa signature. En développement, le serveur signe avec STORAGE_PUBLIC_URL = IP du PC (voir README).
 String? mediaUrl(String? url) {
   if (url == null || url.isEmpty) return null;
   final uri = Uri.tryParse(url);
   if (uri == null) return null;
-  final base = Uri.parse(Server.current);
-  if (!uri.hasScheme) return base.resolveUri(uri).toString();
-  if (uri.host == 'localhost' || uri.host == '127.0.0.1') return uri.replace(host: base.host).toString();
-  return url;
+  return uri.hasScheme ? url : Uri.parse(Server.current).resolveUri(uri).toString();
 }
 
 /// Lien vers la même page sur le site.

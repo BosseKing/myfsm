@@ -925,6 +925,21 @@ Le schéma produit est identique à l’ancien (colonnes, index, contraintes, fo
 13 bis. Adresse du serveur : « Serveur : … » → une mauvaise adresse affiche « Serveur injoignable… » et n’est pas enregistrée ; la bonne adresse « Le serveur répond », puis l’appli repart sur ce serveur (reconnexion demandée). L’adresse reste après redémarrage.
 14. Moi (avatar en haut à droite) : nom, classe, « Compte vérifié », apparence Automatique / Clair / Sombre (gardée après redémarrage), « Se déconnecter » → premier écran.
 
+## 30. Application mobile — réseau, publications, ressources, annonces, clubs, cours, recherche, paramètres
+
+0. Images : dans `.env`, `STORAGE_PUBLIC_URL=http://<IP du PC>:9000` puis `docker compose up -d api` (les adresses des images sont signées avec leur hôte). Les photos du fil, des clubs et des profils s’affichent sur le téléphone.
+1. Fil : sous chaque publication du réseau, « J’aime » (le nombre change tout de suite) et « Commenter » (ouvre la publication).
+2. Publication : texte en entier, commentaires (écrire, répondre, supprimer les siens ; commentaire retiré par la modération : mention grise).
+3. Bouton « + » en haut : « Publication sur le réseau » (texte, visibilité Mes connexions / Toute la FSM) → la publication s’ouvre ; club ou groupe dont tu fais partie (équipe / membre) → publication du club ; « Annonce ou ressource » → le site.
+4. Réseau (onglet) : invitations reçues (Accepter / Ignorer), personnes à connaître (Se connecter → « Demande envoyée »), mes connexions ; toucher une personne → son profil.
+5. Profil : bannière, photo, nom, classe, présentation, compétences, bouton selon la relation (Se connecter, Demande envoyée, Accepter l’invitation, Connecté) ; Menu → Mon profil.
+6. Ressources (onglet) : matières de ta filière (celles de ton emploi du temps en premier) → ressources d’une matière, filtre par type → fiche → « Ouvrir » / « Télécharger » (le fichier s’ouvre dans l’appli du téléphone).
+7. Annonce (depuis le fil) : auteur et rôle, catégorie, classes visées, texte mis en forme, pièces jointes qui s’ouvrent, commentaires.
+8. Menu → Clubs (recherche, Suivre / Abonné) ; Menu → Groupes (mes groupes) ; page d’un club ou groupe avec ses publications ; publication de club avec commentaires.
+9. Menu → Cours (si l’espace de cours est activé) : mes cours → onglets Fil (messages + commentaires), Contenus (fichiers et liens qui s’ouvrent), Devoirs → devoir : consigne, pièces jointes, mon rendu et ma note ; dépôt : « Déposer sur le site ».
+10. Recherche (loupe en haut) : personnes, clubs, ressources, annonces, publications, salles ; toucher un résultat ouvre le bon écran.
+11. Menu → Paramètres : activer / couper chaque type de notification, heures calmes ; « Changer mon mot de passe ».
+
 ## Couvert uniquement par les tests automatiques
 
 `dotnet test` (Docker requis) : clubs et groupes (nom unique sans accents ni casse, passation obligatoire avant de

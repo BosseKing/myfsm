@@ -9,6 +9,7 @@ import '../../core/auth/session.dart';
 import '../../core/theme/tokens.dart';
 import '../../core/widgets/feedback.dart';
 import '../../core/widgets/logo.dart';
+import 'publish_sheet.dart';
 
 /// Nombre de notifications non lues, rafraîchi toutes les 2 minutes (comme le web).
 final unreadNotificationsProvider = FutureProvider.autoDispose<int>((ref) async {
@@ -36,6 +37,7 @@ class MainAppBar extends ConsumerWidget implements PreferredSizeWidget {
       title: title == null ? const FsmLogo(size: 32) : Text(title!),
       actions: [
         IconButton(tooltip: 'Rechercher', onPressed: () => context.push('/recherche'), icon: const Icon(Icons.search)),
+        IconButton.filled(tooltip: 'Publier', onPressed: () => showPublishSheet(context), icon: const Icon(Icons.add)),
         IconButton(
           tooltip: 'Notifications',
           onPressed: () => context.push('/notifications'),

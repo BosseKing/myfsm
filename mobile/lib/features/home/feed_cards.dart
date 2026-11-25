@@ -8,6 +8,7 @@ import '../../core/theme/tokens.dart';
 import '../../core/time.dart';
 import '../../core/widgets/feedback.dart';
 import '../../core/widgets/markdown_view.dart';
+import '../network/network_pages.dart' show NetworkActions;
 
 const _categoryLabels = {
   AnnouncementCategory.information: 'Information',
@@ -40,6 +41,7 @@ class SocialCard extends StatelessWidget {
     this.stats = const [],
     this.media,
     this.onTap,
+    this.footer,
   });
 
   final Widget avatar;
@@ -51,6 +53,9 @@ class SocialCard extends StatelessWidget {
   final Widget? media;
   final List<Widget> stats;
   final VoidCallback? onTap;
+
+  /// Barre d'actions en bas de la carte (J'aime, Commenter).
+  final Widget? footer;
 
   @override
   Widget build(BuildContext context) {
@@ -110,6 +115,7 @@ class SocialCard extends StatelessWidget {
                   padding: const EdgeInsets.fromLTRB(Space.s4, Space.s2, Space.s4, Space.s3),
                   child: Wrap(spacing: Space.s4, runSpacing: Space.s1, children: stats),
                 ),
+              ?footer,
             ],
           ),
         ),
@@ -130,28 +136,6 @@ class _Stat extends StatelessWidget {
       Icon(icon, size: 15, color: t.textSecondary),
       const SizedBox(width: 4),
       Text(text, style: TextStyle(fontSize: FontSizes.sm, color: t.textSecondary)),
-    ]);
-  }
-}
-
-/// Pastille « J'aime » (pouce centré dans le rond bleu) + nombre.
-class _LikeStat extends StatelessWidget {
-  const _LikeStat(this.count);
-  final int count;
-
-  @override
-  Widget build(BuildContext context) {
-    final t = context.tokens;
-    return Row(mainAxisSize: MainAxisSize.min, children: [
-      Container(
-        width: 18,
-        height: 18,
-        alignment: Alignment.center,
-        decoration: BoxDecoration(color: t.accent, shape: BoxShape.circle),
-        child: Icon(Icons.thumb_up, size: 10, color: t.onAccent),
-      ),
-      const SizedBox(width: 4),
-      Text('$count', style: TextStyle(fontSize: FontSizes.sm, color: t.textSecondary)),
     ]);
   }
 }
@@ -238,8 +222,11 @@ class AnnouncementCard extends StatelessWidget {
 }
 
 class NetworkPostCard extends StatelessWidget {
-  const NetworkPostCard(this.p, {super.key});
+  const NetworkPostCard(this.p, {super.key, this.full = false});
   final NetworkPost p;
+
+  /// Page de la publication : texte en entier ; sinon 8 lignes au plus.
+  final bool full;
 
   @override
   Widget build(BuildContext context) {
@@ -250,21 +237,21 @@ class NetworkPostCard extends StatelessWidget {
       badge: p.author.role == 'Enseignant' ? 'Enseignant' : null,
       subtitle: [if (p.author.classLabel != null) p.author.classLabel!, formatRelative(p.createdAt), visibility].join(' · '),
       isNew: p.isNew,
-      onTap: () => context.push('/reseau/publications/${p.id}'),
+      onTap: full ? null : () => context.push('/reseau/publications/${p.id}'),
       media: p.images.isEmpty ? null : _Images([for (final i in p.images) i.url]),
       stats: [
-        if (p.likeCount > 0) _LikeStat(p.likeCount),
-        if (p.commentCount > 0) _Stat(Icons.chat_bubble_outline, '${p.commentCount} commentaire${p.commentCount > 1 ? 's' : ''}'),
         if (p.resources.isNotEmpty) _Stat(Icons.menu_book_outlined, '${p.resources.length} ressource${p.resources.length > 1 ? 's' : ''}'),
       ],
-      child: p.body.isEmpty ? const SizedBox.shrink() : MarkdownView(p.body, maxLines: 8),
+      footer: NetworkActions(post: p, onComment: full ? null : () => context.push('/reseau/publications/${p.id}')),
+      child: p.body.isEmpty ? const SizedBox.shrink() : MarkdownView(p.body, maxLines: full ? null : 8),
     );
   }
 }
 
 class CommunityPostCard extends StatelessWidget {
-  const CommunityPostCard(this.p, {super.key});
+  const CommunityPostCard(this.p, {super.key, this.full = false});
   final FeedPost p;
+  final bool full;
 
   @override
   Widget build(BuildContext context) {
@@ -274,13 +261,13 @@ class CommunityPostCard extends StatelessWidget {
       title: p.communityName,
       subtitle: [p.communityKind == 'Club' ? 'Club' : 'Groupe', formatRelative(p.createdAt)].join(' · '),
       isNew: p.isNew,
-      onTap: () => context.push('/publications/${p.id}'),
+      onTap: full ? null : () => context.push('/publications/${p.id}'),
       media: images.isEmpty ? null : _Images(images),
       stats: [
         if (p.event != null) _Stat(Icons.event_outlined, 'Événement · ${formatDateTime(p.event!.startsAt)}'),
         if (p.commentCount > 0) _Stat(Icons.chat_bubble_outline, '${p.commentCount} commentaire${p.commentCount > 1 ? 's' : ''}'),
       ],
-      child: p.body.isEmpty ? const SizedBox.shrink() : MarkdownView(p.body, maxLines: 8),
+      child: p.body.isEmpty ? const SizedBox.shrink() : MarkdownView(p.body, maxLines: full ? null : 8),
     );
   }
 }

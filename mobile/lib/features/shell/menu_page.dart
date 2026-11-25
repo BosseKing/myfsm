@@ -4,6 +4,7 @@ import 'package:go_router/go_router.dart';
 
 import '../../core/auth/session.dart';
 import '../../core/theme/tokens.dart';
+import '../classroom/classroom_pages.dart' show classroomEnabledProvider;
 import '../rooms/rooms_pages.dart' show roomsEnabledProvider;
 import 'app_bar.dart';
 
@@ -15,6 +16,7 @@ class MenuPage extends ConsumerWidget {
   Widget build(BuildContext context, WidgetRef ref) {
     final user = ref.watch(currentUserProvider);
     final rooms = ref.watch(roomsEnabledProvider).value ?? false;
+    final courses = ref.watch(classroomEnabledProvider).value ?? false;
     final t = context.tokens;
     Widget item(IconData icon, String label, String path) => ListTile(
           leading: Icon(icon, color: t.textSecondary),
@@ -29,11 +31,12 @@ class MenuPage extends ConsumerWidget {
           if (rooms) item(Icons.meeting_room_outlined, 'Salles libres', '/salles'),
           item(Icons.workspace_premium_outlined, 'Clubs', '/clubs'),
           item(Icons.groups_outlined, 'Groupes', '/groupes'),
-          item(Icons.view_week_outlined, 'Cours', '/cours'),
+          if (courses) item(Icons.school_outlined, 'Cours', '/cours'),
           if (user.role.json == 'Delegue' && user.isVerified) item(Icons.supervisor_account_outlined, 'Ma classe', '/delegue'),
           item(Icons.notifications_none, 'Notifications', '/notifications'),
           const Divider(),
-          item(Icons.person_outline, 'Moi', '/moi'),
+          item(Icons.person_outline, 'Mon profil', '/profil'),
+          item(Icons.badge_outlined, 'Moi', '/moi'),
           item(Icons.settings_outlined, 'Paramètres', '/parametres'),
         ],
       ),

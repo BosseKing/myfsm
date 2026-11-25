@@ -37,7 +37,8 @@ connexion, Moi), bouton « Tester » puis « Enregistrer ». Ce réglage n'exist
 développement : la version publiée utilise toujours l'adresse de compilation.
 
 En développement seulement, l'appli accepte le http (réglage du manifeste `debug`) ; la version finale n'accepte
-que https. Les images du stockage local (`localhost:9000`) sont redirigées vers l'IP du PC.
+que https. **Images** : les adresses du stockage sont signées avec leur hôte ; pour qu'elles s'ouvrent sur le
+téléphone, mettre dans `.env` du serveur `STORAGE_PUBLIC_URL=http://<IP du PC>:9000` puis `docker compose up -d api`.
 
 ## Client API
 

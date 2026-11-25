@@ -2,18 +2,26 @@ import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
 
+import '../features/announcements/announcement_page.dart';
 import '../features/auth/forgot_password_page.dart';
 import '../features/auth/login_page.dart';
 import '../features/auth/register_page.dart';
 import '../features/auth/verification_page.dart';
 import '../features/auth/welcome_page.dart';
+import '../features/classroom/classroom_pages.dart';
+import '../features/communities/communities_pages.dart';
 import '../features/home/home_page.dart';
 import '../features/me/me_page.dart';
+import '../features/network/network_pages.dart';
 import '../features/notifications/notifications_page.dart';
+import '../features/resources/resources_pages.dart';
 import '../features/rooms/rooms_pages.dart';
+import '../features/search/search_page.dart';
+import '../features/settings/settings_page.dart';
 import '../features/shell/app_shell.dart';
 import '../features/shell/later_page.dart';
 import '../features/shell/menu_page.dart';
+import '../features/shell/publish_sheet.dart';
 import '../features/timetable/week_page.dart';
 import 'auth/session.dart';
 import 'widgets/logo.dart';
@@ -63,8 +71,8 @@ final routerProvider = Provider<GoRouter>((ref) {
         branches: [
           StatefulShellBranch(routes: [GoRoute(path: '/', builder: (_, _) => const HomePage())]),
           StatefulShellBranch(routes: [GoRoute(path: '/emploi-du-temps', builder: (_, _) => const WeekPage())]),
-          StatefulShellBranch(routes: [GoRoute(path: '/reseau', builder: (_, _) => const LaterPage(title: 'Réseau', path: '/reseau'))]),
-          StatefulShellBranch(routes: [GoRoute(path: '/ressources', builder: (_, _) => const LaterPage(title: 'Ressources', path: '/ressources'))]),
+          StatefulShellBranch(routes: [GoRoute(path: '/reseau', builder: (_, _) => const NetworkPage())]),
+          StatefulShellBranch(routes: [GoRoute(path: '/ressources', builder: (_, _) => const ResourcesHomePage())]),
           StatefulShellBranch(routes: [GoRoute(path: '/menu', builder: (_, _) => const MenuPage())]),
         ],
       ),
@@ -73,6 +81,39 @@ final routerProvider = Provider<GoRouter>((ref) {
       GoRoute(path: '/verification', builder: (_, _) => const VerificationPage()),
       GoRoute(path: '/salles', builder: (_, _) => const RoomsPage()),
       GoRoute(path: '/salles/:key', builder: (_, state) => RoomPage(roomKey: state.pathParameters['key']!)),
+      // Réseau, profils, publications
+      GoRoute(path: '/reseau/publications/:id', builder: (_, s) => NetworkPostPage(id: s.pathParameters['id']!)),
+      GoRoute(path: '/membres/:handle', builder: (_, s) => MemberPage(handle: s.pathParameters['handle']!)),
+      GoRoute(path: '/profil', builder: (_, _) => const MyProfileRedirect()),
+      GoRoute(path: '/publier/reseau', builder: (_, _) => const NetworkComposerPage()),
+      GoRoute(
+        path: '/publier/communaute/:id',
+        builder: (_, s) => CommunityComposerPage(communityId: s.pathParameters['id']!, name: s.uri.queryParameters['nom'] ?? 'le club'),
+      ),
+      // Ressources (mêmes adresses que le site)
+      GoRoute(
+        path: '/ressources/matiere/:subject',
+        builder: (_, s) => SubjectPage(
+          subject: s.pathParameters['subject']!,
+          program: s.uri.queryParameters['filiere'],
+          level: int.tryParse(s.uri.queryParameters['niveau'] ?? ''),
+          name: s.uri.queryParameters['nom'],
+        ),
+      ),
+      GoRoute(path: '/ressources/:id', builder: (_, s) => ResourceDetailPage(id: s.pathParameters['id']!)),
+      // Annonces, clubs et groupes
+      GoRoute(path: '/annonces/:id', builder: (_, s) => AnnouncementPage(id: s.pathParameters['id']!)),
+      GoRoute(path: '/clubs', builder: (_, _) => const CommunitiesPage(groups: false)),
+      GoRoute(path: '/groupes', builder: (_, _) => const CommunitiesPage(groups: true)),
+      GoRoute(path: '/clubs/:slug', builder: (_, s) => CommunityDetailPage(club: true, slug: s.pathParameters['slug']!)),
+      GoRoute(path: '/groupes/:slug', builder: (_, s) => CommunityDetailPage(club: false, slug: s.pathParameters['slug']!)),
+      GoRoute(path: '/publications/:id', builder: (_, s) => CommunityPostPage(id: s.pathParameters['id']!)),
+      // Cours, recherche, paramètres
+      GoRoute(path: '/cours', builder: (_, _) => const CoursesPage()),
+      GoRoute(path: '/cours/:id', builder: (_, s) => CoursePage(id: s.pathParameters['id']!)),
+      GoRoute(path: '/cours/:id/devoirs/:aid', builder: (_, s) => AssignmentPage(courseId: s.pathParameters['id']!, id: s.pathParameters['aid']!)),
+      GoRoute(path: '/recherche', builder: (_, _) => const SearchPage()),
+      GoRoute(path: '/parametres', builder: (_, _) => const SettingsPage()),
     ],
   );
 });

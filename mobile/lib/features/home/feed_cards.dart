@@ -8,7 +8,7 @@ import '../../core/widgets/async_view.dart';
 import '../../core/widgets/feedback.dart';
 import '../../core/widgets/media_image.dart';
 import '../../core/widgets/markdown_view.dart';
-import '../network/network_pages.dart' show NetworkActions;
+import '../network/network_pages.dart' show NetworkActions, NetworkPostMenu;
 
 const _categoryLabels = {
   AnnouncementCategory.information: 'Information',
@@ -42,6 +42,7 @@ class SocialCard extends StatelessWidget {
     this.media,
     this.onTap,
     this.footer,
+    this.menu,
   });
 
   final Widget avatar;
@@ -56,6 +57,9 @@ class SocialCard extends StatelessWidget {
 
   /// Barre d'actions en bas de la carte (J'aime, Commenter).
   final Widget? footer;
+
+  /// Menu « ⋯ » (modifier, signaler, supprimer…).
+  final Widget? menu;
 
   @override
   Widget build(BuildContext context) {
@@ -105,6 +109,7 @@ class SocialCard extends StatelessWidget {
                         decoration: BoxDecoration(color: t.accentSoft, borderRadius: BorderRadius.circular(Radii.pill)),
                         child: Text('Nouveau', style: TextStyle(fontSize: 11, fontWeight: FontWeight.w700, color: t.accent)),
                       ),
+                    if (menu != null) SizedBox(height: 32, child: menu),
                   ],
                 ),
               ),
@@ -319,6 +324,7 @@ class NetworkPostCard extends StatelessWidget {
       stats: [
       ],
       footer: NetworkActions(post: p, onComment: full ? null : () => context.push('/reseau/publications/${p.id}')),
+      menu: NetworkPostMenu(post: p),
       child: _BodyWithResources(body: p.body, resources: p.resources, full: full),
     );
   }

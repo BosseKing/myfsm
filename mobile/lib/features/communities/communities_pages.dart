@@ -7,8 +7,10 @@ import '../../core/api/generated/export.dart';
 import '../../core/theme/tokens.dart';
 import '../../core/widgets/async_view.dart';
 import '../../core/widgets/feedback.dart';
+import '../../core/widgets/report_sheet.dart';
 import '../comments/comments_section.dart';
 import '../home/feed_cards.dart' show CommunityPostCard;
+import '../home/feed_controller.dart' show feedProvider;
 
 const _categoryLabels = {
   ClubCategory.culture: 'Culture',
@@ -202,7 +204,42 @@ class CommunityPostPage extends ConsumerWidget {
   Widget build(BuildContext context, WidgetRef ref) {
     final post = ref.watch(_postProvider(id));
     return Scaffold(
-      appBar: AppBar(title: Text(post.value?.post.communityName ?? 'Publication')),
+      appBar: AppBar(
+        title: Text(post.value?.post.communityName ?? 'Publication'),
+        actions: [
+          if (post.value case final dto? when (dto.canReport && !dto.reportedByMe) || dto.canDelete)
+            PopupMenuButton<String>(
+              tooltip: "Plus d'actions",
+              onSelected: (a) async {
+                final api = ref.read(apiProvider);
+                try {
+                  if (a == 'report') {
+                    final sent = await showReportSheet(
+                      context,
+                      title: 'Signaler cette publication',
+                      send: (reason, comment) => guard(api.interactions.reportInteractionContent(
+                          body: InteractionContentReport(content: ContentRef(module: 'Communities', type: 'Post', id: dto.post.id), reason: reason, comment: comment))),
+                    );
+                    if (sent) ref.invalidate(_postProvider(id));
+                  } else {
+                    if (!await confirmAction(context, 'Supprimer cette publication ?', action: 'Supprimer', danger: true)) return;
+                    await guard(api.posts.deletePost(id: dto.post.id));
+                    ref.invalidate(feedProvider);
+                    if (!context.mounted) return;
+                    showToast(context, 'Publication supprimée.');
+                    context.pop();
+                  }
+                } catch (e) {
+                  if (context.mounted) showToast(context, e.toString());
+                }
+              },
+              itemBuilder: (_) => [
+                if (dto.canReport && !dto.reportedByMe) const PopupMenuItem(value: 'report', child: Text('Signaler')),
+                if (dto.canDelete) PopupMenuItem(value: 'delete', child: Text('Supprimer', style: TextStyle(color: context.tokens.danger))),
+              ],
+            ),
+        ],
+      ),
       body: AsyncView(
         value: post,
         onRetry: () => ref.invalidate(_postProvider(id)),

@@ -91,7 +91,7 @@ final routerProvider = Provider<GoRouter>((ref) {
       GoRoute(path: '/reseau/publications/:id', builder: (_, s) => NetworkPostPage(id: s.pathParameters['id']!)),
       GoRoute(path: '/membres/:handle', builder: (_, s) => MemberPage(handle: s.pathParameters['handle']!)),
       GoRoute(path: '/profil', builder: (_, _) => const MyProfileRedirect()),
-      GoRoute(path: '/publier/reseau', builder: (_, _) => const NetworkComposerPage()),
+      GoRoute(path: '/publier/reseau', builder: (_, s) => NetworkComposerPage(editId: s.uri.queryParameters['modifier'])),
       GoRoute(
         path: '/publier/communaute/:id',
         builder: (_, s) => CommunityComposerPage(communityId: s.pathParameters['id']!, name: s.uri.queryParameters['nom'] ?? 'le club'),

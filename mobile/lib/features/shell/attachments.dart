@@ -8,6 +8,7 @@ import '../../core/api/generated/export.dart';
 import '../../core/theme/tokens.dart';
 import '../../core/upload.dart';
 import '../../core/widgets/feedback.dart';
+import '../../core/widgets/media_image.dart';
 import '../resources/resources_pages.dart' show typeLabels;
 
 /// Pièces jointes d'une publication en cours d'écriture (comme sur le site) : 10 photos, un lien vidéo,
@@ -15,8 +16,9 @@ import '../resources/resources_pages.dart' show typeLabels;
 class Attachments extends ChangeNotifier {
   static const maxImages = 10, maxResources = 5;
 
-  final images = <({String id, String path})>[];
-  final resources = <ResourceListItem>[];
+  /// Photo envoyée : chemin local (nouvelle) ou adresse (déjà publiée, en modification).
+  final images = <({String id, String? path, String? url})>[];
+  final resources = <({String id, String title, String subtitle})>[];
   final video = TextEditingController();
   bool showVideo = false;
   int uploading = 0;
@@ -68,7 +70,7 @@ class _AttachmentsEditorState extends ConsumerState<AttachmentsEditor> {
       a.changed();
       try {
         final id = await widget.upload(ref, f);
-        a.images.add((id: id, path: f.path));
+        a.images.add((id: id, path: f.path, url: null));
       } catch (e) {
         if (mounted) showToast(context, e.toString());
       } finally {
@@ -86,7 +88,7 @@ class _AttachmentsEditorState extends ConsumerState<AttachmentsEditor> {
       builder: (_) => _ResourcePicker(exclude: {for (final r in a.resources) r.id}),
     );
     if (chosen == null) return;
-    a.resources.add(chosen);
+    a.resources.add((id: chosen.id, title: chosen.title, subtitle: '${typeLabels[chosen.type] ?? ''} · ${chosen.subjectName}'));
     a.changed();
   }
 
@@ -104,7 +106,10 @@ class _AttachmentsEditorState extends ConsumerState<AttachmentsEditor> {
                 Padding(
                   padding: const EdgeInsets.only(right: Space.s2),
                   child: Stack(children: [
-                    ClipRRect(borderRadius: BorderRadius.circular(Radii.sm), child: Image.file(File(img.path), width: 92, height: 92, fit: BoxFit.cover)),
+                    ClipRRect(
+                      borderRadius: BorderRadius.circular(Radii.sm),
+                      child: img.path != null ? Image.file(File(img.path!), width: 92, height: 92, fit: BoxFit.cover) : MediaImage(img.url ?? '', width: 92, height: 92),
+                    ),
                     Positioned(
                       top: 2,
                       right: 2,
@@ -156,7 +161,7 @@ class _AttachmentsEditorState extends ConsumerState<AttachmentsEditor> {
             contentPadding: EdgeInsets.zero,
             leading: CircleAvatar(backgroundColor: t.mintSoft, child: Icon(Icons.menu_book_outlined, color: t.mintInk, size: 20)),
             title: Text(r.title, maxLines: 1, overflow: TextOverflow.ellipsis),
-            subtitle: Text('${typeLabels[r.type] ?? ''} · ${r.subjectName}', maxLines: 1, overflow: TextOverflow.ellipsis),
+            subtitle: Text(r.subtitle, maxLines: 1, overflow: TextOverflow.ellipsis),
             trailing: IconButton(
               tooltip: 'Retirer la ressource',
               icon: const Icon(Icons.close),

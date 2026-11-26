@@ -7,6 +7,7 @@ import '../../core/api/generated/export.dart';
 import '../../core/theme/tokens.dart';
 import '../../core/time.dart';
 import '../../core/widgets/feedback.dart';
+import '../../core/widgets/report_sheet.dart';
 
 typedef _Key = ({String module, String type, String id});
 
@@ -62,9 +63,42 @@ class _CommentsSectionState extends ConsumerState<CommentsSection> {
     }
   }
 
-  Future<void> _delete(InteractionComment c) async {
+  /// Actions du menu « ⋯ » d'un commentaire (comme le site) : supprimer le mien, signaler, modérer.
+  Future<void> _action(InteractionComment c, String action) async {
+    final api = ref.read(apiProvider).interactions;
+    Future<void> decide(String decision, {ReportReason? reason, String? note}) =>
+        guard(api.moderateInteractionComment(id: c.id, decision: decision, body: CommentDecisionRequest(reason: reason, note: note)));
     try {
-      await guard(ref.read(apiProvider).interactions.deleteInteractionComment(id: c.id));
+      switch (action) {
+        case 'delete':
+          if (!await confirmAction(context, 'Supprimer ce commentaire ?', action: 'Supprimer', danger: true)) return;
+          await guard(api.deleteInteractionComment(id: c.id));
+        case 'report':
+          if (!mounted) return;
+          if (!await showReportSheet(context,
+              title: 'Signaler ce commentaire',
+              send: (reason, comment) => guard(api.reportInteractionComment(id: c.id, body: InteractionReportRequest(reason: reason, comment: comment))))) {
+            return;
+          }
+        case 'restore':
+          await decide('restore');
+        case 'dismiss':
+          await decide('dismiss');
+        case 'remove':
+          if (!mounted) return;
+          final reason = await showModalBottomSheet<ReportReason>(
+            context: context,
+            showDragHandle: true,
+            builder: (sheet) => SafeArea(
+              child: Column(mainAxisSize: MainAxisSize.min, children: [
+                const Padding(padding: EdgeInsets.only(bottom: Space.s2), child: Text('Retirer ce commentaire : motif', style: TextStyle(fontWeight: FontWeight.w600))),
+                for (final e in contentReasons.entries) ListTile(title: Text(e.value), onTap: () => Navigator.pop(sheet, e.key)),
+              ]),
+            ),
+          );
+          if (reason == null) return;
+          await decide('remove', reason: reason);
+      }
       ref.invalidate(threadProvider(_key));
       widget.onChanged?.call();
     } catch (e) {
@@ -101,11 +135,11 @@ class _CommentsSectionState extends ConsumerState<CommentsSection> {
                   child: Text('Soyez le premier à commenter.', textAlign: TextAlign.center, style: Theme.of(context).textTheme.bodySmall),
                 ),
               for (final c in roots) ...[
-                _CommentTile(c: c, onReply: th.canComment ? () => setState(() => _replyTo = c) : null, onDelete: c.canDelete ? () => _delete(c) : null),
+                _CommentTile(c: c, onReply: th.canComment ? () => setState(() => _replyTo = c) : null, onAction: (a) => _action(c, a)),
                 for (final r in replies[c.id] ?? const <InteractionComment>[])
                   Padding(
                     padding: const EdgeInsets.only(left: 44),
-                    child: _CommentTile(c: r, onDelete: r.canDelete ? () => _delete(r) : null),
+                    child: _CommentTile(c: r, onAction: (a) => _action(r, a)),
                   ),
               ],
             ],
@@ -145,14 +179,22 @@ class _CommentsSectionState extends ConsumerState<CommentsSection> {
 }
 
 class _CommentTile extends StatelessWidget {
-  const _CommentTile({required this.c, this.onReply, this.onDelete});
+  const _CommentTile({required this.c, required this.onAction, this.onReply});
   final InteractionComment c;
-  final VoidCallback? onReply, onDelete;
+  final VoidCallback? onReply;
+  final void Function(String action) onAction;
 
   @override
   Widget build(BuildContext context) {
     final t = context.tokens;
     final removed = c.status != InteractionCommentStatus.visible;
+    final actions = {
+      if (c.canDelete && c.status != InteractionCommentStatus.supprime) 'delete': 'Supprimer',
+      if (c.canReport && !c.reportedByMe && !removed) 'report': 'Signaler',
+      if (c.canModerate && c.status == InteractionCommentStatus.masque) 'restore': 'Rétablir',
+      if (c.canModerate && !removed && c.reportCount > 0) 'dismiss': 'Rejeter les signalements',
+      if (c.canModerate && !c.isMine && c.status != InteractionCommentStatus.supprime) 'remove': 'Retirer (motif)',
+    };
     return Padding(
       padding: const EdgeInsets.only(bottom: Space.s3),
       child: Row(
@@ -186,7 +228,15 @@ class _CommentTile extends StatelessWidget {
                 Row(children: [
                   Text(formatRelative(c.createdAt), style: Theme.of(context).textTheme.bodySmall),
                   if (onReply != null && !removed) TextButton(onPressed: onReply, child: const Text('Répondre')),
-                  if (onDelete != null && !removed) TextButton(onPressed: onDelete, style: TextButton.styleFrom(foregroundColor: t.textSecondary), child: const Text('Supprimer')),
+                  if (c.reportedByMe) Text(' · Signalé', style: Theme.of(context).textTheme.bodySmall),
+                  const Spacer(),
+                  if (actions.isNotEmpty)
+                    PopupMenuButton<String>(
+                      tooltip: 'Plus d\'actions',
+                      icon: Icon(Icons.more_horiz, size: 20, color: t.textSecondary),
+                      onSelected: onAction,
+                      itemBuilder: (_) => [for (final e in actions.entries) PopupMenuItem(value: e.key, child: Text(e.value))],
+                    ),
                 ]),
               ],
             ),

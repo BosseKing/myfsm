@@ -11,6 +11,9 @@ import '../../core/widgets/async_view.dart';
 import '../../core/widgets/feedback.dart';
 import '../../core/upload.dart';
 import '../../core/widgets/media_image.dart';
+import '../../core/widgets/report_sheet.dart';
+import '../home/feed_controller.dart' show feedProvider;
+import '../resources/resources_pages.dart' show typeLabels;
 import '../comments/comments_section.dart';
 import '../home/feed_cards.dart';
 import '../shell/app_bar.dart';
@@ -119,6 +122,79 @@ class NetworkPostPage extends ConsumerWidget {
           ],
         ),
       ),
+    );
+  }
+}
+
+/// Après une action sur une publication : fil, page de la publication et profils à jour.
+void refreshNetworkPost(WidgetRef ref, String id) {
+  ref.invalidate(feedProvider);
+  ref.invalidate(_networkPostProvider(id));
+  ref.invalidate(_profilePostsProvider);
+}
+
+/// Menu « ⋯ » d'une publication du réseau (comme le site) : modifier, commentaires, supprimer (les miennes) ;
+/// signaler, bloquer l'auteur (celles des autres).
+class NetworkPostMenu extends ConsumerWidget {
+  const NetworkPostMenu({super.key, required this.post});
+  final NetworkPost post;
+
+  Future<void> _run(BuildContext context, WidgetRef ref, String action) async {
+    final p = post;
+    final api = ref.read(apiProvider);
+    try {
+      switch (action) {
+        case 'edit':
+          await context.push('/publier/reseau?modifier=${p.id}');
+        case 'comments':
+          await guard(api.network.setNetworkPostComments(id: p.id, body: NetworkCommentsEnabledRequest(enabled: !p.commentsEnabled)));
+          if (context.mounted) showToast(context, p.commentsEnabled ? 'Commentaires désactivés.' : 'Commentaires activés.');
+        case 'report':
+          await showReportSheet(
+            context,
+            title: 'Signaler cette publication',
+            send: (reason, comment) => guard(api.interactions.reportInteractionContent(
+                body: InteractionContentReport(content: ContentRef(module: 'Network', type: 'Publication', id: p.id), reason: reason, comment: comment))),
+          );
+        case 'block':
+          if (!await confirmAction(context, 'Bloquer ${p.author.name} ?',
+              text: 'Vous ne verrez plus vos profils, publications et commentaires respectifs.', action: 'Bloquer', danger: true)) {
+            return;
+          }
+          await guard(api.connections.blockUser(userId: p.author.userId));
+          if (context.mounted) showToast(context, '${p.author.name} est bloqué(e).');
+        case 'delete':
+          if (!await confirmAction(context, 'Supprimer cette publication ?', action: 'Supprimer', danger: true)) return;
+          await guard(api.network.deleteNetworkPost(id: p.id));
+          if (!context.mounted) return;
+          showToast(context, 'Publication supprimée.');
+          if (GoRouterState.of(context).uri.path == '/reseau/publications/${p.id}') context.pop();
+      }
+      refreshNetworkPost(ref, p.id);
+    } catch (e) {
+      if (context.mounted) showToast(context, e.toString());
+    }
+  }
+
+  @override
+  Widget build(BuildContext context, WidgetRef ref) {
+    final p = post;
+    final items = {
+      if (p.isMine) 'edit': 'Modifier',
+      if (p.isMine) 'comments': p.commentsEnabled ? 'Désactiver les commentaires' : 'Activer les commentaires',
+      if (!p.isMine && !p.reportedByMe) 'report': 'Signaler',
+      if (!p.isMine && p.author.handle != null) 'block': 'Bloquer ${p.author.name}',
+      if (p.isMine) 'delete': 'Supprimer',
+    };
+    if (items.isEmpty) return const SizedBox.shrink();
+    return PopupMenuButton<String>(
+      tooltip: "Plus d'actions",
+      icon: Icon(Icons.more_horiz, color: context.tokens.textSecondary),
+      onSelected: (a) => _run(context, ref, a),
+      itemBuilder: (_) => [
+        for (final e in items.entries)
+          PopupMenuItem(value: e.key, child: Text(e.value, style: e.key == 'delete' || e.key == 'block' ? TextStyle(color: context.tokens.danger) : null)),
+      ],
     );
   }
 }
@@ -285,6 +361,78 @@ class MyProfileRedirect extends ConsumerWidget {
 }
 
 /// Profil : bannière, photo, nom, classe, présentation, bouton de connexion, publications.
+/// Menu « ⋯ » d'un profil (comme le site) : supprimer la connexion, annuler ma demande, signaler le profil,
+/// la photo ou la bannière, bloquer.
+class _MemberMenu extends ConsumerWidget {
+  const _MemberMenu({required this.p, required this.onChanged});
+  final ProfileView p;
+  final VoidCallback onChanged;
+
+  Future<void> _run(BuildContext context, WidgetRef ref, String action) async {
+    final api = ref.read(apiProvider);
+    final name = '${p.firstName} ${p.lastName}';
+    Future<void> report(String type, String title) => showReportSheet(
+          context,
+          title: title,
+          send: (reason, comment) => guard(api.interactions.reportInteractionContent(
+              body: InteractionContentReport(content: ContentRef(module: 'Network', type: type, id: p.userId), reason: reason, comment: comment))),
+        );
+    try {
+      switch (action) {
+        case 'remove':
+          if (!await confirmAction(context, 'Supprimer la connexion avec $name ?',
+              text: 'Vous ne verrez plus vos publications réservées aux connexions.', action: 'Supprimer', danger: true)) {
+            return;
+          }
+          await guard(api.connections.removeConnection(userId: p.userId));
+        case 'withdraw':
+          if (p.requestId case final id?) await guard(api.connections.withdrawConnectionRequest(id: id));
+        case 'profile':
+          await report('Profil', 'Signaler le profil');
+        case 'photo':
+          await report('Photo', 'Signaler la photo');
+        case 'banner':
+          await report('Banniere', 'Signaler la bannière');
+        case 'block':
+          if (!await confirmAction(context, 'Bloquer ${p.firstName} ?',
+              text: 'Vous ne verrez plus vos profils, publications et commentaires respectifs, et aucune demande de connexion ne sera possible.',
+              action: 'Bloquer', danger: true)) {
+            return;
+          }
+          await guard(api.connections.blockUser(userId: p.userId));
+          ref.invalidate(feedProvider);
+          if (!context.mounted) return;
+          showToast(context, '$name est bloqué(e).');
+          context.pop();
+          return;
+      }
+      onChanged();
+    } catch (e) {
+      if (context.mounted) showToast(context, e.toString());
+    }
+  }
+
+  @override
+  Widget build(BuildContext context, WidgetRef ref) {
+    final items = {
+      if (p.relation == Relation.connecte) 'remove': 'Supprimer la connexion',
+      if (p.relation == Relation.demandeEnvoyee && p.requestId != null) 'withdraw': 'Annuler ma demande',
+      if (!p.reportedByMe) 'profile': 'Signaler le profil',
+      if (p.avatarUrl != null) 'photo': 'Signaler la photo',
+      if (p.bannerUrl != null) 'banner': 'Signaler la bannière',
+      'block': 'Bloquer ${p.firstName}',
+    };
+    return PopupMenuButton<String>(
+      tooltip: "Plus d'actions",
+      onSelected: (a) => _run(context, ref, a),
+      itemBuilder: (_) => [
+        for (final e in items.entries)
+          PopupMenuItem(value: e.key, child: Text(e.value, style: e.key == 'block' || e.key == 'remove' ? TextStyle(color: context.tokens.danger) : null)),
+      ],
+    );
+  }
+}
+
 class MemberPage extends ConsumerWidget {
   const MemberPage({super.key, required this.handle});
   final String handle;
@@ -294,7 +442,10 @@ class MemberPage extends ConsumerWidget {
     final profile = ref.watch(_profileProvider(handle));
     final posts = ref.watch(_profilePostsProvider(handle));
     return Scaffold(
-      appBar: AppBar(title: Text(profile.value != null ? '${profile.value!.firstName} ${profile.value!.lastName}' : 'Profil')),
+      appBar: AppBar(
+        title: Text(profile.value != null ? '${profile.value!.firstName} ${profile.value!.lastName}' : 'Profil'),
+        actions: [if (profile.value case final p? when p.relation != Relation.moi) _MemberMenu(p: p, onChanged: () => ref.invalidate(_profileProvider(handle)))],
+      ),
       body: AsyncView(
         value: profile,
         onRetry: () => ref.invalidate(_profileProvider(handle)),
@@ -418,7 +569,10 @@ class _ProfileHeader extends ConsumerWidget {
 /// Publication sur le réseau : texte (gras et listes comme sur le site : **gras**, « - »), visibilité,
 /// photos, lien vidéo, ressources jointes.
 class NetworkComposerPage extends ConsumerStatefulWidget {
-  const NetworkComposerPage({super.key});
+  const NetworkComposerPage({super.key, this.editId});
+
+  /// Modifier une de mes publications (texte, visibilité, pièces jointes).
+  final String? editId;
 
   @override
   ConsumerState<NetworkComposerPage> createState() => _NetworkComposerPageState();
@@ -428,7 +582,24 @@ class _NetworkComposerPageState extends ConsumerState<NetworkComposerPage> {
   final _text = TextEditingController();
   final _attachments = Attachments();
   NetworkVisibility _visibility = NetworkVisibility.fsm;
-  bool _busy = false;
+  bool _busy = false, _prefilled = false;
+
+  /// Modification : reprend la publication existante (une seule fois).
+  void _prefill(NetworkPost p) {
+    if (_prefilled) return;
+    _prefilled = true;
+    _text.text = p.body;
+    _visibility = p.visibility;
+    final a = _attachments;
+    a.images.addAll([for (final i in p.images) (id: i.id, path: null, url: i.url)]);
+    a.resources.addAll([
+      for (final r in p.resources) (id: r.id, title: r.title, subtitle: '${typeLabels[ResourceType.fromJson(r.type)] ?? r.type} · ${r.subjectName}'),
+    ]);
+    if (p.video case final v?) {
+      a.video.text = v.source == 'YouTube' ? 'https://youtu.be/${v.ref}' : v.ref;
+      a.showVideo = true;
+    }
+  }
 
   @override
   void dispose() {
@@ -446,8 +617,17 @@ class _NetworkComposerPageState extends ConsumerState<NetworkComposerPage> {
     if (a.busy) return showToast(context, 'Patientez : les photos sont en cours d\'envoi.');
     setState(() => _busy = true);
     try {
-      final post = await guard(ref.read(apiProvider).network.createNetworkPost(
-          body: NetworkPostRequest(body: _text.text.trim(), visibility: _visibility, imageIds: a.imageIds, videoUrl: a.videoUrl, resourceIds: a.resourceIds)));
+      final body = NetworkPostRequest(body: _text.text.trim(), visibility: _visibility, imageIds: a.imageIds, videoUrl: a.videoUrl, resourceIds: a.resourceIds);
+      final api = ref.read(apiProvider).network;
+      if (widget.editId case final id?) {
+        await guard(api.updateNetworkPost(id: id, body: body));
+        refreshNetworkPost(ref, id);
+        if (!mounted) return;
+        showToast(context, 'Publication modifiée.');
+        context.pop();
+        return;
+      }
+      final post = await guard(api.createNetworkPost(body: body));
       if (!mounted) return;
       showToast(context, 'Publication en ligne.');
       context.pushReplacement('/reseau/publications/${post.id}');
@@ -461,9 +641,20 @@ class _NetworkComposerPageState extends ConsumerState<NetworkComposerPage> {
   @override
   Widget build(BuildContext context) {
     final user = ref.watch(currentUserProvider);
+    if (widget.editId case final id?) {
+      final existing = ref.watch(_networkPostProvider(id));
+      if (existing.value case final p?) {
+        _prefill(p);
+      } else {
+        return Scaffold(
+          appBar: AppBar(title: const Text('Modifier la publication')),
+          body: AsyncView(value: existing, onRetry: () => ref.invalidate(_networkPostProvider(id)), builder: (_) => const SizedBox.shrink()),
+        );
+      }
+    }
     return Scaffold(
       appBar: AppBar(
-        title: const Text('Créer une publication'),
+        title: Text(widget.editId == null ? 'Créer une publication' : 'Modifier la publication'),
         actions: [
           Padding(
             padding: const EdgeInsets.only(right: Space.s3),

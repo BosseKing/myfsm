@@ -24,6 +24,7 @@ import '../features/shell/later_page.dart';
 import '../features/shell/menu_page.dart';
 import '../features/shell/publish_sheet.dart';
 import '../features/account/account_pages.dart';
+import '../features/announcements/compose_page.dart';
 import '../features/timetable/week_page.dart';
 import 'auth/session.dart';
 import 'widgets/logo.dart';
@@ -118,7 +119,11 @@ final routerProvider = Provider<GoRouter>((ref) {
       GoRoute(path: '/ressources/:id/modifier', builder: (_, s) => ResourceDepositPage(editId: s.pathParameters['id'])),
       GoRoute(path: '/ressources/:id', builder: (_, s) => ResourceDetailPage(id: s.pathParameters['id']!)),
       // Annonces, clubs et groupes
+      GoRoute(path: '/annonces/nouvelle', builder: (_, _) => const AnnouncementComposePage()),
+      GoRoute(path: '/annonces/mes-annonces', builder: (_, _) => const AnnouncementListPage(expired: false)),
+      GoRoute(path: '/annonces/expirees', builder: (_, _) => const AnnouncementListPage(expired: true)),
       GoRoute(path: '/annonces/:id', builder: (_, s) => AnnouncementPage(id: s.pathParameters['id']!)),
+      GoRoute(path: '/annonces/:id/modifier', builder: (_, s) => AnnouncementComposePage(editId: s.pathParameters['id'])),
       GoRoute(path: '/clubs', builder: (_, _) => const CommunitiesPage(groups: false)),
       GoRoute(path: '/groupes', builder: (_, _) => const CommunitiesPage(groups: true)),
       GoRoute(path: '/clubs/:slug', builder: (_, s) => CommunityDetailPage(club: true, slug: s.pathParameters['slug']!)),

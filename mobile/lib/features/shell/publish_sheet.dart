@@ -5,10 +5,8 @@ import 'package:go_router/go_router.dart';
 import '../../core/api/api_client.dart';
 import '../../core/api/generated/export.dart';
 import '../../core/auth/session.dart';
-import '../../core/config.dart';
 import '../../core/upload.dart';
 import '../../core/theme/tokens.dart';
-import '../../core/widgets/async_view.dart';
 import '../../core/widgets/feedback.dart';
 import 'attachments.dart';
 
@@ -68,10 +66,8 @@ class _PublishSheet extends ConsumerWidget {
                 c.kind == CommunityKind.club ? 'Publication du club' : 'Publication du groupe', () => go('/publier/communaute/${c.id}?nom=${Uri.encodeComponent(c.name)}')),
           choice(Icons.upload_file_outlined, 'Déposer une ressource', 'Cours, TD, résumé, examen…', () => go('/ressources/deposer')),
           if (ref.watch(_announceProvider).value?.canPublish ?? false)
-            choice(Icons.campaign_outlined, 'Annonce', 'Sur le site (pièces jointes, ciblage)', () async {
-              await openExternal(context, webUrl('/annonces/nouvelle').toString());
-              if (context.mounted) Navigator.pop(context);
-            }),
+            choice(Icons.campaign_outlined, 'Annonce', user.role == UserRole.delegue ? 'Pour votre classe, votre TD, votre section ou votre niveau' : 'Pour une filière, un niveau ou toute la fac',
+                () => go('/annonces/nouvelle')),
           const SizedBox(height: Space.s3),
         ]),
       ),

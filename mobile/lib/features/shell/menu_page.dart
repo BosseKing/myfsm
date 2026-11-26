@@ -6,6 +6,7 @@ import '../../core/auth/session.dart';
 import '../../core/theme/tokens.dart';
 import '../classroom/classroom_pages.dart' show classroomEnabledProvider;
 import '../rooms/rooms_pages.dart' show roomsEnabledProvider;
+import '../announcements/compose_page.dart' show publishOptionsProvider;
 import 'app_bar.dart';
 
 /// Onglet « Menu » : les pages qui n'ont pas d'onglet (comme la feuille « Menu » du site sur téléphone).
@@ -17,6 +18,7 @@ class MenuPage extends ConsumerWidget {
     final user = ref.watch(currentUserProvider);
     final rooms = ref.watch(roomsEnabledProvider).value ?? false;
     final courses = ref.watch(classroomEnabledProvider).value ?? false;
+    final announce = ref.watch(publishOptionsProvider).value?.canPublish ?? false;
     final t = context.tokens;
     Widget item(IconData icon, String label, String path) => ListTile(
           leading: Icon(icon, color: t.textSecondary),
@@ -33,6 +35,8 @@ class MenuPage extends ConsumerWidget {
           item(Icons.groups_outlined, 'Groupes', '/groupes'),
           if (courses) item(Icons.school_outlined, 'Cours', '/cours'),
           if (user.role.json == 'Delegue' && user.isVerified) item(Icons.supervisor_account_outlined, 'Ma classe', '/delegue'),
+          item(Icons.inventory_2_outlined, 'Mes dépôts', '/ressources/mes-depots'),
+          if (announce) item(Icons.campaign_outlined, 'Mes annonces', '/annonces/mes-annonces'),
           item(Icons.notifications_none, 'Notifications', '/notifications'),
           const Divider(),
           item(Icons.person_outline, 'Mon profil', '/profil'),

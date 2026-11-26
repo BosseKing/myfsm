@@ -23,6 +23,7 @@ import '../features/shell/app_shell.dart';
 import '../features/shell/later_page.dart';
 import '../features/shell/menu_page.dart';
 import '../features/shell/publish_sheet.dart';
+import '../features/account/account_pages.dart';
 import '../features/timetable/week_page.dart';
 import 'auth/session.dart';
 import 'widgets/logo.dart';
@@ -32,6 +33,7 @@ const _public = {'/bienvenue', '/connexion', '/inscription', '/mot-de-passe-oubl
 /// Titre de la page d'attente pour une page pas encore dans l'appli (mêmes chemins que le site).
 String _laterTitle(String path) => switch (path) {
       _ when path.startsWith('/reseau') || path.startsWith('/membres') => 'Réseau',
+      _ when path.startsWith('/admin') => 'Administration',
       _ when path.startsWith('/ressources') => 'Ressources',
       _ when path.startsWith('/annonces') => 'Annonce',
       _ when path.startsWith('/publications') => 'Publication',
@@ -57,6 +59,9 @@ final routerProvider = Provider<GoRouter>((ref) {
       return switch (session.value) {
         SessionLoading() => loc == '/chargement' ? null : '/chargement',
         SessionAnonymous() => _public.contains(loc) ? null : '/bienvenue',
+        // Comme le site : nouveau mot de passe obligatoire, puis choix de la classe en début d'année.
+        SessionAuthenticated(:final user) when user.mustChangePassword => loc == '/mot-de-passe' ? null : '/mot-de-passe',
+        SessionAuthenticated(:final user) when user.mustReselectGroup => loc == '/classe' ? null : '/classe',
         SessionAuthenticated() => _public.contains(loc) || loc == '/chargement' ? '/' : null,
       };
     },
@@ -123,6 +128,15 @@ final routerProvider = Provider<GoRouter>((ref) {
       GoRoute(path: '/cours/:id/devoirs/:aid', builder: (_, s) => AssignmentPage(courseId: s.pathParameters['id']!, id: s.pathParameters['aid']!)),
       GoRoute(path: '/recherche', builder: (_, _) => const SearchPage()),
       GoRoute(path: '/parametres', builder: (_, _) => const SettingsPage()),
+      // Compte
+      GoRoute(path: '/profil/modifier', builder: (_, _) => const ProfileEditPage()),
+      GoRoute(path: '/classe', builder: (_, _) => const ChangeGroupPage()),
+      GoRoute(path: '/mot-de-passe', builder: (_, _) => const ChangePasswordPage()),
+      GoRoute(path: '/delegue', builder: (_, _) => const DelegatePage()),
+      // Anciennes adresses et liens reçus par e-mail (mêmes chemins que le site)
+      GoRoute(path: '/accueil', redirect: (_, _) => '/'),
+      GoRoute(path: '/emploi-du-temps/salles', redirect: (_, _) => '/salles'),
+      GoRoute(path: '/notifications/:id', redirect: (_, _) => '/notifications'),
     ],
   );
 });

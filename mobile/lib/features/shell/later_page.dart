@@ -5,22 +5,25 @@ import '../../core/config.dart';
 import '../../core/theme/tokens.dart';
 import '../../core/widgets/feedback.dart';
 
-/// Page pas encore dans l'appli (lots suivants) : on propose la même page sur le site. Les liens (notifications,
-/// fil) gardent ainsi leur chemin et s'ouvriront dans l'appli dès que la page y existera.
+/// Page qui n'existe que sur le site (administration) ou adresse inconnue : on propose la même page sur le site.
 class LaterPage extends StatelessWidget {
   const LaterPage({super.key, required this.title, required this.path});
   final String title;
   final String path;
 
   @override
-  Widget build(BuildContext context) => Scaffold(
+  Widget build(BuildContext context) {
+    final admin = path.startsWith('/admin');
+    return Scaffold(
         appBar: AppBar(title: Text(title)),
         body: ListView(children: [
           EmptyState(
-            icon: Icons.construction_outlined,
+            icon: admin ? Icons.admin_panel_settings_outlined : Icons.open_in_browser,
             tone: context.tokens.sky,
-            title: "Bientôt dans l'appli",
-            text: 'Cette page arrive dans une prochaine version. En attendant, elle est disponible sur le site.',
+            title: admin ? 'Administration sur le site' : 'Page disponible sur le site',
+            text: admin
+                ? 'Les outils d\'administration (comptes, synchronisation, salles, jours sans cours) s\'utilisent sur le site, sur un ordinateur.'
+                : 'Cette adresse ne correspond à aucune page de l\'appli. Elle s\'ouvre sur le site.',
             action: FilledButton.icon(
               onPressed: () => launchUrl(webUrl(path), mode: LaunchMode.externalApplication),
               icon: const Icon(Icons.open_in_new, size: 18),
@@ -30,4 +33,5 @@ class LaterPage extends StatelessWidget {
           const SizedBox(height: Space.s7),
         ]),
       );
+  }
 }

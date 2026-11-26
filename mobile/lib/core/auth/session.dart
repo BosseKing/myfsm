@@ -84,9 +84,13 @@ class SessionNotifier extends Notifier<Session> {
 
 final sessionProvider = NotifierProvider<SessionNotifier, Session>(SessionNotifier.new);
 
-/// Utilisateur connecté (à utiliser sous une route protégée).
+CurrentUserResponse? _lastUser;
+
+/// Utilisateur connecté (à utiliser sous une route protégée). Pendant une déconnexion, les écrans protégés se
+/// reconstruisent une dernière fois avant d'être quittés : on leur rend le dernier utilisateur connu au lieu
+/// de faire planter l'affichage.
 final currentUserProvider = Provider<CurrentUserResponse>((ref) {
   final session = ref.watch(sessionProvider);
-  if (session is! SessionAuthenticated) throw StateError('Aucun utilisateur connecté.');
-  return session.user;
+  if (session is SessionAuthenticated) return _lastUser = session.user;
+  return _lastUser ?? (throw StateError('Aucun utilisateur connecté.'));
 });

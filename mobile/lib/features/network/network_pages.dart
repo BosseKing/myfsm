@@ -346,9 +346,12 @@ class _ProfileHeader extends ConsumerWidget {
 
     final Widget? action = switch (p.relation) {
       Relation.moi => OutlinedButton.icon(
-          onPressed: () => openExternal(context, webUrl('/profil').toString()),
+          onPressed: () async {
+            await context.push('/profil/modifier');
+            onChanged();
+          },
           icon: const Icon(Icons.edit_outlined, size: 18),
-          label: const Text('Modifier sur le site'),
+          label: const Text('Modifier mon profil'),
         ),
       Relation.connecte => OutlinedButton.icon(onPressed: null, icon: const Icon(Icons.check, size: 18), label: const Text('Connecté')),
       Relation.demandeEnvoyee => const OutlinedButton(onPressed: null, child: Text('Demande envoyée')),

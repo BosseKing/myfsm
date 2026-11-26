@@ -1,11 +1,9 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
-import 'package:url_launcher/url_launcher.dart';
 
 import '../../core/api/generated/export.dart';
 import '../../core/auth/session.dart';
-import '../../core/config.dart';
 import '../../core/theme/theme_mode.dart';
 import '../../core/theme/tokens.dart';
 import '../../core/widgets/feedback.dart';
@@ -59,10 +57,17 @@ class MePage extends ConsumerWidget {
             ),
           ListTile(
             leading: const Icon(Icons.person_outline),
-            title: const Text('Mon profil sur le site'),
-            subtitle: const Text('Photo, bannière, compétences (dans une prochaine version de l\'appli)'),
-            trailing: const Icon(Icons.open_in_new, size: 18),
-            onTap: () => launchUrl(webUrl('/profil'), mode: LaunchMode.externalApplication),
+            title: const Text('Modifier mon profil'),
+            subtitle: const Text('Photo, bannière, bio, compétences, liens'),
+            trailing: const Icon(Icons.chevron_right),
+            onTap: () => context.push('/profil/modifier'),
+          ),
+          ListTile(
+            leading: const Icon(Icons.settings_outlined),
+            title: const Text('Paramètres'),
+            subtitle: const Text('Classe, notifications, confidentialité, sécurité'),
+            trailing: const Icon(Icons.chevron_right),
+            onTap: () => context.push('/parametres'),
           ),
           const _Section('Apparence'),
           Padding(

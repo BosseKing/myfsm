@@ -31,6 +31,9 @@ String formatWeekRange(DateTime monday) {
 }
 
 /// « 25 nov. 2026 à 10:42 ».
+/// « 12 décembre 2026 » (vide si aucune date).
+String formatDate(DateTime? d) => d == null ? '' : DateFormat('d MMMM y', 'fr_FR').format(d.toLocal());
+
 String formatDateTime(DateTime d) => DateFormat("d MMM y 'à' HH:mm", 'fr_FR').format(d.toLocal());
 
 /// « dans 1 h 05 », « 25 min ».

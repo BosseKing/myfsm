@@ -115,8 +115,8 @@ class _ServerSheetState extends ConsumerState<_ServerSheet> {
           Text('Adresse du serveur', style: text.titleLarge),
           const SizedBox(height: Space.s1),
           Text(
-            "Développement : le téléphone ne peut pas joindre « localhost ». Indiquez l'adresse IP du PC "
-            '(ipconfig → Adresse IPv4) et le port du site, ex. http://192.168.1.20:3000.',
+            "Développement. Téléphone branché en USB (adb reverse tcp:3000 et tcp:9000) : http://localhost:3000. "
+            'Par Wi-Fi (même réseau que le PC) : l\'adresse IP du PC (ipconfig → Adresse IPv4) et le port du site, ex. http://192.168.1.20:3000.',
             style: text.bodySmall,
           ),
           const SizedBox(height: Space.s4),

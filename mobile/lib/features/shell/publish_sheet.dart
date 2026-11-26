@@ -10,7 +10,7 @@ import '../../core/theme/tokens.dart';
 import '../../core/widgets/feedback.dart';
 import 'attachments.dart';
 
-/// Bouton « Publier » unique (comme le site) : réseau, club ou groupe ; annonces et ressources sur le site.
+/// Bouton « Publier » unique (comme le site) : réseau, club ou groupe, ressource, annonce (comptes autorisés).
 Future<void> showPublishSheet(BuildContext context) => showModalBottomSheet<void>(
       context: context,
       showDragHandle: true,

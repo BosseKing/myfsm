@@ -13,6 +13,7 @@ import '../features/classroom/classroom_pages.dart';
 import '../features/communities/communities_pages.dart';
 import '../features/communities/community_manage.dart';
 import '../features/home/home_page.dart';
+import '../features/moderation/moderation_page.dart';
 import '../features/me/me_page.dart';
 import '../features/network/network_pages.dart';
 import '../features/notifications/notifications_page.dart';
@@ -154,6 +155,8 @@ final routerProvider = Provider<GoRouter>((ref) {
       GoRoute(path: '/classe', builder: (_, _) => const ChangeGroupPage()),
       GoRoute(path: '/mot-de-passe', builder: (_, _) => const ChangePasswordPage()),
       GoRoute(path: '/delegue', builder: (_, _) => const DelegatePage()),
+      GoRoute(path: '/moderation', builder: (_, _) => const ModerationPage()),
+      GoRoute(path: '/ressources/moderation', redirect: (_, _) => '/moderation'),
       // Anciennes adresses et liens reçus par e-mail (mêmes chemins que le site)
       GoRoute(path: '/accueil', redirect: (_, _) => '/'),
       GoRoute(path: '/emploi-du-temps/salles', redirect: (_, _) => '/salles'),

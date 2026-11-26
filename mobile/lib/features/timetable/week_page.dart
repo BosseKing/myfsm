@@ -2,6 +2,7 @@ import 'dart:async';
 
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
+import 'package:go_router/go_router.dart';
 import 'package:intl/intl.dart';
 
 import '../../core/api/generated/export.dart';
@@ -305,7 +306,8 @@ class TimetableStatusMessage extends StatelessWidget {
           icon: Icons.group_add_outlined,
           tone: t.mint,
           title: 'Choisissez votre classe',
-          text: "Votre emploi du temps s'affichera dès que votre classe sera enregistrée (sur le site, « Ma classe »)."),
+          text: "Votre emploi du temps s'affichera dès que votre classe sera enregistrée.",
+          action: FilledButton(onPressed: () => context.push('/classe'), child: const Text('Choisir ma classe'))),
       MyTimetableStatus.notSynced => EmptyState(
           icon: data.syncInProgress ? Icons.sync : Icons.cloud_off_outlined,
           tone: data.syncInProgress ? t.sky : t.sun,

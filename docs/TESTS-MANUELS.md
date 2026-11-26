@@ -954,6 +954,37 @@ Le schéma produit est identique à l’ancien (colonnes, index, contraintes, fo
 10. Recherche (loupe en haut) : personnes, clubs, ressources, annonces, publications, salles ; toucher un résultat ouvre le bon écran.
 11. Menu → Paramètres : activer / couper chaque type de notification, heures calmes ; « Changer mon mot de passe ».
 
+## 31. Application mobile — tous les écrans du site (sauf l'administration)
+
+Téléphone branché en USB : `adb reverse tcp:3000 tcp:3000` et `adb reverse tcp:9000 tcp:9000`, serveur de l'appli `http://localhost:3000`
+(`STORAGE_PUBLIC_URL=http://localhost:9000` dans `.env`). Plus aucune page « Bientôt dans l'appli ».
+
+1. **Compte** : Moi → Modifier mon profil : bannière et photo (choisir, recadrer en glissant et zoomant, ✅ affichées), bio, compétences, liens → Enregistrer.
+   Paramètres : compte, classe (Changer de classe → nouvelle classe, ✅ un changement par mois), notifications, clubs, confidentialité
+   (recherches, demandes de connexion, liste de mes connexions), comptes bloqués (Débloquer), sécurité (mot de passe, déconnecter tous mes appareils).
+   Compte avec mot de passe à changer ou classe à choisir (début d'année) : ✅ l'appli y conduit avant tout le reste.
+2. **Délégué** : Menu → Ma classe → À valider → Valider ✅ ; Menu → Modération : ressources signalées, commentaires des annonces (Retirer, Rétablir, Rejeter).
+3. **Ressources** : Mes dépôts ; une ressource à moi → ⋯ Modifier (informations), Supprimer ; celle d'un autre → ⋯ Signaler (motif) ✅ « Vous avez signalé… ».
+   Modérateur : panneau Modération (motif, explication, Retirer / Remettre en ligne, historique).
+4. **Publications** : ⋯ d'une publication à moi → Modifier (texte, photos, vidéo, ressources), Désactiver les commentaires, Supprimer ;
+   d'un autre → Signaler, Bloquer. Profil d'un membre → ⋯ Supprimer la connexion, Annuler ma demande, Signaler le profil / la photo / la bannière, Bloquer.
+   Commentaire → ⋯ Supprimer (le mien), Signaler ; modérateur : Retirer (motif), Rétablir, Rejeter les signalements. Publication de club → ⋯ Signaler / Supprimer.
+5. **Annonces** (enseignant, délégué, admin) : « + » → Annonce : titre, texte, catégorie, cibles (délégué : ses cibles ; enseignant : portée, filière, niveau,
+   section, TD, classe), pièces jointes, ressources, Important (épinglée jusqu'au…), retrait du fil, commentaires, aperçu → Publier ✅.
+   Menu → Mes annonces, Expirées. Une annonce : ⋯ Modifier, Réactiver/Désactiver les commentaires, Versions précédentes, Supprimer ; lecteur : Signaler.
+6. **Clubs et groupes** : Groupes → Invitations (Accepter, Refuser, Ignorer ce groupe), Mes groupes, Trouver un groupe ; « Créer un groupe » (visible / secret).
+   Clubs → « Demander un club » (catégorie, contact ; ✅ en attente de validation). Un club : Suivre, Je suis membre (poste), onglets Publications,
+   Membres, À propos ; ⋯ Annuler ma demande, Quitter. Un groupe : Demander à rejoindre, Accepter l'invitation.
+   Équipe : Gérer → Demandes (Confirmer, Refuser), Membres et rôles (rôle, Passation, Retirer), Inviter (groupe : recherche par nom),
+   Modération, Paramètres (modifier, historique, supprimer).
+7. **Cours** (classe pilote) : étudiant : « J'ai un code d'accès », À rendre ; un devoir : ajouter des fichiers ou des photos (un PDF) → Rendre ✅
+   accusé de réception (version, heure à la seconde, SHA-256) ; devoir en groupe : créer, inviter, accepter, quitter ; note et commentaire une fois publiés.
+   Enseignant : Nouveau cours (filière, niveau, matière, classes) ; Flux (annonce, modifier, supprimer, commentaires) ; Supports (chapitres :
+   ajouter, renommer, monter, descendre, supprimer ; support fichier, lien, texte) ; Devoirs → Nouveau devoir (énoncé, pièces jointes, date limite,
+   barème, retards, groupe, moyenne) ; un devoir : Rendus (noter en brouillon, publier, rouvrir, archive ZIP), Groupes, Prolongations ;
+   Participants (co-enseignant, demandes par code, retirer, réintégrer) ; Paramètres (code d'accès, modifier, archiver).
+8. **Administration** : Menu → Administration (site) : ✅ « Administration sur le site » avec « Ouvrir sur le site ».
+
 ## Couvert uniquement par les tests automatiques
 
 `dotnet test` (Docker requis) : clubs et groupes (nom unique sans accents ni casse, passation obligatoire avant de

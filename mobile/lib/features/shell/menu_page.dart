@@ -2,11 +2,13 @@ import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
 
+import '../../core/api/generated/export.dart';
 import '../../core/auth/session.dart';
 import '../../core/theme/tokens.dart';
 import '../classroom/classroom_pages.dart' show classroomEnabledProvider;
 import '../rooms/rooms_pages.dart' show roomsEnabledProvider;
 import '../announcements/compose_page.dart' show publishOptionsProvider;
+import '../moderation/moderation_page.dart' show isModerator;
 import 'app_bar.dart';
 
 /// Onglet « Menu » : les pages qui n'ont pas d'onglet (comme la feuille « Menu » du site sur téléphone).
@@ -37,6 +39,8 @@ class MenuPage extends ConsumerWidget {
           if (user.role.json == 'Delegue' && user.isVerified) item(Icons.supervisor_account_outlined, 'Ma classe', '/delegue'),
           item(Icons.inventory_2_outlined, 'Mes dépôts', '/ressources/mes-depots'),
           if (announce) item(Icons.campaign_outlined, 'Mes annonces', '/annonces/mes-annonces'),
+          if (isModerator(user)) item(Icons.shield_outlined, 'Modération', '/moderation'),
+          if (user.role == UserRole.admin) item(Icons.admin_panel_settings_outlined, 'Administration (site)', '/admin'),
           item(Icons.notifications_none, 'Notifications', '/notifications'),
           const Divider(),
           item(Icons.person_outline, 'Mon profil', '/profil'),

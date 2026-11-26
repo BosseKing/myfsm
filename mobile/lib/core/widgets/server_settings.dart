@@ -55,6 +55,14 @@ class _ServerSheetState extends ConsumerState<_ServerSheet> {
         _error = message;
       });
 
+  /// Ferme la fenêtre PUIS change d'adresse : le changement recrée la session (déconnexion, retour à
+  /// l'accueil) et retire la page sous la fenêtre ; fermer après ferait planter l'appli (contexte détruit).
+  Future<void> _apply(Future<void> Function(ServerUrlNotifier) change) async {
+    final notifier = ref.read(serverUrlProvider.notifier);
+    Navigator.pop(context);
+    await change(notifier);
+  }
+
   /// Le serveur répond-il ? (réglages publics, sans compte, 5 s au plus).
   Future<bool> _test(String url) async {
     setState(() {
@@ -65,12 +73,14 @@ class _ServerSheetState extends ConsumerState<_ServerSheet> {
       final dio = Dio(BaseOptions(connectTimeout: const Duration(seconds: 5), receiveTimeout: const Duration(seconds: 5)));
       final r = await dio.get<Map<String, dynamic>>('$url/api/app/config');
       final ok = r.statusCode == 200 && r.data?.containsKey('fsmBranding') == true;
+      if (!mounted) return ok;
       setState(() {
         _check = ok ? _Check.ok : _Check.failed;
         _error = ok ? null : "Ce serveur ne répond pas comme myFsm.";
       });
       return ok;
     } on DioException catch (e) {
+      if (!mounted) return false;
       setState(() {
         _check = _Check.failed;
         _error = e.response == null
@@ -88,9 +98,8 @@ class _ServerSheetState extends ConsumerState<_ServerSheet> {
       return;
     }
     _url.text = url;
-    if (!await _test(url)) return;
-    await ref.read(serverUrlProvider.notifier).set(url);
-    if (mounted) Navigator.pop(context);
+    if (!await _test(url) || !mounted) return;
+    await _apply((n) => n.set(url));
   }
 
   @override
@@ -146,10 +155,7 @@ class _ServerSheetState extends ConsumerState<_ServerSheet> {
           ]),
           if (ref.watch(serverUrlProvider) != apiBaseUrl)
             TextButton(
-              onPressed: () async {
-                await ref.read(serverUrlProvider.notifier).reset();
-                if (context.mounted) Navigator.pop(context);
-              },
+              onPressed: () => _apply((n) => n.reset()),
               child: Text('Revenir à l\'adresse par défaut ($apiBaseUrl)'),
             ),
         ],

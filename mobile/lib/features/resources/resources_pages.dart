@@ -8,6 +8,8 @@ import '../../core/theme/tokens.dart';
 import '../../core/time.dart';
 import '../../core/widgets/async_view.dart';
 import '../../core/widgets/feedback.dart';
+import '../../core/widgets/fields.dart';
+import '../../core/widgets/report_sheet.dart';
 import '../home/feed_cards.dart' show levelLabel;
 import '../shell/app_bar.dart';
 
@@ -72,6 +74,15 @@ class ResourcesHomePage extends ConsumerWidget {
                       onPressed: () => context.push('/ressources/deposer'),
                       icon: const Icon(Icons.upload_file_outlined),
                       label: const Text('Déposer une ressource'),
+                    ),
+                  ),
+                if (c.canDeposit)
+                  Padding(
+                    padding: const EdgeInsets.symmetric(horizontal: Space.s4),
+                    child: OutlinedButton.icon(
+                      onPressed: () => context.push('/ressources/mes-depots'),
+                      icon: const Icon(Icons.inventory_2_outlined),
+                      label: const Text('Mes dépôts'),
                     ),
                   ),
               ],
@@ -154,6 +165,8 @@ class ResourceRow extends StatelessWidget {
   Widget build(BuildContext context) {
     final t = context.tokens;
     final meta = [
+      if (r.status == ResourceStatus.masquee) 'Masquée',
+      if (r.status == ResourceStatus.retiree) 'Retirée',
       typeLabels[r.type] ?? '',
       if (r.examYear != null) '${r.examYear}',
       r.uploaderIsTeacher ? '${r.uploader} · Enseignant' : r.uploader,
@@ -173,8 +186,11 @@ class ResourceRow extends StatelessWidget {
 }
 
 final _resourceProvider = FutureProvider.autoDispose.family<ResourceDetail, String>((ref, id) => guard(ref.read(apiProvider).resources.getResource(id: id)));
+final _historyProvider = FutureProvider.autoDispose.family<List<ModerationEntryDto>, String>((ref, id) => guard(ref.read(apiProvider).resources.getResourceModerationHistory(id: id)));
+final myResourcesProvider = FutureProvider.autoDispose((ref) => guard(ref.read(apiProvider).resources.getMyResources()));
 
-/// Une ressource : titre, matière, type, auteur, description ; ouvrir (aperçu) ou télécharger.
+/// Une ressource (comme le site) : titre, matière, type, auteur, description ; ouvrir (aperçu) ou télécharger ;
+/// mes dépôts : modifier, supprimer ; les autres : signaler ; modérateurs : retirer, remettre en ligne.
 class ResourceDetailPage extends ConsumerWidget {
   const ResourceDetailPage({super.key, required this.id});
   final String id;
@@ -189,47 +205,239 @@ class ResourceDetailPage extends ConsumerWidget {
     }
   }
 
+  Future<void> _delete(BuildContext context, WidgetRef ref) async {
+    if (!await confirmAction(context, 'Supprimer définitivement cette ressource ?', action: 'Supprimer', danger: true)) return;
+    try {
+      await guard(ref.read(apiProvider).resources.deleteResource(id: id));
+      ref.invalidate(myResourcesProvider);
+      if (!context.mounted) return;
+      showToast(context, 'Ressource supprimée.');
+      context.pop();
+    } catch (e) {
+      if (context.mounted) showToast(context, e.toString());
+    }
+  }
+
+  Future<void> _report(BuildContext context, WidgetRef ref) async {
+    final sent = await showReportSheet(
+      context,
+      title: 'Signaler cette ressource',
+      reasons: resourceReasons,
+      send: (reason, comment) => guard(ref.read(apiProvider).interactions.reportInteractionContent(
+            body: InteractionContentReport(content: ContentRef(module: 'Resources', type: 'Ressource', id: id), reason: reason, comment: comment),
+          )),
+    );
+    if (sent) ref.invalidate(_resourceProvider(id));
+  }
+
   @override
   Widget build(BuildContext context, WidgetRef ref) {
     final detail = ref.watch(_resourceProvider(id));
     final t = context.tokens;
+    final d = detail.value;
+    final r = d?.resource;
+    final canEdit = d != null && d.isMine && r!.status != ResourceStatus.retiree;
+    final canReport = d != null && !d.isMine && r!.status == ResourceStatus.visible && !d.reportedByMe;
     return Scaffold(
-      appBar: AppBar(title: const Text('Ressource')),
+      appBar: AppBar(
+        title: const Text('Ressource'),
+        actions: [
+          if (canEdit || canReport)
+            PopupMenuButton<String>(
+              onSelected: (v) => switch (v) {
+                'edit' => context.push('/ressources/$id/modifier').then((_) => ref.invalidate(_resourceProvider(id))),
+                'delete' => _delete(context, ref),
+                _ => _report(context, ref),
+              },
+              itemBuilder: (_) => [
+                if (canEdit) const PopupMenuItem(value: 'edit', child: Text('Modifier')),
+                if (canEdit) PopupMenuItem(value: 'delete', child: Text('Supprimer', style: TextStyle(color: t.danger))),
+                if (canReport) const PopupMenuItem(value: 'report', child: Text('Signaler')),
+              ],
+            ),
+        ],
+      ),
       body: AsyncView(
         value: detail,
         onRetry: () => ref.invalidate(_resourceProvider(id)),
         builder: (d) {
           final r = d.resource;
-          return ListView(
-            padding: const EdgeInsets.all(Space.s4),
-            children: [
-              Text(r.title, style: Theme.of(context).textTheme.headlineSmall),
-              const SizedBox(height: Space.s2),
-              Text('${r.subjectName} · ${typeLabels[r.type]} · ${r.program} ${levelLabel(r.level)}', style: TextStyle(color: t.textSecondary)),
-              const SizedBox(height: Space.s4),
-              Card(
-                child: Padding(
-                  padding: const EdgeInsets.all(Space.s4),
-                  child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
-                    _Line(Icons.person_outline, d.anonymous ? 'Déposée anonymement' : (r.uploaderIsTeacher ? '${r.uploader} · Enseignant' : r.uploader)),
-                    _Line(Icons.schedule, 'Déposée ${formatRelative(r.createdAt)}'),
-                    _Line(Icons.insert_drive_file_outlined, '${formatBytes(r.fileSize)}${r.pageCount != null ? ' · ${r.pageCount} pages' : ''}'),
-                    _Line(Icons.download_outlined, '${r.downloadCount} téléchargement${r.downloadCount > 1 ? 's' : ''}'),
-                  ]),
-                ),
-              ),
-              if (d.description != null && d.description!.isNotEmpty) ...[
+          return RefreshIndicator(
+            onRefresh: () => ref.refresh(_resourceProvider(id).future),
+            child: ListView(
+              padding: const EdgeInsets.all(Space.s4),
+              children: [
+                Text(r.title, style: Theme.of(context).textTheme.headlineSmall),
+                const SizedBox(height: Space.s2),
+                Text('${r.subjectName} · ${typeLabels[r.type]}${r.examYear != null ? ' ${r.examYear}' : ''} · ${r.program} ${levelLabel(r.level)}',
+                    style: TextStyle(color: t.textSecondary)),
+                if (r.status != ResourceStatus.visible) ...[
+                  const SizedBox(height: Space.s3),
+                  NoticeBox(
+                    '${r.status == ResourceStatus.retiree ? 'Retirée' : 'Masquée (en attente de modération)'}.${d.removalReason != null ? ' Motif : ${d.removalReason}' : ''}',
+                    success: false,
+                  ),
+                ],
                 const SizedBox(height: Space.s4),
-                Text(d.description!),
+                Card(
+                  child: Padding(
+                    padding: const EdgeInsets.all(Space.s4),
+                    child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
+                      _Line(Icons.person_outline, d.anonymous ? 'Déposée anonymement' : (r.uploaderIsTeacher ? '${r.uploader} · Enseignant' : r.uploader)),
+                      _Line(Icons.schedule, 'Déposée ${formatRelative(r.createdAt)}'),
+                      _Line(Icons.insert_drive_file_outlined, '${formatBytes(r.fileSize)}${r.pageCount != null ? ' · ${r.pageCount} pages' : ''}'),
+                      _Line(Icons.download_outlined, '${r.downloadCount} téléchargement${r.downloadCount > 1 ? 's' : ''}'),
+                    ]),
+                  ),
+                ),
+                if (d.description != null && d.description!.isNotEmpty) ...[
+                  const SizedBox(height: Space.s4),
+                  Text(d.description!),
+                ],
+                const SizedBox(height: Space.s5),
+                if (r.status == ResourceStatus.retiree)
+                  Text('Fichier retiré : il n\'est plus disponible.', style: TextStyle(color: t.textSecondary))
+                else ...[
+                  if (r.previewable)
+                    FilledButton.icon(onPressed: () => _open(context, ref, d, download: false), icon: const Icon(Icons.visibility_outlined), label: const Text('Ouvrir')),
+                  const SizedBox(height: Space.s3),
+                  OutlinedButton.icon(onPressed: () => _open(context, ref, d, download: true), icon: const Icon(Icons.download_outlined), label: const Text('Télécharger')),
+                ],
+                if (d.reportedByMe) ...[
+                  const SizedBox(height: Space.s3),
+                  Text('Vous avez signalé cette ressource.', style: Theme.of(context).textTheme.bodySmall),
+                ],
+                if (d.canModerate) _ModerationPanel(detail: d, onChanged: () => ref.invalidate(_resourceProvider(id))),
               ],
-              const SizedBox(height: Space.s5),
-              if (r.previewable)
-                FilledButton.icon(onPressed: () => _open(context, ref, d, download: false), icon: const Icon(Icons.visibility_outlined), label: const Text('Ouvrir')),
-              const SizedBox(height: Space.s3),
-              OutlinedButton.icon(onPressed: () => _open(context, ref, d, download: true), icon: const Icon(Icons.download_outlined), label: const Text('Télécharger')),
-            ],
+            ),
           );
         },
+      ),
+    );
+  }
+}
+
+/// Modération d'une ressource (délégué de la filière ou administration) : retirer avec un motif, remettre en ligne.
+class _ModerationPanel extends ConsumerStatefulWidget {
+  const _ModerationPanel({required this.detail, required this.onChanged});
+  final ResourceDetail detail;
+  final VoidCallback onChanged;
+
+  @override
+  ConsumerState<_ModerationPanel> createState() => _ModerationPanelState();
+}
+
+class _ModerationPanelState extends ConsumerState<_ModerationPanel> {
+  ReportReason _reason = ReportReason.horsSujet;
+  final _note = TextEditingController();
+  bool _busy = false;
+
+  @override
+  void dispose() {
+    _note.dispose();
+    super.dispose();
+  }
+
+  Future<void> _act({required bool remove}) async {
+    if (remove && !await confirmAction(context, 'Retirer cette ressource ?', text: 'L\'action est tracée.', action: 'Retirer', danger: true)) return;
+    setState(() => _busy = true);
+    try {
+      final api = ref.read(apiProvider).resources;
+      final id = widget.detail.resource.id;
+      await guard(remove
+          ? api.removeResource(id: id, body: ModerationRequest(reason: _reason, note: _note.text.trim()))
+          : api.restoreResource(id: id, body: ModerationRequest(reason: null, note: _note.text.trim().isEmpty ? null : _note.text.trim())));
+      _note.clear();
+      ref.invalidate(_historyProvider(id));
+      widget.onChanged();
+      if (mounted) showToast(context, remove ? 'Ressource retirée.' : 'Ressource remise en ligne.');
+    } catch (e) {
+      if (mounted) showToast(context, e.toString());
+    } finally {
+      if (mounted) setState(() => _busy = false);
+    }
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    final d = widget.detail;
+    final status = d.resource.status;
+    final live = status == ResourceStatus.visible || status == ResourceStatus.masquee;
+    final history = ref.watch(_historyProvider(d.resource.id)).value ?? const <ModerationEntryDto>[];
+    final text = Theme.of(context).textTheme;
+    const actions = {'Retrait': 'Retirée', 'Retablissement': 'Remise en ligne', 'SignalementsRejetes': 'Signalements classés'};
+    return Padding(
+      padding: const EdgeInsets.only(top: Space.s5),
+      child: Card(
+        child: Padding(
+          padding: const EdgeInsets.all(Space.s4),
+          child: Column(crossAxisAlignment: CrossAxisAlignment.stretch, children: [
+            Text('Modération', style: text.titleMedium),
+            if (d.reportCount > 0) Text('${d.reportCount} signalement${d.reportCount > 1 ? 's' : ''} actif${d.reportCount > 1 ? 's' : ''}.'),
+            if (live) ...[
+              const SizedBox(height: Space.s3),
+              AppSelect<ReportReason>(
+                label: 'Motif',
+                value: _reason,
+                items: [for (final e in resourceReasons.entries) (e.key, e.value)],
+                onChanged: (v) => setState(() => _reason = v ?? _reason),
+              ),
+              const SizedBox(height: Space.s3),
+              TextField(
+                controller: _note,
+                minLines: 2,
+                maxLines: 4,
+                maxLength: 500,
+                onChanged: (_) => setState(() {}),
+                decoration: const InputDecoration(labelText: 'Explication (visible par l\'auteur)'),
+              ),
+              Wrap(spacing: Space.s2, children: [
+                FilledButton(onPressed: _busy || _note.text.trim().isEmpty ? null : () => _act(remove: true), child: const Text('Retirer')),
+                if (status == ResourceStatus.masquee || d.reportCount > 0)
+                  OutlinedButton(onPressed: _busy ? null : () => _act(remove: false), child: const Text('Remettre en ligne')),
+              ]),
+            ],
+            for (final h in history)
+              Padding(
+                padding: const EdgeInsets.only(top: Space.s3),
+                child: Text.rich(TextSpan(children: [
+                  TextSpan(text: actions[h.action] ?? 'Masquée automatiquement', style: const TextStyle(fontWeight: FontWeight.w600)),
+                  TextSpan(text: ' · ${h.moderatorName} · ${formatDateTime(h.createdAt)}', style: text.bodySmall),
+                  if (h.reason != null || h.note != null) TextSpan(text: '\n${[if (h.reason != null) reasonLabel(h.reason), if (h.note != null) h.note].join(' — ')}'),
+                ])),
+              ),
+          ]),
+        ),
+      ),
+    );
+  }
+}
+
+/// Mes dépôts (visibles, masqués ou retirés).
+class MyResourcesPage extends ConsumerWidget {
+  const MyResourcesPage({super.key});
+
+  @override
+  Widget build(BuildContext context, WidgetRef ref) {
+    final mine = ref.watch(myResourcesProvider);
+    return Scaffold(
+      appBar: AppBar(title: const Text('Mes dépôts')),
+      floatingActionButton: FloatingActionButton.extended(
+        onPressed: () => context.push('/ressources/deposer').then((_) => ref.invalidate(myResourcesProvider)),
+        icon: const Icon(Icons.upload_file_outlined),
+        label: const Text('Déposer'),
+      ),
+      body: RefreshIndicator(
+        onRefresh: () => ref.refresh(myResourcesProvider.future),
+        child: AsyncView(
+          value: mine,
+          onRetry: () => ref.invalidate(myResourcesProvider),
+          builder: (items) => items.isEmpty
+              ? ListView(children: const [
+                  EmptyState(icon: Icons.inventory_2_outlined, title: 'Rien de déposé pour l\'instant', text: 'Partagez vos cours et vos résumés avec votre promo.'),
+                ])
+              : ListView(padding: const EdgeInsets.only(bottom: 96), children: [for (final r in items) ResourceRow(r)]),
+        ),
       ),
     );
   }

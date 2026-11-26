@@ -114,6 +114,8 @@ final routerProvider = Provider<GoRouter>((ref) {
           level: int.tryParse(s.uri.queryParameters['niveau'] ?? ''),
         ),
       ),
+      GoRoute(path: '/ressources/mes-depots', builder: (_, _) => const MyResourcesPage()),
+      GoRoute(path: '/ressources/:id/modifier', builder: (_, s) => ResourceDepositPage(editId: s.pathParameters['id'])),
       GoRoute(path: '/ressources/:id', builder: (_, s) => ResourceDetailPage(id: s.pathParameters['id']!)),
       // Annonces, clubs et groupes
       GoRoute(path: '/annonces/:id', builder: (_, s) => AnnouncementPage(id: s.pathParameters['id']!)),

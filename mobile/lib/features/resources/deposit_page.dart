@@ -19,13 +19,17 @@ typedef _Scope = ({String? program, int? level});
 
 final _catalogProvider = FutureProvider.autoDispose.family<ResourceCatalogResponse, _Scope>(
     (ref, s) => guard(ref.read(apiProvider).resources.getResourceCatalog(program: s.program, level: s.level)));
+final _editProvider = FutureProvider.autoDispose.family<ResourceDetail, String>((ref, id) => guard(ref.read(apiProvider).resources.getResource(id: id)));
 final _quotaProvider = FutureProvider.autoDispose((ref) => guard(ref.read(apiProvider).resources.getResourceQuota()));
 
 /// Déposer une ressource depuis le téléphone (comme le site) : 1. le fichier (document, ou jusqu'à 20 photos
 /// assemblées en un PDF dans l'ordre), 2. les informations (matière, type, titre…), puis les règles.
 class ResourceDepositPage extends ConsumerStatefulWidget {
-  const ResourceDepositPage({super.key, this.subject, this.program, this.level});
+  const ResourceDepositPage({super.key, this.subject, this.program, this.level, this.editId});
   final String? subject, program;
+
+  /// Modifier une de mes ressources (informations seulement : le fichier ne change pas).
+  final String? editId;
   final int? level;
 
   @override
@@ -49,7 +53,7 @@ class _ResourceDepositPageState extends ConsumerState<ResourceDepositPage> {
   String? _subject;
   ResourceType _type = ResourceType.cours;
   ExamSession _session = ExamSession.principale;
-  bool _anonymous = false, _rules = false, _tried = false, _busy = false;
+  bool _anonymous = false, _rules = false, _tried = false, _busy = false, _prefilled = false;
   Object? _saveError;
 
   @override
@@ -126,11 +130,12 @@ class _ResourceDepositPageState extends ConsumerState<ResourceDepositPage> {
       });
 
   String? get _reason {
-    if (_uploaded == null) return 'Commencez par envoyer le fichier.';
+    final editing = widget.editId != null;
+    if (!editing && _uploaded == null) return 'Commencez par envoyer le fichier.';
     if (_subject == null) return 'Choisissez la matière.';
     if (_title.text.trim().length < 3) return 'Donnez un titre (3 caractères au moins).';
     if (_needsExam && int.tryParse(_examYear.text.trim()) == null) return 'Indiquez l\'année de l\'examen.';
-    if (!_rules) return 'Confirmez que votre document respecte les règles.';
+    if (!editing && !_rules) return 'Confirmez que votre document respecte les règles.';
     return null;
   }
 
@@ -142,6 +147,24 @@ class _ResourceDepositPageState extends ConsumerState<ResourceDepositPage> {
       _saveError = null;
     });
     try {
+      if (widget.editId case final id?) {
+        await guard(ref.read(apiProvider).resources.updateResource(
+              id: id,
+              body: UpdateResourceRequest(
+                subjectKey: _subject!,
+                type: _type,
+                examYear: _needsExam ? int.tryParse(_examYear.text.trim()) : null,
+                examSession: _needsExam ? _session : null,
+                title: _title.text.trim(),
+                description: _description.text.trim().isEmpty ? null : _description.text.trim(),
+                anonymous: _anonymous,
+              ),
+            ));
+        if (!mounted) return;
+        showToast(context, 'Ressource modifiée.');
+        context.pop();
+        return;
+      }
       final detail = await guard(ref.read(apiProvider).resources.createResource(
             body: CreateResourceRequest(
               fileId: _uploaded!.fileId,
@@ -167,8 +190,44 @@ class _ResourceDepositPageState extends ConsumerState<ResourceDepositPage> {
     }
   }
 
+  /// Modification : les champs reprennent la ressource existante (une seule fois).
+  void _prefill(ResourceDetail d) {
+    if (_prefilled) return;
+    _prefilled = true;
+    final r = d.resource;
+    _subject = r.subjectKey;
+    _type = r.type;
+    _title.text = r.title;
+    _description.text = d.description ?? '';
+    _examYear.text = r.examYear?.toString() ?? '';
+    _session = r.examSession ?? ExamSession.principale;
+    _anonymous = d.anonymous;
+  }
+
   @override
   Widget build(BuildContext context) {
+    if (widget.editId case final id?) {
+      final existing = ref.watch(_editProvider(id));
+      return Scaffold(
+        appBar: AppBar(title: const Text('Modifier la ressource')),
+        body: AsyncView(
+          value: existing,
+          onRetry: () => ref.invalidate(_editProvider(id)),
+          builder: (d) {
+            _prefill(d);
+            final catalog = ref.watch(_catalogProvider((program: d.resource.program, level: d.resource.level)));
+            return AsyncView(
+              value: catalog,
+              onRetry: () => ref.invalidate(_catalogProvider),
+              builder: (c) => ListView(
+                padding: const EdgeInsets.fromLTRB(Space.s4, Space.s4, Space.s4, Space.s7),
+                children: [_Step(1, 'Les informations', '${c.program} · ${levelLabel(c.level)} · le fichier ne change pas.'), _infoStep(context, c)],
+              ),
+            );
+          },
+        ),
+      );
+    }
     final catalog = ref.watch(_catalogProvider((program: widget.program, level: widget.level)));
     final quota = ref.watch(_quotaProvider).value;
     return Scaffold(
@@ -326,6 +385,7 @@ class _ResourceDepositPageState extends ConsumerState<ResourceDepositPage> {
         onChanged: (v) => setState(() => _anonymous = v),
       ),
       const SizedBox(height: Space.s3),
+      if (widget.editId == null) ...[
       Text('Règles de dépôt', style: text.titleMedium),
       const SizedBox(height: Space.s1),
       Text('• Pas de livres ni de documents protégés par le droit d\'auteur.\n'
@@ -338,6 +398,7 @@ class _ResourceDepositPageState extends ConsumerState<ResourceDepositPage> {
         value: _rules,
         onChanged: (v) => setState(() => _rules = v ?? false),
       ),
+      ],
       if (_saveError != null) ...[
         ErrorBox(_saveError is ApiError && (_saveError as ApiError).code == 'duplicate_resource'
             ? 'Ce fichier est déjà publié dans cette matière.'
@@ -346,7 +407,7 @@ class _ResourceDepositPageState extends ConsumerState<ResourceDepositPage> {
       ],
       FilledButton(
         onPressed: _busy || _progress != null ? null : () => _save(c),
-        child: _busy ? const SizedBox.square(dimension: 20, child: CircularProgressIndicator(strokeWidth: 2.4)) : const Text('Publier la ressource'),
+        child: _busy ? const SizedBox.square(dimension: 20, child: CircularProgressIndicator(strokeWidth: 2.4)) : Text(widget.editId == null ? 'Publier la ressource' : 'Enregistrer'),
       ),
     ]);
   }

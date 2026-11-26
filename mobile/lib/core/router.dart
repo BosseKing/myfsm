@@ -10,6 +10,7 @@ import '../features/auth/verification_page.dart';
 import '../features/auth/welcome_page.dart';
 import '../features/classroom/classroom_pages.dart';
 import '../features/communities/communities_pages.dart';
+import '../features/communities/community_manage.dart';
 import '../features/home/home_page.dart';
 import '../features/me/me_page.dart';
 import '../features/network/network_pages.dart';
@@ -126,6 +127,10 @@ final routerProvider = Provider<GoRouter>((ref) {
       GoRoute(path: '/annonces/:id/modifier', builder: (_, s) => AnnouncementComposePage(editId: s.pathParameters['id'])),
       GoRoute(path: '/clubs', builder: (_, _) => const CommunitiesPage(groups: false)),
       GoRoute(path: '/groupes', builder: (_, _) => const CommunitiesPage(groups: true)),
+      GoRoute(path: '/clubs/nouveau', builder: (_, _) => const CommunityFormPage(club: true)),
+      GoRoute(path: '/groupes/nouveau', builder: (_, _) => const CommunityFormPage(club: false)),
+      GoRoute(path: '/clubs/:slug/gerer', builder: (_, s) => CommunityManagePage(club: true, slug: s.pathParameters['slug']!)),
+      GoRoute(path: '/groupes/:slug/gerer', builder: (_, s) => CommunityManagePage(club: false, slug: s.pathParameters['slug']!)),
       GoRoute(path: '/clubs/:slug', builder: (_, s) => CommunityDetailPage(club: true, slug: s.pathParameters['slug']!)),
       GoRoute(path: '/groupes/:slug', builder: (_, s) => CommunityDetailPage(club: false, slug: s.pathParameters['slug']!)),
       GoRoute(path: '/publications/:id', builder: (_, s) => CommunityPostPage(id: s.pathParameters['id']!)),

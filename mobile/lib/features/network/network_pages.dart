@@ -9,10 +9,12 @@ import '../../core/config.dart';
 import '../../core/theme/tokens.dart';
 import '../../core/widgets/async_view.dart';
 import '../../core/widgets/feedback.dart';
+import '../../core/upload.dart';
 import '../../core/widgets/media_image.dart';
 import '../comments/comments_section.dart';
 import '../home/feed_cards.dart';
 import '../shell/app_bar.dart';
+import '../shell/attachments.dart';
 
 // ---------------------------------------------------------------- J'aime / Commenter
 
@@ -43,11 +45,13 @@ class _NetworkActionsState extends ConsumerState<NetworkActions> {
     try {
       final api = ref.read(apiProvider).network;
       final s = await guard(_liked ? api.likeNetworkPost(id: widget.post.id) : api.unlikeNetworkPost(id: widget.post.id));
+      if (!mounted) return;
       setState(() {
         _liked = s.likedByMe;
         _count = s.likeCount;
       });
     } catch (e) {
+      if (!mounted) return;
       setState(() {
         _liked = before.$1;
         _count = before.$2;
@@ -125,7 +129,7 @@ final _requestsProvider = FutureProvider.autoDispose((ref) => guard(ref.read(api
 final _suggestionsProvider = FutureProvider.autoDispose((ref) => guard(ref.read(apiProvider).connections.connectionSuggestions()));
 final _connectionsProvider = FutureProvider.autoDispose((ref) => guard(ref.read(apiProvider).connections.listConnections()));
 
-/// Réseau : invitations reçues (accepter / ignorer), personnes à connaître, mes connexions.
+/// Réseau : invitations reçues (accepter / ignorer), mes connexions, puis les personnes à connaître.
 class NetworkPage extends ConsumerWidget {
   const NetworkPage({super.key});
 
@@ -171,27 +175,6 @@ class NetworkPage extends ConsumerWidget {
                   ],
                 ),
             ],
-            const _Title('Personnes que vous pourriez connaître'),
-            ...suggestions.when(
-              loading: () => [const Padding(padding: EdgeInsets.all(Space.s4), child: Skeleton(height: 56))],
-              error: (e, _) => [Padding(padding: const EdgeInsets.all(Space.s4), child: ErrorBox(e))],
-              data: (list) => list.isEmpty
-                  ? [const EmptyState(icon: Icons.people_outline, title: 'Aucune suggestion pour le moment')]
-                  : [
-                      for (final s in list)
-                        _PersonRow(
-                          person: s.person,
-                          subtitle: s.mutualCount > 0 ? '${s.mutualCount} connexion${s.mutualCount > 1 ? 's' : ''} en commun' : s.reason,
-                          actions: [
-                            OutlinedButton.icon(
-                              onPressed: () => act(() => guard(api.sendConnectionRequest(body: SendRequest(userId: s.person.userId, message: null))), 'Demande envoyée.'),
-                              icon: const Icon(Icons.add, size: 18),
-                              label: const Text('Se connecter'),
-                            ),
-                          ],
-                        ),
-                    ],
-            ),
             _Title('Mes connexions${connections.value != null ? ' · ${connections.value!.length}' : ''}'),
             ...connections.when(
               loading: () => [const Padding(padding: EdgeInsets.all(Space.s4), child: Skeleton(height: 56))],
@@ -200,6 +183,30 @@ class NetworkPage extends ConsumerWidget {
                   ? [const EmptyState(icon: Icons.group_outlined, title: 'Pas encore de connexion', text: 'Connectez-vous avec les étudiants de votre classe.')]
                   : [for (final c in list) _PersonRow(person: c.person)],
             ),
+            // Les suggestions viennent après, une fois mes connexions affichées.
+            if (connections.hasValue) ...[
+              const _Title('Personnes que vous pourriez connaître'),
+              ...suggestions.when(
+                loading: () => [const Padding(padding: EdgeInsets.all(Space.s4), child: Skeleton(height: 56))],
+                error: (e, _) => [Padding(padding: const EdgeInsets.all(Space.s4), child: ErrorBox(e))],
+                data: (list) => list.isEmpty
+                    ? [const EmptyState(icon: Icons.people_outline, title: 'Aucune suggestion pour le moment')]
+                    : [
+                        for (final s in list)
+                          _PersonRow(
+                            person: s.person,
+                            subtitle: s.mutualCount > 0 ? '${s.mutualCount} connexion${s.mutualCount > 1 ? 's' : ''} en commun' : s.reason,
+                            actions: [
+                              OutlinedButton.icon(
+                                onPressed: () => act(() => guard(api.sendConnectionRequest(body: SendRequest(userId: s.person.userId, message: null))), 'Demande envoyée.'),
+                                icon: const Icon(Icons.add, size: 18),
+                                label: const Text('Se connecter'),
+                              ),
+                            ],
+                          ),
+                      ],
+              ),
+            ],
           ],
         ),
       ),
@@ -405,7 +412,8 @@ class _ProfileHeader extends ConsumerWidget {
 
 // ---------------------------------------------------------------- Écrire une publication
 
-/// Publication sur le réseau : texte (gras et listes comme sur le site : **gras**, « - »), visibilité.
+/// Publication sur le réseau : texte (gras et listes comme sur le site : **gras**, « - »), visibilité,
+/// photos, lien vidéo, ressources jointes.
 class NetworkComposerPage extends ConsumerStatefulWidget {
   const NetworkComposerPage({super.key});
 
@@ -415,20 +423,28 @@ class NetworkComposerPage extends ConsumerStatefulWidget {
 
 class _NetworkComposerPageState extends ConsumerState<NetworkComposerPage> {
   final _text = TextEditingController();
+  final _attachments = Attachments();
   NetworkVisibility _visibility = NetworkVisibility.fsm;
   bool _busy = false;
 
   @override
   void dispose() {
     _text.dispose();
+    _attachments.dispose();
     super.dispose();
   }
 
+  static Future<String> _uploadImage(WidgetRef ref, LocalFile file) async =>
+      UploadedImage.fromJson(await uploadFiles(ref.read(dioProvider), '/api/network/posts/images', [file])).id;
+
   Future<void> _publish() async {
-    if (_text.text.trim().isEmpty) return;
+    final a = _attachments;
+    if (_text.text.trim().isEmpty && a.isEmpty) return showToast(context, 'Écrivez un texte ou ajoutez une photo.');
+    if (a.busy) return showToast(context, 'Patientez : les photos sont en cours d\'envoi.');
     setState(() => _busy = true);
     try {
-      final post = await guard(ref.read(apiProvider).network.createNetworkPost(body: NetworkPostRequest(body: _text.text.trim(), visibility: _visibility, imageIds: null, videoUrl: null, resourceIds: null)));
+      final post = await guard(ref.read(apiProvider).network.createNetworkPost(
+          body: NetworkPostRequest(body: _text.text.trim(), visibility: _visibility, imageIds: a.imageIds, videoUrl: a.videoUrl, resourceIds: a.resourceIds)));
       if (!mounted) return;
       showToast(context, 'Publication en ligne.');
       context.pushReplacement('/reseau/publications/${post.id}');
@@ -480,7 +496,7 @@ class _NetworkComposerPageState extends ConsumerState<NetworkComposerPage> {
             textCapitalization: TextCapitalization.sentences,
             decoration: InputDecoration(hintText: 'Quoi de neuf, ${user.firstName} ?'),
           ),
-          Text('Photos, vidéos et ressources jointes : depuis le site pour l\'instant.', style: Theme.of(context).textTheme.bodySmall),
+          AttachmentsEditor(attachments: _attachments, upload: _uploadImage),
         ],
       ),
     );

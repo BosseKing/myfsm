@@ -50,6 +50,7 @@ class _CommentsSectionState extends ConsumerState<CommentsSection> {
       await guard(ref.read(apiProvider).interactions.addInteractionComment(
             body: NewCommentRequest(content: ContentRef(module: widget.module, type: widget.type, id: widget.id), body: body, parentId: _replyTo?.id),
           ));
+      if (!mounted) return;
       _text.clear();
       setState(() => _replyTo = null);
       ref.invalidate(threadProvider(_key));

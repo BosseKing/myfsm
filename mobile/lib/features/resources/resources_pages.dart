@@ -68,7 +68,11 @@ class ResourcesHomePage extends ConsumerWidget {
                 if (c.canDeposit)
                   Padding(
                     padding: const EdgeInsets.all(Space.s4),
-                    child: Text('Pour déposer une ressource, utilisez le site (dans une prochaine version : depuis l\'appli).', style: Theme.of(context).textTheme.bodySmall),
+                    child: FilledButton.icon(
+                      onPressed: () => context.push('/ressources/deposer'),
+                      icon: const Icon(Icons.upload_file_outlined),
+                      label: const Text('Déposer une ressource'),
+                    ),
                   ),
               ],
             );
@@ -104,6 +108,15 @@ class _SubjectPageState extends ConsumerState<SubjectPage> {
     final page = ref.watch(_subjectProvider(key));
     return Scaffold(
       appBar: AppBar(title: Text(widget.name ?? page.value?.items.firstOrNull?.subjectName ?? 'Matière')),
+      floatingActionButton: FloatingActionButton.extended(
+        onPressed: () => context.push(Uri(path: '/ressources/deposer', queryParameters: {
+          'matiere': widget.subject,
+          if (widget.program != null) 'filiere': widget.program!,
+          if (widget.level != null) 'niveau': '${widget.level}',
+        }).toString()),
+        icon: const Icon(Icons.upload_file_outlined),
+        label: const Text('Déposer'),
+      ),
       body: Column(children: [
         SizedBox(
           height: 52,

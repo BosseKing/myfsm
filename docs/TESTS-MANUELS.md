@@ -931,6 +931,17 @@ Le schéma produit est identique à l’ancien (colonnes, index, contraintes, fo
    Photos de profil, bannières et images des publications (servies par `/media`) : ✅ affichées (l’appli ouvre la session média comme le site). Le téléphone doit être sur le même réseau que le PC.
    Vidéo YouTube d’une publication : ✅ miniature avec bouton lecture ; un appui ouvre la vidéo dans YouTube.
    Changer l’adresse du serveur depuis Moi (connecté) : ✅ la fenêtre se ferme, retour à l’accueil déconnecté, pas de plantage.
+   **Publier avec des fichiers, déposer une ressource (appli)**
+   - « + » → Publication sur le réseau → Photos (galerie, plusieurs) puis Appareil photo : ✅ vignettes, croix pour retirer ; « Publier » attend la fin des envois.
+   - Même fenêtre → Vidéo (lien YouTube) → ✅ miniature dans la publication ; Ressource → choisir un de mes dépôts → ✅ la publication affiche la ressource (titre, matière), un appui l’ouvre.
+   - « + » → un club / groupe dont je suis membre → photos et ressource jointes : ✅ comme sur le site.
+   - « + » → Déposer une ressource (ou Ressources → Déposer, ou une matière → Déposer) :
+     1. Choisir un fichier (PDF, Word, PowerPoint) : ✅ envoi avec progression, « PDF · 1 p. », titre proposé ; ou Prendre des photos / Galerie → réordonner (flèches) → « Assembler et envoyer » : ✅ un seul PDF.
+     2. Matière, type (Examen / Corrigé : année et session), titre, description, anonyme, règles cochées → Publier : ✅ page de la ressource. Sans matière, titre ou règles : message clair.
+     Fichier déjà publié : ✅ la ressource existante est proposée. Plus de 20 Mo : ✅ refusé avant l’envoi.
+   - Annonce : le choix n’apparaît que pour les comptes autorisés (enseignant, délégué, administration) et ouvre le site.
+   - Réseau : ✅ Invitations, puis **Mes connexions**, puis (une fois les connexions affichées) Personnes que vous pourriez connaître.
+   - Robustesse : quitter un écran pendant un envoi, un J’aime ou un commentaire (retour arrière immédiat) : ✅ pas de plantage. Jeton expiré pendant un envoi : ✅ le fichier repart (test automatique).
 1. Fil : sous chaque publication du réseau, « J’aime » (le nombre change tout de suite) et « Commenter » (ouvre la publication).
 2. Publication : texte en entier, commentaires (écrire, répondre, supprimer les siens ; commentaire retiré par la modération : mention grise).
 3. Bouton « + » en haut : « Publication sur le réseau » (texte, visibilité Mes connexions / Toute la FSM) → la publication s’ouvre ; club ou groupe dont tu fais partie (équipe / membre) → publication du club ; « Annonce ou ressource » → le site.

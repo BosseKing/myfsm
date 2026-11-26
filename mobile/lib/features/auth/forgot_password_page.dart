@@ -46,7 +46,7 @@ class _ForgotPasswordPageState extends ConsumerState<ForgotPasswordPage> {
     if (_email.text.trim().isEmpty) return;
     await _run(() async {
       await guard(ref.read(apiProvider).auth.forgotPassword(body: ForgotPasswordRequest(email: _email.text.trim())));
-      setState(() { _sent = true; _tried = false; });
+      if (mounted) setState(() { _sent = true; _tried = false; });
     });
   }
 

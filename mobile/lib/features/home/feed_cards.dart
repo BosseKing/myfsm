@@ -217,6 +217,48 @@ class _Video extends StatelessWidget {
       );
 }
 
+/// Texte d'une publication et ressources jointes (titre, type, matière ; un appui ouvre la ressource).
+class _BodyWithResources extends StatelessWidget {
+  const _BodyWithResources({required this.body, required this.resources, required this.full});
+  final String body;
+  final List<ResourceLink> resources;
+  final bool full;
+
+  @override
+  Widget build(BuildContext context) {
+    final t = context.tokens;
+    return Column(crossAxisAlignment: CrossAxisAlignment.stretch, children: [
+      if (body.isNotEmpty) MarkdownView(body, maxLines: full ? null : 8),
+      for (final r in resources)
+        Padding(
+          padding: const EdgeInsets.only(top: Space.s2),
+          child: Material(
+            color: t.bgSubtle,
+            borderRadius: BorderRadius.circular(Radii.sm),
+            child: InkWell(
+              borderRadius: BorderRadius.circular(Radii.sm),
+              onTap: () => context.push('/ressources/${r.id}'),
+              child: Padding(
+                padding: const EdgeInsets.all(Space.s3),
+                child: Row(children: [
+                  Icon(Icons.menu_book_outlined, color: t.mintInk, size: 20),
+                  const SizedBox(width: Space.s3),
+                  Expanded(
+                    child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
+                      Text(r.title, maxLines: 1, overflow: TextOverflow.ellipsis, style: const TextStyle(fontWeight: FontWeight.w600)),
+                      Text('${r.subjectName} · ${r.program} ${levelLabel(r.level)}', maxLines: 1, overflow: TextOverflow.ellipsis, style: Theme.of(context).textTheme.bodySmall),
+                    ]),
+                  ),
+                  const Icon(Icons.chevron_right, size: 20),
+                ]),
+              ),
+            ),
+          ),
+        ),
+    ]);
+  }
+}
+
 class AnnouncementCard extends StatelessWidget {
   const AnnouncementCard(this.a, {super.key, this.isNew = false});
   final AnnouncementSummary a;
@@ -275,10 +317,9 @@ class NetworkPostCard extends StatelessWidget {
                   link: p.video!.source == 'YouTube' ? 'https://youtu.be/${p.video!.ref}' : p.video!.ref,
                 ),
       stats: [
-        if (p.resources.isNotEmpty) _Stat(Icons.menu_book_outlined, '${p.resources.length} ressource${p.resources.length > 1 ? 's' : ''}'),
       ],
       footer: NetworkActions(post: p, onComment: full ? null : () => context.push('/reseau/publications/${p.id}')),
-      child: p.body.isEmpty ? const SizedBox.shrink() : MarkdownView(p.body, maxLines: full ? null : 8),
+      child: _BodyWithResources(body: p.body, resources: p.resources, full: full),
     );
   }
 }
@@ -307,7 +348,7 @@ class CommunityPostCard extends StatelessWidget {
         if (p.event != null) _Stat(Icons.event_outlined, 'Événement · ${formatDateTime(p.event!.startsAt)}'),
         if (p.commentCount > 0) _Stat(Icons.chat_bubble_outline, '${p.commentCount} commentaire${p.commentCount > 1 ? 's' : ''}'),
       ],
-      child: p.body.isEmpty ? const SizedBox.shrink() : MarkdownView(p.body, maxLines: full ? null : 8),
+      child: _BodyWithResources(body: p.body, resources: p.resources, full: full),
     );
   }
 }

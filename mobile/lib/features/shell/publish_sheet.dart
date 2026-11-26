@@ -6,9 +6,11 @@ import '../../core/api/api_client.dart';
 import '../../core/api/generated/export.dart';
 import '../../core/auth/session.dart';
 import '../../core/config.dart';
+import '../../core/upload.dart';
 import '../../core/theme/tokens.dart';
 import '../../core/widgets/async_view.dart';
 import '../../core/widgets/feedback.dart';
+import 'attachments.dart';
 
 /// Bouton « Publier » unique (comme le site) : réseau, club ou groupe ; annonces et ressources sur le site.
 Future<void> showPublishSheet(BuildContext context) => showModalBottomSheet<void>(
@@ -27,6 +29,9 @@ final _placesProvider = FutureProvider.autoDispose((ref) async {
       .toList();
 });
 
+/// Le serveur dit qui peut publier une annonce (enseignant, délégué, administration) — comme le site.
+final _announceProvider = FutureProvider.autoDispose((ref) => guard(ref.read(apiProvider).announcements.getPublishOptions()));
+
 class _PublishSheet extends ConsumerWidget {
   const _PublishSheet();
 
@@ -35,9 +40,11 @@ class _PublishSheet extends ConsumerWidget {
     final user = ref.watch(currentUserProvider);
     final places = ref.watch(_placesProvider).value ?? const <CommunitySummary>[];
     final t = context.tokens;
+    // Routeur pris avant de fermer la fenêtre : son contexte n'est plus utilisable ensuite.
     void go(String path) {
+      final router = GoRouter.of(context);
       Navigator.pop(context);
-      context.push(path);
+      router.push(path);
     }
 
     if (user.isLimited) {
@@ -59,10 +66,12 @@ class _PublishSheet extends ConsumerWidget {
           for (final c in places)
             choice(c.kind == CommunityKind.club ? Icons.workspace_premium_outlined : Icons.group_outlined, c.name,
                 c.kind == CommunityKind.club ? 'Publication du club' : 'Publication du groupe', () => go('/publier/communaute/${c.id}?nom=${Uri.encodeComponent(c.name)}')),
-          choice(Icons.campaign_outlined, 'Annonce ou ressource', 'Sur le site (pièces jointes, ciblage)', () {
-            Navigator.pop(context);
-            openExternal(context, webUrl('/').toString());
-          }),
+          choice(Icons.upload_file_outlined, 'Déposer une ressource', 'Cours, TD, résumé, examen…', () => go('/ressources/deposer')),
+          if (ref.watch(_announceProvider).value?.canPublish ?? false)
+            choice(Icons.campaign_outlined, 'Annonce', 'Sur le site (pièces jointes, ciblage)', () async {
+              await openExternal(context, webUrl('/annonces/nouvelle').toString());
+              if (context.mounted) Navigator.pop(context);
+            }),
           const SizedBox(height: Space.s3),
         ]),
       ),
@@ -70,7 +79,7 @@ class _PublishSheet extends ConsumerWidget {
   }
 }
 
-/// Publication dans un club ou un groupe (texte ; images et vidéos sur le site pour l'instant).
+/// Publication dans un club ou un groupe : texte, photos, lien vidéo, ressources jointes.
 class CommunityComposerPage extends ConsumerStatefulWidget {
   const CommunityComposerPage({super.key, required this.communityId, required this.name});
   final String communityId, name;
@@ -81,21 +90,30 @@ class CommunityComposerPage extends ConsumerStatefulWidget {
 
 class _CommunityComposerPageState extends ConsumerState<CommunityComposerPage> {
   final _text = TextEditingController();
+  final _attachments = Attachments();
   bool _busy = false;
 
   @override
   void dispose() {
     _text.dispose();
+    _attachments.dispose();
     super.dispose();
   }
 
+  Future<String> _uploadImage(WidgetRef ref, LocalFile file) async => UploadedImageResponse.fromJson(
+          await uploadFiles(ref.read(dioProvider), '/api/posts/images', [file], fields: {'communityId': widget.communityId}))
+      .imageId;
+
   Future<void> _publish() async {
-    if (_text.text.trim().isEmpty) return;
+    final a = _attachments;
+    if (_text.text.trim().isEmpty && a.isEmpty) return showToast(context, 'Écrivez un texte ou ajoutez une photo.');
+    if (a.busy) return showToast(context, 'Patientez : les photos sont en cours d\'envoi.');
     setState(() => _busy = true);
     try {
       final dto = await guard(ref.read(apiProvider).communities.createPost(
             id: widget.communityId,
-            body: PostRequest(body: _text.text.trim(), imageIds: null, videoId: null, videoLink: null, kind: null, eventStartsAt: null, eventPlace: null, resourceIds: null),
+            body: PostRequest(
+                body: _text.text.trim(), imageIds: a.imageIds, videoId: null, videoLink: a.videoUrl, kind: null, eventStartsAt: null, eventPlace: null, resourceIds: a.resourceIds),
           ));
       if (!mounted) return;
       showToast(context, 'Publication en ligne.');
@@ -118,17 +136,20 @@ class _CommunityComposerPageState extends ConsumerState<CommunityComposerPage> {
             ),
           ],
         ),
-        body: Padding(
+        body: ListView(
           padding: const EdgeInsets.all(Space.s4),
-          child: TextField(
-            controller: _text,
-            autofocus: true,
-            minLines: 8,
-            maxLines: 16,
-            maxLength: 5000,
-            textCapitalization: TextCapitalization.sentences,
-            decoration: const InputDecoration(hintText: 'Quoi de neuf ?'),
-          ),
+          children: [
+            TextField(
+              controller: _text,
+              autofocus: true,
+              minLines: 6,
+              maxLines: 14,
+              maxLength: 5000,
+              textCapitalization: TextCapitalization.sentences,
+              decoration: const InputDecoration(hintText: 'Quoi de neuf ?'),
+            ),
+            AttachmentsEditor(attachments: _attachments, upload: _uploadImage),
+          ],
         ),
       );
 }

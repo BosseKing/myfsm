@@ -91,9 +91,14 @@ class _AuthInterceptor extends QueuedInterceptor {
       final options = err.requestOptions
         ..headers['Authorization'] = 'Bearer ${_tokens.token}'
         ..extra['retried'] = true;
+      // Un envoi de fichier (FormData) ne se relit qu'une fois : on en refait une copie pour le nouvel essai.
+      final data = options.data;
+      if (data is FormData) options.data = data.clone();
       handler.resolve(await _dio.fetch(options));
     } on DioException catch (e) {
       handler.next(e);
+    } catch (e) {
+      handler.next(DioException(requestOptions: err.requestOptions, error: e));
     }
   }
 

@@ -14,6 +14,7 @@ import '../features/home/home_page.dart';
 import '../features/me/me_page.dart';
 import '../features/network/network_pages.dart';
 import '../features/notifications/notifications_page.dart';
+import '../features/resources/deposit_page.dart';
 import '../features/resources/resources_pages.dart';
 import '../features/rooms/rooms_pages.dart';
 import '../features/search/search_page.dart';
@@ -98,6 +99,14 @@ final routerProvider = Provider<GoRouter>((ref) {
           program: s.uri.queryParameters['filiere'],
           level: int.tryParse(s.uri.queryParameters['niveau'] ?? ''),
           name: s.uri.queryParameters['nom'],
+        ),
+      ),
+      GoRoute(
+        path: '/ressources/deposer',
+        builder: (_, s) => ResourceDepositPage(
+          subject: s.uri.queryParameters['matiere'],
+          program: s.uri.queryParameters['filiere'],
+          level: int.tryParse(s.uri.queryParameters['niveau'] ?? ''),
         ),
       ),
       GoRoute(path: '/ressources/:id', builder: (_, s) => ResourceDetailPage(id: s.pathParameters['id']!)),

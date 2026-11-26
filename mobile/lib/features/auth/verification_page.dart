@@ -55,9 +55,11 @@ class _VerificationPageState extends ConsumerState<VerificationPage> {
       final r = await guard(ref.read(apiProvider).verification.sendUniversityVerificationCode(
             body: StartUniversityVerificationRequest(universityEmail: '${_local.text.trim().toLowerCase()}@$universityDomain'),
           ));
+      if (!mounted) return;
       _startTimer(r.resendAvailableAt.toLocal());
       setState(() { _sent = true; _tried = false; });
     } on ApiError catch (e) {
+      if (!mounted) return;
       if (e.code == 'code_resend_too_soon') _startTimer(DateTime.now().add(const Duration(seconds: 60)));
       setState(() => _error = e);
     } finally {

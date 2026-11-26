@@ -8,6 +8,7 @@ import '../features/auth/login_page.dart';
 import '../features/auth/register_page.dart';
 import '../features/auth/verification_page.dart';
 import '../features/auth/welcome_page.dart';
+import '../features/classroom/assignment_pages.dart';
 import '../features/classroom/classroom_pages.dart';
 import '../features/communities/communities_pages.dart';
 import '../features/communities/community_manage.dart';
@@ -136,8 +137,16 @@ final routerProvider = Provider<GoRouter>((ref) {
       GoRoute(path: '/publications/:id', builder: (_, s) => CommunityPostPage(id: s.pathParameters['id']!)),
       // Cours, recherche, paramètres
       GoRoute(path: '/cours', builder: (_, _) => const CoursesPage()),
-      GoRoute(path: '/cours/:id', builder: (_, s) => CoursePage(id: s.pathParameters['id']!)),
+      GoRoute(path: '/cours/nouveau', builder: (_, _) => const CourseFormPage()),
+      GoRoute(path: '/cours/a-rendre', builder: (_, _) => const ToDoPage()),
+      GoRoute(path: '/cours/:id', builder: (_, s) => CoursePage(id: s.pathParameters['id']!, tab: s.uri.queryParameters['onglet'])),
+      GoRoute(path: '/cours/:id/modifier', builder: (_, s) => CourseFormPage(editId: s.pathParameters['id'])),
+      GoRoute(path: '/cours/:id/devoirs/nouveau', builder: (_, s) => AssignmentFormPage(courseId: s.pathParameters['id']!)),
       GoRoute(path: '/cours/:id/devoirs/:aid', builder: (_, s) => AssignmentPage(courseId: s.pathParameters['id']!, id: s.pathParameters['aid']!)),
+      GoRoute(
+        path: '/cours/:id/devoirs/:aid/modifier',
+        builder: (_, s) => AssignmentFormPage(courseId: s.pathParameters['id']!, editId: s.pathParameters['aid']),
+      ),
       GoRoute(path: '/recherche', builder: (_, _) => const SearchPage()),
       GoRoute(path: '/parametres', builder: (_, _) => const SettingsPage()),
       // Compte

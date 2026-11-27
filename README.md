@@ -292,6 +292,22 @@ Toutes les autres routes authentifiées renvoient alors 403.
   entre deux envois et 10 envois / 24 h par usage (sinon, renvoyer un code remettrait à zéro les 5 essais).
 - **Anti-énumération** : même erreur pour e-mail inconnu / mauvais mot de passe, `forgot` toujours 202,
   reset avec message générique.
+- **Robots, IA et aspiration** (module Traffic) : chaque requête de l'API et chaque page du site (nginx `auth_request`)
+  passe par un contrôle. Robots d'IA (GPTBot, ClaudeBot, CCBot, PerplexityBot, Bytespider, GoogleOther…), outils
+  d'aspiration (curl, python-requests, Scrapy, navigateurs automatisés…), robots inconnus et requêtes sans
+  User-Agent : **403**. Seuls les robots **Google** passent (`Traffic__AllowedSearchEngines`), et seulement depuis une
+  adresse vérifiée par DNS inverse puis direct (`*.googlebot.com`, `*.google.com`) : un faux Googlebot est bloqué.
+  nginx refuse aussi tout de suite les robots d'IA connus et limite le débit (30 req/s par IP, 50 connexions).
+  `robots.txt` et la balise `noai, noimageai` interdisent l'usage du contenu par les IA.
+- **Limites de débit et bannissements** : 300 requêtes/min par IP sans compte, 600/min par compte connecté (plusieurs
+  étudiants derrière l'IP du Wi-Fi de la fac ne se gênent pas). 5 dépassements en 10 min, ou 30 requêtes de robot
+  bloquées : IP **bannie 1 h** (Redis). Bannissement manuel depuis Administration → Trafic. `TRAFFIC_TRUSTED_NETWORK` :
+  réseau jamais limité. Redis indisponible : le blocage des robots continue, les limites sont suspendues.
+- **Journal des visites** : IP réelle (X-Forwarded-For de nginx, réseaux Docker de confiance), pays (base locale DB-IP
+  Lite, CC BY 4.0, aucun service en ligne interrogé), méthode, chemin **sans chaîne de requête** (jamais de jeton ni de
+  recherche), statut, durée, navigateur, décision, compte. Écrit par lots en arrière-plan, conservé **90 jours**
+  (`TRAFFIC_RETENTION_DAYS`) puis effacé automatiquement. Consultable par l'administration seulement.
+  En production derrière Caddy : `ForwardedHeaders__ForwardLimit=2` et ne pas publier le port 8080 de l'API.
 
 ## Synchronisation des classes depuis EduPage
 

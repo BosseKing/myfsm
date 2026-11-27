@@ -895,6 +895,24 @@ Le schéma produit est identique à l’ancien (colonnes, index, contraintes, fo
 7. Profil d’un membre : la bannière commence juste sous l’en-tête et est moins haute ; les publications ont exactement la même largeur que sur l’accueil (à droite : personnes à connaître).
 8. « Publier » → un club ou un groupe : le formulaire s’ouvre directement dans la fenêtre ; publie : la page du club s’ouvre avec la publication.
 
+## 32. Trafic : robots, IA, aspiration, journal des visites
+
+Préparation : `powershell -File scripts/update-geoip.ps1` (base DB-IP Lite dans `data/geoip`), puis `docker compose up -d --build`.
+
+1. Navigateur : http://localhost:3000 s'ouvre normalement ; connexion, fil, images ✅.
+2. Robots d'IA refusés (site et API) :
+   `curl.exe -A "Mozilla/5.0 (compatible; GPTBot/1.2)" -i http://localhost:3000/` → ✅ 403 ;
+   `curl.exe -A "Mozilla/5.0 (compatible; ClaudeBot/1.0)" -i http://localhost:3000/api/app/config` → ✅ 403.
+3. Aspirateurs refusés : `curl.exe -i http://localhost:3000/` (User-Agent curl) → ✅ 403 ; `curl.exe -A "" -i http://localhost:3000/` → ✅ 403.
+4. Faux Google : `curl.exe -A "Mozilla/5.0 (compatible; Googlebot/2.1; +http://www.google.com/bot.html)" -i http://localhost:3000/` → ✅ 403 (l'adresse n'est pas à Google).
+5. `http://localhost:3000/robots.txt` : ✅ lisible par tous ; Googlebot autorisé sur /, /accueil, /connexion, /inscription ; IA et autres robots refusés.
+6. Débit : un script qui envoie plus de 300 requêtes par minute sans compte (même navigateur) → ✅ 429, puis 403 (IP bannie 1 h)
+   après plusieurs dépassements. Connecté : limite par compte (600/min), plusieurs étudiants derrière la même IP ne se gênent pas.
+7. Administration → Trafic : ✅ requêtes, adresses IP, robots bloqués, pays (base DB-IP ; « Réseau local » pour le PC),
+   robots (GPTBot, curl…), requêtes par heure ; journal filtrable (IP, pays, décision, bloquées) sans chaîne de requête
+   (aucun jeton ni texte de recherche) ; IP bannies : Bannir (motif, durée), Lever.
+8. Conservation : 90 jours (`TRAFFIC_RETENTION_DAYS`), effacement automatique toutes les 6 h.
+
 ## Couvert uniquement par les tests automatiques
 
 `dotnet test` (Docker requis) : clubs et groupes (nom unique sans accents ni casse, passation obligatoire avant de

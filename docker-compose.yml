@@ -95,7 +95,7 @@ services:
       mailpit:
         condition: service_started
     ports:
-      - "8080:8080"
+      - "${API_PORT:-8080}:8080"   # API_PORT=8081 si le port 8080 est déjà pris
     environment:
       ASPNETCORE_ENVIRONMENT: ${ASPNETCORE_ENVIRONMENT:-Production}
       ConnectionStrings__Postgres: Host=postgres;Port=5432;Database=${POSTGRES_DB:-fsmhub};Username=${POSTGRES_USER:-fsmhub};Password=${POSTGRES_PASSWORD:-fsmhub-dev}
@@ -136,6 +136,19 @@ services:
       EduPage__Sync__DailyAt: ${EDUPAGE_SYNC_DAILY_AT:-03:30}
       Bootstrap__AdminEmail: ${BOOTSTRAP_ADMIN_EMAIL:-}
       Bootstrap__AdminPassword: ${BOOTSTRAP_ADMIN_PASSWORD:-}
+      # IP réelle des visiteurs : nginx (réseau Docker) transmet X-Forwarded-For.
+      ForwardedHeaders__Enabled: "true"
+      ForwardedHeaders__KnownNetworks__0: 172.16.0.0/12
+      ForwardedHeaders__KnownNetworks__1: 192.168.0.0/16
+      # Trafic : robots d'IA et aspirateurs bloqués, Google vérifié seulement, limites de débit, journal 90 jours.
+      Traffic__GeoIpDatabase: /data/geoip/dbip-country-lite.mmdb
+      Traffic__RetentionDays: ${TRAFFIC_RETENTION_DAYS:-90}
+      Traffic__AnonymousPerMinute: ${TRAFFIC_ANONYMOUS_PER_MINUTE:-300}
+      Traffic__AuthenticatedPerMinute: ${TRAFFIC_AUTHENTICATED_PER_MINUTE:-600}
+      Traffic__TrustedNetworks__0: ${TRAFFIC_TRUSTED_NETWORK:-127.0.0.1/32}
+    volumes:
+      # Base IP → pays (DB-IP Lite) : scripts/update-geoip.ps1 ; absente, le pays reste inconnu.
+      - ./data/geoip:/data/geoip:ro
 
   # Frontend (PWA React) servi par nginx, qui relaie /api vers le service api : http://localhost:3000
   web:

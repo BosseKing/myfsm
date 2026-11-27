@@ -17,6 +17,7 @@ public sealed class ModuleBoundaryTests
     private static readonly Assembly Notifications = typeof(FsmHub.Modules.Notifications.NotificationsModule).Assembly;
     private static readonly Assembly Classroom = typeof(FsmHub.Modules.Classroom.ClassroomModule).Assembly;
     private static readonly Assembly Interactions = typeof(FsmHub.Modules.Interactions.InteractionsModule).Assembly;
+    private static readonly Assembly Traffic = typeof(FsmHub.Modules.Traffic.TrafficModule).Assembly;
 
     public static TheoryData<string, string> Modules => new()
     {
@@ -31,6 +32,7 @@ public sealed class ModuleBoundaryTests
         { "Notifications", "FsmHub.Modules.Notifications" },
         { "Classroom", "FsmHub.Modules.Classroom" },
         { "Interactions", "FsmHub.Modules.Interactions" },
+        { "Traffic", "FsmHub.Modules.Traffic" },
     };
 
     private static Assembly AssemblyOf(string module) => module switch
@@ -45,6 +47,7 @@ public sealed class ModuleBoundaryTests
         "Notifications" => Notifications,
         "Classroom" => Classroom,
         "Interactions" => Interactions,
+        "Traffic" => Traffic,
         _ => Timetable,
     };
 

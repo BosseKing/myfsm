@@ -22,5 +22,6 @@
     <ProjectReference Include="..\..\Modules\Notifications\FsmHub.Modules.Notifications\FsmHub.Modules.Notifications.csproj" />
     <ProjectReference Include="..\..\Modules\Classroom\FsmHub.Modules.Classroom\FsmHub.Modules.Classroom.csproj" />
     <ProjectReference Include="..\..\Modules\Interactions\FsmHub.Modules.Interactions\FsmHub.Modules.Interactions.csproj" />
+    <ProjectReference Include="..\..\Modules\Traffic\FsmHub.Modules.Traffic\FsmHub.Modules.Traffic.csproj" />
   </ItemGroup>
 </Project>

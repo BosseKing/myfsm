@@ -194,6 +194,7 @@ public abstract class ApiFactoryBase : WebApplicationFactory<Program>, IAsyncLif
             services.AddSingleton<FsmHub.Modules.Communities.Application.IVideoTranscoder>(new FakeVideoTranscoder());
             services.RemoveAll<FsmHub.Modules.Notifications.Application.IPushSender>();
             services.AddSingleton<FsmHub.Modules.Notifications.Application.IPushSender>(Push);
+            services.AddSingleton<IStartupFilter, TestClientIpStartupFilter>();
         });
     }
 
@@ -244,6 +245,26 @@ public sealed class RedisDownCollection : ICollectionFixture<RedisDownApiFactory
 }
 
 /// <summary>Feature flag « occupation des salles » activé.</summary>
+/// <summary>Protection du trafic avec des limites basses (débit, bannissement) pour les tester vite.</summary>
+public sealed class TrafficApiFactory : ApiFactoryBase
+{
+    protected override bool SeedGroups => false;
+
+    protected override IReadOnlyDictionary<string, string> ExtraSettings { get; } = new Dictionary<string, string>
+    {
+        ["Traffic:AnonymousPerMinute"] = "5",
+        ["Traffic:AuthenticatedPerMinute"] = "1000",
+        ["Traffic:StrikesBeforeBan"] = "3",
+        ["Traffic:BlockedBeforeBan"] = "1000",
+    };
+}
+
+[CollectionDefinition(Name)]
+public sealed class TrafficCollection : ICollectionFixture<TrafficApiFactory>
+{
+    public const string Name = "traffic";
+}
+
 public sealed class RoomOccupancyApiFactory : ApiFactoryBase
 {
     protected override bool SeedGroups => false;

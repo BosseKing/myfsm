@@ -8,7 +8,7 @@ import { Icon } from "../components/Icon";
 import { ErrorAlert } from "../components/ui";
 import { SkeletonGrid, SkeletonRows } from "../components/Feedback";
 import { IconAvatar } from "../components/Social";
-import { ResourceRow, ScopePicker, TypeFilter, VerifyGate } from "./components";
+import { DocumentShelf, ScopePicker, TypeFilter, VerifyGate } from "./components";
 import { isForbidden, levelLabel, useCatalog, type ResourceType } from "./resources";
 
 /** Filière / niveau dans l'URL (?filiere=LSI&niveau=1), sinon ceux de ma classe. */
@@ -97,7 +97,7 @@ export function ResourcesHomePage() {
         <section className="res-section">
           <h2>{results.data ? `${results.data.total} résultat${results.data.total > 1 ? "s" : ""}` : "Recherche…"}</h2>
           {results.data?.items.length === 0 && <p className="res-empty">Aucune ressource ne correspond. Essaie un autre mot.</p>}
-          <div className="res-list">{results.data?.items.map((i) => <ResourceRow key={i.id} item={i} showSubject />)}</div>
+          {results.data && results.data.items.length > 0 && <DocumentShelf items={results.data.items} showSubject />}
         </section>
       ) : (
         <>
@@ -115,7 +115,7 @@ export function ResourcesHomePage() {
             {results.isPending ? <SkeletonRows count={3} /> : results.data?.items.length === 0 ? (
               <p className="res-empty">Personne n'a encore rien déposé ici. Sois le premier !</p>
             ) : (
-              <div className="res-list">{results.data?.items.slice(0, 6).map((i) => <ResourceRow key={i.id} item={i} showSubject />)}</div>
+              <DocumentShelf items={results.data?.items.slice(0, 10) ?? []} showSubject />
             )}
           </section>
         </>
@@ -178,7 +178,7 @@ export function SubjectPage() {
         </div>
       ) : (
         <>
-          <div className="res-list">{list.data.items.map((i) => <ResourceRow key={i.id} item={i} />)}</div>
+          <DocumentShelf items={list.data.items} />
           {totalPages > 1 && (
             <div className="pagination">
               <button type="button" className="btn btn-secondary btn-small" disabled={page <= 1} onClick={() => setPage(page - 1)}>Précédentes</button>

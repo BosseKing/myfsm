@@ -4,7 +4,39 @@ import { Link } from "react-router";
 import { groupTreeQuery } from "../components/GroupPicker";
 import { Icon } from "../components/Icon";
 import { formatDate } from "../format";
-import { fileLabel, levelLabel, typeLine, TYPES, type ResourceItem, type ResourceType } from "./resources";
+import { fileLabel, formatLabel, levelLabel, typeLine, TYPES, type ResourceItem, type ResourceType } from "./resources";
+
+/**
+ * Ressource en forme de document (bibliothèque) : une feuille A4 au coin plié, avec le type, le titre écrit sur la
+ * page et le format en pied de page ; auteur, date et téléchargements sous l'étagère.
+ */
+export function DocumentCard({ item, showSubject }: { item: ResourceItem; showSubject?: boolean }) {
+  return (
+    <Link to={`/ressources/${item.id}`} className="doc" aria-label={`${typeLine(item)} : ${item.title}`}>
+      <span className="doc-stand">
+        <span className="doc-sheet">
+          <span className="doc-kind">{typeLine(item)}</span>
+          <strong className="doc-title">{item.title}</strong>
+          <span className="doc-lines" aria-hidden />
+          <span className="doc-foot">
+            <span>{formatLabel(item)}</span>
+            {item.uploaderIsTeacher && <span className="doc-teacher">Enseignant</span>}
+          </span>
+        </span>
+      </span>
+      <span className="doc-caption">
+        {showSubject && <span className="doc-subject">{item.subjectName}</span>}
+        <span className="doc-meta">{item.uploader} · {formatDate(item.createdAt)}</span>
+        <span className="doc-meta doc-downloads"><Icon name="arrowDown" size={14} /> {item.downloadCount}</span>
+      </span>
+    </Link>
+  );
+}
+
+/** Étagère de documents : les feuilles posées côte à côte, une planche sous chaque rangée. */
+export function DocumentShelf({ items, showSubject }: { items: ResourceItem[]; showSubject?: boolean }) {
+  return <div className="doc-shelf">{items.map((i) => <DocumentCard key={i.id} item={i} showSubject={showSubject} />)}</div>;
+}
 
 /** Ligne de ressource : titre, type et infos en gris (aucune couleur par type). */
 export function ResourceRow({ item, showSubject, status }: { item: ResourceItem; showSubject?: boolean; status?: boolean }) {

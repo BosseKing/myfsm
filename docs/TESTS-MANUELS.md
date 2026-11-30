@@ -271,6 +271,13 @@ filtre sélectionné est en couleur.
    choisi passe en couleur), tri **Récents / Plus téléchargés**. L'examen déposé anonymement affiche « Anonyme » ;
    le support de cours affiche le badge **Enseignant**.
 4. Recherche : taper « resum » ou « chapitre » (sans accent, mot partiel) → ✅ résultats correspondants.
+5. **Bibliothèque** : « Ajoutées récemment », les résultats de recherche et la page d'une matière → ✅ chaque ressource
+   est une **feuille de document** (format A4, coin plié en haut à droite) : type en petites capitales grises
+   (« EXAMEN · 2025 · PRINCIPALE »), titre écrit sur la page, lignes de texte suggérées, format en pied de page
+   (« PDF · 3 p. », badge **Enseignant**) ; les feuilles sont posées sur une **étagère** (planche grise continue sous
+   chaque rangée), avec la matière, l'auteur, la date et les téléchargements dessous. Survol → ✅ la feuille se
+   soulève et son bord passe en couleur. Mobile → ✅ deux documents par rangée, rien ne déborde. Mode sombre → ✅
+   feuilles et étagères lisibles. « Mes dépôts » et la modération gardent la liste en lignes (statut visible).
 5. Ouvrir une ressource PDF → **Voir l'aperçu** → ✅ le PDF s'affiche dans la page ; une image aussi.
    **Télécharger** → ✅ le fichier s'enregistre avec un nom propre (« Matière - Titre.pdf ») ; le compteur
    augmente d'**une seule** fois par personne. (L'URL vient de `localhost:9000`, signée et valable 5 minutes.)

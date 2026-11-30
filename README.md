@@ -300,9 +300,12 @@ Toutes les autres routes authentifiées renvoient alors 403.
   nginx refuse aussi tout de suite les robots d'IA connus et limite le débit (30 req/s par IP, 50 connexions).
   `robots.txt` et la balise `noai, noimageai` interdisent l'usage du contenu par les IA.
 - **Limites de débit et bannissements** : 300 requêtes/min par IP sans compte, 600/min par compte connecté (plusieurs
-  étudiants derrière l'IP du Wi-Fi de la fac ne se gênent pas). 5 dépassements en 10 min, ou 30 requêtes de robot
-  bloquées : IP **bannie 1 h** (Redis). Bannissement manuel depuis Administration → Trafic. `TRAFFIC_TRUSTED_NETWORK` :
-  réseau jamais limité. Redis indisponible : le blocage des robots continue, les limites sont suspendues.
+  étudiants derrière l'IP du Wi-Fi de la fac ne se gênent pas). 5 dépassements en 10 min sans compte : IP **bannie 1 h**
+  (Redis) pour les requêtes API sans compte seulement ; les comptes connectés et les pages du site restent accessibles,
+  pour qu'un abus sur une IP partagée ne coupe pas toute la fac. Un robot refusé l'est à chaque requête, sans bannir
+  l'adresse (`Traffic__BlockedBeforeBan`, 0 par défaut). Bannissement manuel depuis Administration → Trafic (s'applique
+  à tous). `TRAFFIC_TRUSTED_NETWORK` : réseau jamais limité. Redis indisponible : le blocage des robots continue, les
+  limites sont suspendues.
 - **Journal des visites** : IP réelle (X-Forwarded-For de nginx, réseaux Docker de confiance), pays (base locale DB-IP
   Lite, CC BY 4.0, aucun service en ligne interrogé), méthode, chemin **sans chaîne de requête** (jamais de jeton ni de
   recherche), statut, durée, navigateur, décision, compte. Écrit par lots en arrière-plan, conservé **90 jours**

@@ -908,10 +908,13 @@ Préparation : `powershell -File scripts/update-geoip.ps1` (base DB-IP Lite dans
 5. `http://localhost:3000/robots.txt` : ✅ lisible par tous ; Googlebot autorisé sur /, /accueil, /connexion, /inscription ; IA et autres robots refusés.
 6. Débit : un script qui envoie plus de 300 requêtes par minute sans compte (même navigateur) → ✅ 429, puis 403 (IP bannie 1 h)
    après plusieurs dépassements. Connecté : limite par compte (600/min), plusieurs étudiants derrière la même IP ne se gênent pas.
-7. Administration → Trafic : ✅ requêtes, adresses IP, robots bloqués, pays (base DB-IP ; « Réseau local » pour le PC),
+   Pendant ce bannissement automatique, un étudiant **connecté** sur la même IP → ✅ le site et l'API fonctionnent normalement.
+7. Un robot refusé à répétition (ex. 50 × `curl.exe http://localhost:3000/api/app/config`) → ✅ 403 à chaque fois, mais un
+   navigateur sur la même machine reste autorisé (pas de bannissement de l'adresse).
+8. Administration → Trafic : ✅ requêtes, adresses IP, robots bloqués, pays (base DB-IP ; « Réseau local » pour le PC),
    robots (GPTBot, curl…), requêtes par heure ; journal filtrable (IP, pays, décision, bloquées) sans chaîne de requête
    (aucun jeton ni texte de recherche) ; IP bannies : Bannir (motif, durée), Lever.
-8. Conservation : 90 jours (`TRAFFIC_RETENTION_DAYS`), effacement automatique toutes les 6 h.
+9. Conservation : 90 jours (`TRAFFIC_RETENTION_DAYS`), effacement automatique toutes les 6 h.
 
 ## Couvert uniquement par les tests automatiques
 

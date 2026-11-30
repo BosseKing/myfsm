@@ -166,7 +166,34 @@ public sealed class TrafficGuardTests
     }
 
     [Fact]
-    public async Task Repeated_blocked_bot_requests_ban_the_address()
+    public async Task Blocked_bots_do_not_ban_a_shared_address_by_default()
+    {
+        var counters = new FakeCounters();
+        var guard = Guard(counters);
+        for (var i = 0; i < 100; i++) Assert.Equal(TrafficDecision.RobotBloque, (await Check(guard, "curl/8.5.0")).Decision);
+        Assert.Empty(counters.Bans);
+        Assert.Equal(TrafficDecision.Autorisee, (await Check(guard, Chrome)).Decision);
+    }
+
+    [Fact]
+    public async Task Automatic_ban_spares_signed_in_users_and_site_pages()
+    {
+        var counters = new FakeCounters();
+        var guard = Guard(counters, new TrafficOptions { AnonymousPerMinute = 1, StrikesBeforeBan = 1 });
+        await Check(guard, Chrome);
+        await Check(guard, Chrome);
+        Assert.True(counters.Bans.ContainsKey(Visitor.ToString()));
+
+        Assert.Equal(TrafficDecision.IpBannie, (await Check(guard, Chrome)).Decision);
+        Assert.Equal(TrafficDecision.Autorisee, (await Check(guard, Chrome, Guid.NewGuid())).Decision);
+        var page = await guard.EvaluateAsync(new TrafficContext(Visitor, Chrome, null, PageCheck: true), CancellationToken.None);
+        Assert.Equal(TrafficDecision.Autorisee, page.Decision);
+        var bot = await guard.EvaluateAsync(new TrafficContext(Visitor, "GPTBot/1.2", null, PageCheck: true), CancellationToken.None);
+        Assert.Equal(TrafficDecision.IaBloquee, bot.Decision);
+    }
+
+    [Fact]
+    public async Task Repeated_blocked_bot_requests_ban_the_address_when_enabled()
     {
         var counters = new FakeCounters();
         var guard = Guard(counters, new TrafficOptions { BlockedBeforeBan = 3 });

@@ -39,7 +39,7 @@ internal sealed class TrafficMiddleware(
         var ip = TrafficGuard.Normalize(http.Connection.RemoteIpAddress ?? IPAddress.None);
         var userAgent = http.Request.Headers.UserAgent.ToString();
         var userId = Guid.TryParse(http.User.FindFirst(AppClaims.UserId)?.Value, out var id) ? id : (Guid?)null;
-        var verdict = await guard.EvaluateAsync(new TrafficContext(ip, userAgent, userId), http.RequestAborted);
+        var verdict = await guard.EvaluateAsync(new TrafficContext(ip, userAgent, userId, PageCheck: check), http.RequestAborted);
 
         http.Response.Headers["X-Robots-Tag"] = RobotsTag;
         var status = StatusCodes.Status500InternalServerError;

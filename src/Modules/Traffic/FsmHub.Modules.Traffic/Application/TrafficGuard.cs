@@ -24,8 +24,11 @@ public sealed class TrafficOptions
     /// <summary>Dépassements de limite en 10 min avant bannissement automatique de l'IP.</summary>
     public int StrikesBeforeBan { get; set; } = 5;
 
-    /// <summary>Requêtes de robots bloqués en 10 min avant bannissement automatique de l'IP.</summary>
-    public int BlockedBeforeBan { get; set; } = 30;
+    /// <summary>
+    /// Requêtes de robots bloqués en 10 min avant bannissement automatique de l'IP ; 0 = jamais (par défaut) : le robot
+    /// est déjà refusé à chaque requête, et bannir l'adresse priverait tous ceux qui la partagent (Wi-Fi de la faculté).
+    /// </summary>
+    public int BlockedBeforeBan { get; set; }
 
     public int BanMinutes { get; set; } = 60;
 
@@ -41,8 +44,11 @@ public sealed class TrafficOptions
     public int RetentionDays { get; set; } = 90;
 }
 
-/// <summary>Une requête à juger : adresse, User-Agent, compte connecté, chemin.</summary>
-public sealed record TrafficContext(IPAddress Ip, string? UserAgent, Guid? UserId);
+/// <summary>
+/// Une requête à juger : adresse, User-Agent, compte connecté. PageCheck : contrôle d'une page du site par nginx (la coquille
+/// de l'application, sans données) : robots et bannissements manuels seulement, ni limite de débit ni bannissement automatique.
+/// </summary>
+public sealed record TrafficContext(IPAddress Ip, string? UserAgent, Guid? UserId, bool PageCheck = false);
 
 /// <summary>Verdict : décision, qui est le client, et attente conseillée (limite dépassée).</summary>
 public sealed record TrafficVerdict(TrafficDecision Decision, ClientIdentity Client, TimeSpan? RetryAfter = null)
@@ -110,8 +116,11 @@ public sealed partial class TrafficGuard(
         if (!_o.Enabled || IsTrusted(request.Ip)) return new(TrafficDecision.Autorisee, client);
         var ip = Normalize(request.Ip).ToString();
 
-        // 1. IP bannie (à la main : en mémoire ; automatiquement : Redis).
-        if (manualBans.IsBanned(ip) || await SafeAsync(() => counters.IsBannedAsync(ip, ct), false)) return new(TrafficDecision.IpBannie, client);
+        // 1. IP bannie : à la main (en mémoire) pour tous ; automatiquement (Redis) pour les requêtes API sans compte
+        //    seulement, pour qu'un ban sur une IP partagée ne coupe pas les étudiants connectés.
+        var anonymousApi = request.UserId is null && !request.PageCheck;
+        if (manualBans.IsBanned(ip) || (anonymousApi && await SafeAsync(() => counters.IsBannedAsync(ip, ct), false)))
+            return new(TrafficDecision.IpBannie, client);
 
         // 2. Robots : décidé sans Redis, donc toujours appliqué.
         var blocked = client.Kind switch
@@ -123,7 +132,7 @@ public sealed partial class TrafficGuard(
         };
         if (blocked is { } decision)
         {
-            await SafeAsync(async () =>
+            if (_o.BlockedBeforeBan > 0) await SafeAsync(async () =>
             {
                 if (await counters.IncrementAsync($"blocked:{ip}", StrikeWindow, ct) >= _o.BlockedBeforeBan)
                 {
@@ -137,6 +146,8 @@ public sealed partial class TrafficGuard(
         }
 
         // 3. Limite de débit : par compte s'il est connecté (plusieurs étudiants derrière une même IP), sinon par IP.
+        //    Pages du site : rien de plus (nginx limite déjà le débit par IP, et la page ne contient aucune donnée).
+        if (request.PageCheck) return new(TrafficDecision.Autorisee, client);
         var (key, limit) = request.UserId is { } user ? ($"rate:u:{user:N}", _o.AuthenticatedPerMinute) : ($"rate:ip:{ip}", _o.AnonymousPerMinute);
         var limited = await SafeAsync(async () =>
         {

@@ -94,6 +94,8 @@ function Invoke-Upload {
 
     Add-Type -AssemblyName System.Net.Http
     $client = New-Object System.Net.Http.HttpClient
+    # Même identification qu'Invoke-WebRequest : sans User-Agent, la protection anti-robots refuse la requête.
+    $null = $client.DefaultRequestHeaders.UserAgent.TryParseAdd([Microsoft.PowerShell.Commands.PSUserAgent]::InternetExplorer)
     try {
         if ($Token) { $client.DefaultRequestHeaders.Authorization = New-Object System.Net.Http.Headers.AuthenticationHeaderValue('Bearer', $Token) }
         $form = New-Object System.Net.Http.MultipartFormDataContent

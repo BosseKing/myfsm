@@ -16,6 +16,7 @@ using FsmHub.Modules.Groups;
 using FsmHub.Modules.Identity;
 using FsmHub.Modules.Resources;
 using FsmHub.Modules.Timetable;
+using FsmHub.Modules.Traffic;
 using FsmHub.SharedKernel.Security;
 using Microsoft.AspNetCore.Authentication;
 using Microsoft.AspNetCore.HttpOverrides;
@@ -36,6 +37,7 @@ builder.Services.AddSearchModule(config);
 builder.Services.AddNotificationsModule(config);
 builder.Services.AddClassroomModule(config);
 builder.Services.AddInteractionsModule(config);
+builder.Services.AddTrafficModule(config);
 
 builder.Services.AddAuthentication()
     .AddScheme<AuthenticationSchemeOptions, ApiKeyAuthenticationHandler>(ApiKeyAuthenticationHandler.SchemeName, null);
@@ -106,6 +108,15 @@ if (config.GetValue("ForwardedHeaders:Enabled", false))
         {
             o.KnownProxies.Add(IPAddress.Parse(proxy));
         }
+
+        // Réseaux des proxys (ex. réseau Docker de nginx, 172.16.0.0/12) : leur X-Forwarded-For donne l'IP réelle du visiteur.
+        foreach (var network in config.GetSection("ForwardedHeaders:KnownNetworks").Get<string[]>() ?? [])
+        {
+            o.KnownIPNetworks.Add(System.Net.IPNetwork.Parse(network));
+        }
+
+        // Nombre de proxys de confiance devant l'API (nginx seul : 1 ; Caddy puis nginx : 2).
+        o.ForwardLimit = config.GetValue("ForwardedHeaders:ForwardLimit", 1);
     });
 }
 
@@ -130,6 +141,7 @@ if (config.GetValue("Database:MigrateOnStartup", false))
     await scope.ServiceProvider.MigrateSearchDatabaseAsync();
     await scope.ServiceProvider.MigrateNotificationsDatabaseAsync();
     await scope.ServiceProvider.MigrateClassroomDatabaseAsync();
+    await scope.ServiceProvider.MigrateTrafficDatabaseAsync();
 }
 
 await using (var scope = app.Services.CreateAsyncScope())
@@ -159,6 +171,8 @@ if (config.GetValue("OpenApi:Enabled", app.Environment.IsDevelopment()))
 
 app.UseCors();
 app.UseAuthentication();
+// Robots, limites de débit, IP bannies, journal des visites : après l'authentification (limite par compte connecté).
+app.UseTrafficProtection();
 app.UseAuthorization();
 app.UseRateLimiter();
 
@@ -173,6 +187,7 @@ app.MapSearchModule();
 app.MapNotificationsModule();
 app.MapClassroomModule();
 app.MapInteractionsModule();
+app.MapTrafficModule();
 app.MapHealthChecks("/health").AllowAnonymous();
 
 // Réglages publics de l'interface, lus aussi par les pages publiques (aucun secret).

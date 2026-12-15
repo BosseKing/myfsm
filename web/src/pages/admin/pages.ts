@@ -5,3 +5,4 @@ export { AdminAnnouncementsPage, AdminResourcesPage } from "./AdminContentPages"
 export { AdminDashboardPage } from "./AdminDashboardPage";
 export { AdminCommunitiesPage } from "./AdminCommunitiesPage";
 export { AdminClosuresPage, AdminRoomsPage } from "./AdminRoomsPage";
+export { AdminTrafficPage } from "./AdminTrafficPage";

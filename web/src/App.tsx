@@ -119,6 +119,7 @@ const router = createBrowserRouter([
               { path: "/admin/classroom", ...page(classroom, (m) => m.AdminClassroomPage) },
               { path: "/admin/classroom/nouveau-cours", ...page(classroom, (m) => m.CourseFormPage, { admin: true }) },
               { path: "/admin/jours-sans-cours", ...page(admin, (m) => m.AdminClosuresPage) },
+              { path: "/admin/trafic", ...page(admin, (m) => m.AdminTrafficPage) },
             ],
           },
         ] }],

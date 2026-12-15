@@ -3796,6 +3796,75 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/admin/traffic/summary": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Trafic sur les dernières heures (24 par défaut) : décisions, pays, IP, robots, requêtes par heure. */
+        get: operations["GetTrafficSummary"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/admin/traffic/requests": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Journal des requêtes, du plus récent au plus ancien ; filtres : IP, pays, décision, type de client, bloquées. */
+        get: operations["ListTrafficRequests"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/admin/traffic/bans": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** IP bannies : manuelles (jusqu'à une date ou levée) et automatiques (robots, limite de débit). */
+        get: operations["ListIpBans"];
+        put?: never;
+        /** Bannir une IP (motif, durée en heures ; vide = jusqu'à levée). */
+        post: operations["BanIp"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/admin/traffic/bans/{ip}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        post?: never;
+        /** Lever le bannissement d'une IP (manuel et automatique). */
+        delete: operations["UnbanIp"];
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
 }
 export type webhooks = Record<string, never>;
 export interface components {
@@ -4095,6 +4164,19 @@ export interface components {
          * @enum {unknown}
          */
         AutoFetchState: "Idle" | "Retrying" | "Stopped";
+        /** @description Bannir une IP : motif, durée en heures (vide = jusqu'à levée). */
+        BanIpRequest: {
+            ip: string;
+            reason: string;
+            /** Format: int32 */
+            hours: null | number;
+        };
+        BotStat: {
+            name: string;
+            kind: components["schemas"]["ClientKind"];
+            /** Format: int64 */
+            requests: number;
+        };
         /** @description Mode d'une catégorie ; CanDisable : faux pour Compte et Modération. */
         CategorySetting: {
             category: components["schemas"]["NotificationCategory"];
@@ -4148,6 +4230,11 @@ export interface components {
             showNav: boolean;
             isAdmin: boolean;
         };
+        /**
+         * @description Qui fait la requête, d'après son User-Agent (et la vérification DNS pour les moteurs de recherche).
+         * @enum {unknown}
+         */
+        ClientKind: "Navigateur" | "Application" | "MoteurRecherche" | "RobotIa" | "Aspirateur" | "Robot" | "Vide";
         ClosureDto: {
             /** Format: uuid */
             id: string;
@@ -4303,6 +4390,13 @@ export interface components {
             type: string;
             /** Format: uuid */
             id: string;
+        };
+        CountryStat: {
+            country: null | string;
+            /** Format: int64 */
+            requests: number;
+            /** Format: int64 */
+            blocked: number;
         };
         CourseDetail: {
             summary: components["schemas"]["CourseSummary"];
@@ -4804,6 +4898,14 @@ export interface components {
         };
         /** @enum {unknown} */
         GroupVisibility: "Visible" | "Secret" | null;
+        HourStat: {
+            /** Format: date-time */
+            hour: string;
+            /** Format: int64 */
+            requests: number;
+            /** Format: int64 */
+            blocked: number;
+        };
         HttpValidationProblemDetails: {
             type?: null | string;
             title?: null | string;
@@ -4888,6 +4990,26 @@ export interface components {
             lastName: string;
             email: string;
             role: components["schemas"]["UserRole"];
+        };
+        /** @description Une IP bannie : à la main (base) ou automatiquement (robot ou limite à répétition). */
+        IpBanDto: {
+            ip: string;
+            reason: string;
+            /** Format: date-time */
+            expiresAt: null | string;
+            manual: boolean;
+            /** Format: date-time */
+            createdAt: null | string;
+        };
+        IpStat: {
+            ip: string;
+            country: null | string;
+            /** Format: int64 */
+            requests: number;
+            /** Format: int64 */
+            blocked: number;
+            /** Format: date-time */
+            lastSeen: string;
         };
         JoinCourseRequest: {
             code: string;
@@ -6164,6 +6286,64 @@ export interface components {
             parity: components["schemas"]["WeekLetter"];
             /** Format: date */
             today: string;
+        };
+        TrafficCount: {
+            key: string;
+            /** Format: int64 */
+            requests: number;
+        };
+        /**
+         * @description Décision prise pour une requête (enregistrée dans le journal).
+         * @enum {unknown}
+         */
+        TrafficDecision: "Autorisee" | "RobotBloque" | "IaBloquee" | "UsurpationBloquee" | "LimiteDepassee" | "IpBannie";
+        TrafficRequestDto: {
+            /** Format: uuid */
+            id: string;
+            /** Format: date-time */
+            at: string;
+            ip: string;
+            country: null | string;
+            method: string;
+            path: string;
+            /** Format: int32 */
+            status: number;
+            /** Format: int32 */
+            durationMs: number;
+            userAgent: null | string;
+            clientKind: components["schemas"]["ClientKind"];
+            botName: null | string;
+            decision: components["schemas"]["TrafficDecision"];
+            /** Format: uuid */
+            userId: null | string;
+        };
+        TrafficRequestPage: {
+            items: components["schemas"]["TrafficRequestDto"][];
+            /** Format: date-time */
+            nextBefore: null | string;
+        };
+        /** @description Vue d'ensemble du trafic sur une période (24 h par défaut). */
+        TrafficSummary: {
+            /** Format: int32 */
+            hours: number;
+            /** Format: int64 */
+            requests: number;
+            /** Format: int64 */
+            uniqueIps: number;
+            /** Format: int64 */
+            blocked: number;
+            /** Format: int64 */
+            rateLimited: number;
+            /** Format: int64 */
+            banned: number;
+            byDecision: components["schemas"]["TrafficCount"][];
+            countries: components["schemas"]["CountryStat"][];
+            topIps: components["schemas"]["IpStat"][];
+            bots: components["schemas"]["BotStat"][];
+            perHour: components["schemas"]["HourStat"][];
+            geoIpAvailable: boolean;
+            /** Format: int32 */
+            retentionDays: number;
         };
         TransferRequest: {
             /** Format: uuid */
@@ -20329,6 +20509,120 @@ export interface operations {
                 content: {
                     "application/problem+json": components["schemas"]["ProblemDetails"];
                 };
+            };
+        };
+    };
+    GetTrafficSummary: {
+        parameters: {
+            query?: {
+                hours?: number;
+            };
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["TrafficSummary"];
+                };
+            };
+        };
+    };
+    ListTrafficRequests: {
+        parameters: {
+            query?: {
+                ip?: string;
+                country?: string;
+                decision?: components["schemas"]["TrafficDecision"];
+                kind?: components["schemas"]["ClientKind"];
+                blocked?: boolean;
+                before?: string;
+                limit?: number;
+            };
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["TrafficRequestPage"];
+                };
+            };
+        };
+    };
+    ListIpBans: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["IpBanDto"][];
+                };
+            };
+        };
+    };
+    BanIp: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["BanIpRequest"];
+            };
+        };
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["IpBanDto"];
+                };
+            };
+        };
+    };
+    UnbanIp: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                ip: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description No Content */
+            204: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
             };
         };
     };

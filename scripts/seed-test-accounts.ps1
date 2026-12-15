@@ -466,13 +466,13 @@ else {
     Assert-Status (Invoke-Api PUT "$ApiUrl/api/communities/$robot/people/$($ids.clubRedac)/role" @{ role = 'Redacteur' } $tok['club.responsable']) 204 'Rôle Rédacteur'
     $null = Invoke-Api POST "$ApiUrl/api/communities/$robot/membership" @{ position = 'Communication' } $tok['etudiant.td2']
     foreach ($e in 'etudiant.verifie', 'delegue', 'etudiant.mpsd') { $null = Invoke-Api PUT "$ApiUrl/api/communities/$robot/follow" $null $tok[$e] }
-    $null = Publish $tok['club.redacteur'] $robot @{ body = 'Bienvenue au **Club Robotique** ! Voici notre robot suiveur de ligne présenté au salon de l''innovation.'; videoLink = 'https://www.youtube.com/watch?v=dQw4w9WgXcQ' }
+    $null = Publish $tok['club.redacteur'] $robot @{ body = 'Bienvenue au **Club Robotique** ! Notre robot suiveur de ligne a été présenté au salon de l''innovation : prochaine étape, la compétition nationale.' }
     $start = (Get-Date).AddDays(5).ToString('yyyy-MM-dd') + 'T14:00:00+01:00'
     $event = Publish $tok['club.admin'] $robot @{ kind = 'Evenement'; eventStartsAt = $start; eventPlace = 'Salle 105, bloc A'; body = "Atelier **Arduino pour débutants** :`n`n- matériel fourni`n- 2 heures`n- places limitées" }
     $null = Invoke-Api PUT "$ApiUrl/api/posts/$event/interest" $null $tok['etudiant.verifie']
     $null = Invoke-Api PUT "$ApiUrl/api/posts/$event/interest" $null $tok['delegue']
     $null = Invoke-Api POST "$ApiUrl/api/interactions/comments" @{ content = @{ module = 'Communities'; type = 'Post'; id = $event }; body = 'Je viens avec un ami de L2, c''est possible ?'; parentId = $null } $tok['etudiant.verifie']
-    Write-Host '  Club Robotique FSM : responsable, admin, rédacteur, 3 membres (+1 en attente), 3 abonnés, vidéo YouTube, événement'
+    Write-Host '  Club Robotique FSM : responsable, admin, rédacteur, 3 membres (+1 en attente), 3 abonnés, publication, événement'
 
     # Club Théâtre : publication avec une image.
     $theatre = New-Club $tok['etudiant.td2'] 'Club Théâtre' 'Culture' 'Improvisation, mise en scène et spectacle de fin d''année.'
@@ -562,7 +562,7 @@ if (@($existing.Body.items).Count -eq 0) {
     }
     $p1 = Post-Network 'etudiant.verifie' "Premier prototype de notre **robot suiveur de ligne** qui fonctionne ! Merci à toute l'équipe du club." 'Fsm'
     $p2 = Post-Network 'delegue' "Rappel pour ma classe : on se retrouve jeudi à 13 h pour préparer l'exposé." 'Connexions'
-    $null = Post-Network 'club.responsable' 'La finale de la compétition de robotique de l''an dernier, pour se motiver :' 'Fsm' 'https://www.youtube.com/watch?v=dQw4w9WgXcQ'
+    $null = Post-Network 'club.responsable' 'Compétition nationale de robotique : il reste 3 places dans l''équipe FSM. Toutes les filières sont les bienvenues, écrivez-moi.' 'Fsm'
     $null = Post-Network 'etudiant.td2' 'Quelqu''un a les corrigés du TD 3 de circuits ? Je partage les miens en échange.' 'Connexions'
     foreach ($who in 'delegue', 'club.responsable', 'etudiant.td2') { $null = Invoke-Api PUT "$ApiUrl/api/network/posts/$p1/like" $null $tok[$who] }
     # Commentaires et signalements : moteur d'interactions (contenu « Network / Publication »).

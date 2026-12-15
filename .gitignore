@@ -483,3 +483,7 @@ $RECYCLE.BIN/
 
 # Sauvegardes locales de .env (secrets) : jamais versionnées.
 .env.backup*
+
+# Base IP → pays (DB-IP Lite, CC BY 4.0) : téléchargée par scripts/update-geoip.ps1, jamais versionnée
+data/geoip/*.mmdb
+data/geoip/*.gz

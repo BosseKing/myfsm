@@ -34,6 +34,11 @@ export const reasonLabel = (r: ReportReason) => REASONS.find(([k]) => k === r)?.
 export const levelLabel = (level: number) => `${level}${level === 1 ? "re" : "e"} année`;
 
 const kindLabels: Record<string, string> = { Pdf: "PDF", Jpeg: "JPG", Png: "PNG", Docx: "Word", Pptx: "PowerPoint" };
+/** Format court pour le pied d'un document : « PDF · 36 p. », « JPG ». */
+export function formatLabel(item: Pick<ResourceItem, "fileKind" | "pageCount">) {
+  const pages = item.pageCount && item.fileKind === "Pdf" ? ` · ${item.pageCount} p.` : "";
+  return `${kindLabels[item.fileKind] ?? item.fileKind}${pages}`;
+}
 export function fileLabel(item: Pick<ResourceItem, "fileKind" | "fileSize" | "pageCount">) {
   const size = item.fileSize >= 1024 * 1024 ? `${(item.fileSize / 1024 / 1024).toFixed(1).replace(".", ",")} Mo` : `${Math.max(1, Math.round(item.fileSize / 1024))} Ko`;
   const pages = item.pageCount && item.fileKind === "Pdf" ? ` · ${item.pageCount} p.` : "";

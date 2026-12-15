@@ -271,6 +271,13 @@ filtre sélectionné est en couleur.
    choisi passe en couleur), tri **Récents / Plus téléchargés**. L'examen déposé anonymement affiche « Anonyme » ;
    le support de cours affiche le badge **Enseignant**.
 4. Recherche : taper « resum » ou « chapitre » (sans accent, mot partiel) → ✅ résultats correspondants.
+5. **Bibliothèque** : « Ajoutées récemment », les résultats de recherche et la page d'une matière → ✅ chaque ressource
+   est une **feuille de document** (format A4, coin plié en haut à droite) : type en petites capitales grises
+   (« EXAMEN · 2025 · PRINCIPALE »), titre écrit sur la page, lignes de texte suggérées, format en pied de page
+   (« PDF · 3 p. », badge **Enseignant**) ; les feuilles sont posées sur une **étagère** (planche grise continue sous
+   chaque rangée), avec la matière, l'auteur, la date et les téléchargements dessous. Survol → ✅ la feuille se
+   soulève et son bord passe en couleur. Mobile → ✅ deux documents par rangée, rien ne déborde. Mode sombre → ✅
+   feuilles et étagères lisibles. « Mes dépôts » et la modération gardent la liste en lignes (statut visible).
 5. Ouvrir une ressource PDF → **Voir l'aperçu** → ✅ le PDF s'affiche dans la page ; une image aussi.
    **Télécharger** → ✅ le fichier s'enregistre avec un nom propre (« Matière - Titre.pdf ») ; le compteur
    augmente d'**une seule** fois par personne. (L'URL vient de `localhost:9000`, signée et valable 5 minutes.)
@@ -901,6 +908,27 @@ Le schéma produit est identique à l’ancien (colonnes, index, contraintes, fo
 2. Sans liens de stores (par défaut) : sur un téléphone Android (Chrome), bouton « Installer l’application » → fenêtre d’installation du navigateur → l’icône « m. » arrive sur l’écran d’accueil ; sur iPhone (Safari), le mode d’emploi « Partager → Sur l’écran d’accueil » ; sur ordinateur sans proposition, une phrase qui invite à ouvrir myFsm sur le téléphone ; appli déjà installée : « myFsm est installée sur cet appareil ».
 3. Avec les liens : dans `.env`, `ANDROID_APP_URL=https://play.google.com/store/apps/details?id=tn.myfsm.app` et/ou `IOS_APP_URL=https://apps.apple.com/…`, puis `docker compose up -d api` → boutons « Disponible sur Google Play » / « Télécharger dans l’App Store » (seulement ceux renseignés), ouverts dans un nouvel onglet. Une adresse en http est ignorée (pas de bouton).
 4. Remets les deux variables vides tant que l’appli n’est pas publiée.
+
+## 32. Trafic : robots, IA, aspiration, journal des visites
+
+Préparation : `powershell -File scripts/update-geoip.ps1` (base DB-IP Lite dans `data/geoip`), puis `docker compose up -d --build`.
+
+1. Navigateur : http://localhost:3000 s'ouvre normalement ; connexion, fil, images ✅.
+2. Robots d'IA refusés (site et API) :
+   `curl.exe -A "Mozilla/5.0 (compatible; GPTBot/1.2)" -i http://localhost:3000/` → ✅ 403 ;
+   `curl.exe -A "Mozilla/5.0 (compatible; ClaudeBot/1.0)" -i http://localhost:3000/api/app/config` → ✅ 403.
+3. Aspirateurs refusés : `curl.exe -i http://localhost:3000/` (User-Agent curl) → ✅ 403 ; `curl.exe -A "" -i http://localhost:3000/` → ✅ 403.
+4. Faux Google : `curl.exe -A "Mozilla/5.0 (compatible; Googlebot/2.1; +http://www.google.com/bot.html)" -i http://localhost:3000/` → ✅ 403 (l'adresse n'est pas à Google).
+5. `http://localhost:3000/robots.txt` : ✅ lisible par tous ; Googlebot autorisé sur /, /accueil, /connexion, /inscription ; IA et autres robots refusés.
+6. Débit : un script qui envoie plus de 300 requêtes par minute sans compte (même navigateur) → ✅ 429, puis 403 (IP bannie 1 h)
+   après plusieurs dépassements. Connecté : limite par compte (600/min), plusieurs étudiants derrière la même IP ne se gênent pas.
+   Pendant ce bannissement automatique, un étudiant **connecté** sur la même IP → ✅ le site et l'API fonctionnent normalement.
+7. Un robot refusé à répétition (ex. 50 × `curl.exe http://localhost:3000/api/app/config`) → ✅ 403 à chaque fois, mais un
+   navigateur sur la même machine reste autorisé (pas de bannissement de l'adresse).
+8. Administration → Trafic : ✅ requêtes, adresses IP, robots bloqués, pays (base DB-IP ; « Réseau local » pour le PC),
+   robots (GPTBot, curl…), requêtes par heure ; journal filtrable (IP, pays, décision, bloquées) sans chaîne de requête
+   (aucun jeton ni texte de recherche) ; IP bannies : Bannir (motif, durée), Lever.
+9. Conservation : 90 jours (`TRAFFIC_RETENTION_DAYS`), effacement automatique toutes les 6 h.
 
 ## Couvert uniquement par les tests automatiques
 

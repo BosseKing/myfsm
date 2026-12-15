@@ -35,6 +35,9 @@
     <Project Path="src/Modules/Network/FsmHub.Modules.Network.Contracts/FsmHub.Modules.Network.Contracts.csproj" />
     <Project Path="src/Modules/Network/FsmHub.Modules.Network/FsmHub.Modules.Network.csproj" />
   </Folder>
+  <Folder Name="/src/Modules/Traffic/">
+    <Project Path="src/Modules/Traffic/FsmHub.Modules.Traffic/FsmHub.Modules.Traffic.csproj" />
+  </Folder>
   <Folder Name="/src/Modules/Classroom/">
     <Project Path="src/Modules/Classroom/FsmHub.Modules.Classroom/FsmHub.Modules.Classroom.csproj" />
   </Folder>

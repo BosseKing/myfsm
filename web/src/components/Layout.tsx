@@ -214,6 +214,7 @@ const ADMIN_NAV: [string, IconName, string][] = [
   ["/admin/jours-sans-cours", "calendar", "Jours sans cours"],
   ["/admin/salles", "pin", "Salles"],
   ["/admin/classroom", "columns", "Classroom"],
+  ["/admin/trafic", "chart", "Trafic"],
 ];
 
 /** Espace d'administration : menu latéral sur ordinateur, menu déroulant sur mobile, pages denses et sobres. */

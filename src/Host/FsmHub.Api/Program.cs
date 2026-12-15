@@ -177,11 +177,15 @@ app.MapHealthChecks("/health").AllowAnonymous();
 
 // Réglages publics de l'interface, lus aussi par les pages publiques (aucun secret).
 // Logo de la faculté : désactivé par défaut (Branding__FsmEnabled=true seulement avec l'accord de la faculté).
-app.MapGet("/api/app/config", (IConfiguration config) => TypedResults.Ok(new AppConfig(config.GetValue("Branding:FsmEnabled", false))))
+// Liens des applications mobiles : vides tant que l'appli n'est pas publiée (Apps__AndroidUrl, Apps__IosUrl).
+app.MapGet("/api/app/config", (IConfiguration config) => TypedResults.Ok(new AppConfig(
+        config.GetValue("Branding:FsmEnabled", false),
+        AppConfig.HttpsOrNull(config["Apps:AndroidUrl"]),
+        AppConfig.HttpsOrNull(config["Apps:IosUrl"]))))
     .AllowAnonymous()
     .WithTags("App")
     .WithName("GetAppConfig")
-    .WithSummary("Réglages publics de l'interface (logo de la faculté).");
+    .WithSummary("Réglages publics de l'interface (logo de la faculté, liens des applications mobiles).");
 
 app.Run();
 
@@ -190,4 +194,11 @@ public partial class Program;
 
 /// <summary>Réglages publics de l'interface.</summary>
 /// <param name="FsmBranding">Logo de la Faculté des Sciences de Monastir affiché (accord de la faculté obtenu).</param>
-public sealed record AppConfig(bool FsmBranding);
+/// <param name="AndroidAppUrl">Page de l'appli sur Google Play (null tant qu'elle n'est pas publiée).</param>
+/// <param name="IosAppUrl">Page de l'appli sur l'App Store (null tant qu'elle n'est pas publiée).</param>
+public sealed record AppConfig(bool FsmBranding, string? AndroidAppUrl, string? IosAppUrl)
+{
+    /// <summary>Seules les adresses https absolues sont publiées (une valeur mal saisie n'affiche rien).</summary>
+    public static string? HttpsOrNull(string? url) =>
+        Uri.TryCreate(url?.Trim(), UriKind.Absolute, out var uri) && uri.Scheme == Uri.UriSchemeHttps ? uri.AbsoluteUri : null;
+}

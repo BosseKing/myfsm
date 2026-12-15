@@ -313,7 +313,7 @@
         "tags": [
           "App"
         ],
-        "summary": "Réglages publics de l'interface (logo de la faculté).",
+        "summary": "Réglages publics de l'interface (logo de la faculté, liens des applications mobiles).",
         "operationId": "GetAppConfig",
         "responses": {
           "200": {
@@ -19408,13 +19408,29 @@
       },
       "AppConfig": {
         "required": [
-          "fsmBranding"
+          "fsmBranding",
+          "androidAppUrl",
+          "iosAppUrl"
         ],
         "type": "object",
         "properties": {
           "fsmBranding": {
             "type": "boolean",
             "description": "Logo de la Faculté des Sciences de Monastir affiché (accord de la faculté obtenu)."
+          },
+          "androidAppUrl": {
+            "type": [
+              "null",
+              "string"
+            ],
+            "description": "Page de l'appli sur Google Play (null tant qu'elle n'est pas publiée)."
+          },
+          "iosAppUrl": {
+            "type": [
+              "null",
+              "string"
+            ],
+            "description": "Page de l'appli sur l'App Store (null tant qu'elle n'est pas publiée)."
           }
         },
         "description": "Réglages publics de l'interface."

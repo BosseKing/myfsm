@@ -181,7 +181,7 @@ export interface paths {
             path?: never;
             cookie?: never;
         };
-        /** Réglages publics de l'interface (logo de la faculté). */
+        /** Réglages publics de l'interface (logo de la faculté, liens des applications mobiles). */
         get: operations["GetAppConfig"];
         put?: never;
         post?: never;
@@ -4000,6 +4000,10 @@ export interface components {
         AppConfig: {
             /** @description Logo de la Faculté des Sciences de Monastir affiché (accord de la faculté obtenu). */
             fsmBranding: boolean;
+            /** @description Page de l'appli sur Google Play (null tant qu'elle n'est pas publiée). */
+            androidAppUrl: null | string;
+            /** @description Page de l'appli sur l'App Store (null tant qu'elle n'est pas publiée). */
+            iosAppUrl: null | string;
         };
         AssignmentDetail: {
             summary: components["schemas"]["AssignmentSummary"];

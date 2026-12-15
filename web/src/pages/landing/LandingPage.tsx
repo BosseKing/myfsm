@@ -4,6 +4,7 @@ import { useSession } from "../../auth/session";
 import { Icon, type IconName } from "../../components/Icon";
 import { useFsmBranding } from "../../components/branding";
 import todayShot from "../../assets/screens/today-mobile.webp";
+import { AppSection } from "./AppSection";
 import "./landing.css";
 
 type Feature = { icon: IconName; tone: "violet" | "mint" | "sky" | "pink"; title: string; text: ReactNode };
@@ -78,6 +79,8 @@ export function LandingPage() {
             </article>
           ))}
         </section>
+
+        <AppSection />
       </main>
 
       <footer className="lp-footer">

@@ -6,13 +6,17 @@ import { api, call } from "../api/client";
  * accord de la faculté). Tant que la réponse n'est pas arrivée, ou en cas d'erreur : désactivé (jamais de logo par défaut).
  */
 export function useFsmBranding(): boolean {
-  const config = useQuery({
+  return useAppConfig().data?.fsmBranding === true;
+}
+
+/** Réglages publics de l'interface (logo de la faculté, liens des applications mobiles). */
+export function useAppConfig() {
+  return useQuery({
     queryKey: ["app-config"],
     queryFn: () => call(api.GET("/api/app/config")),
     staleTime: Infinity,
     retry: 1,
   });
-  return config.data?.fsmBranding === true;
 }
 
 /** Logo de la faculté, seulement si le serveur l'active (sinon rien). */

@@ -902,12 +902,102 @@ Le schéma produit est identique à l’ancien (colonnes, index, contraintes, fo
 7. Profil d’un membre : la bannière commence juste sous l’en-tête et est moins haute ; les publications ont exactement la même largeur que sur l’accueil (à droite : personnes à connaître).
 8. « Publier » → un club ou un groupe : le formulaire s’ouvre directement dans la fenêtre ; publie : la page du club s’ouvre avec la publication.
 
+## 28. Application mobile Android — lot 1 (sur ton téléphone)
+
+**Préparation (une seule fois)**
+
+1. Licences Android (à accepter toi-même) : dans un terminal, `flutter doctor --android-licenses`, puis réponds `y` à chaque licence.
+2. Sur le téléphone : Paramètres → À propos du téléphone → touche 7 fois « Numéro de build » (les options pour les développeurs s’activent).
+3. Paramètres → Système → Options pour les développeurs → active « Débogage USB ».
+4. Branche le téléphone en USB, accepte « Autoriser le débogage USB » sur le téléphone. `flutter devices` doit le lister.
+5. Téléphone et PC sur le même Wi-Fi. Adresse du PC : `ipconfig` → « Adresse IPv4 » (ex. 192.168.1.20).
+6. Si le téléphone n’atteint pas le site : ouvre `http://192.168.1.20:3000` dans le navigateur du téléphone ; si la page ne s’ouvre pas, autorise le port 3000 dans le pare-feu Windows (Pare-feu Windows Defender → Paramètres avancés → Règles de trafic entrant → Nouvelle règle → Port TCP 3000 → réseau Privé).
+7. Dans `mobile/` : `flutter run --dart-define=API_BASE_URL=http://192.168.1.20:3000` (l’appli s’installe et s’ouvre). L’adresse se change aussi dans l’appli, sans recompiler : lien « Serveur : … » sous les boutons du premier écran, sous la connexion, ou dans Moi → saisis `192.168.1.20:3000`, « Tester » puis « Enregistrer » (version de développement seulement).
+
+**À vérifier**
+
+1. Icône « m. » violette sur l’écran d’accueil du téléphone, nom « myFsm ».
+2. Premier écran : « Le réseau des étudiants de la FSM. », boutons « Créer un compte » et « Se connecter ». Clair et sombre selon le téléphone.
+3. Connexion : « Se connecter » à vide → messages sous les champs ; l’œil affiche le mot de passe ; mauvais mot de passe → message du serveur ; compte de test (`etudiant.verifie@example.com` / `Test-1234`) → accueil.
+4. Ferme l’appli complètement puis rouvre-la : tu es toujours connecté (session gardée chiffrée sur le téléphone).
+5. Inscription en 2 étapes (comme le site) ; adresse @fsm.u-monastir.tn refusée tout de suite ; choix de la classe en cascade ; un vrai compte se crée, le code arrive dans Mailpit.
+6. Compte non vérifié : bandeau « Accès limité » sur l’accueil → « Vérifier » → adresse universitaire, code de Mailpit → « Compte vérifié ».
+7. Mot de passe oublié : code dans Mailpit, nouveau mot de passe, retour à la connexion avec un message.
+8. Accueil : « Aujourd’hui » (cours en cours avec la barre de progression, ou prochain cours), semaine A/B, puis le fil (filtres Tout, Réseau, Annonces, Ressources, Clubs & groupes), chargement en continu en descendant, tirer vers le bas pour actualiser.
+9. Toucher une publication, une annonce ou des ressources : page « Bientôt dans l’appli » avec « Ouvrir sur le site » (lots suivants).
+10. Emploi : jour par jour (bande des jours, glisser à gauche / droite), créneaux sans cours, ligne de l’heure actuelle, semaines précédente / suivante, icône « aujourd’hui ».
+11. Hors connexion : consulte l’emploi du temps, passe le téléphone en mode avion, rouvre l’onglet Emploi → la semaine s’affiche avec « Hors connexion · Mis à jour le … ».
+12. Notifications (cloche en haut) : nombre non lues, liste, toucher → bon écran, glisser vers la gauche pour retirer, « Tout marquer comme lu ».
+13. Menu → Salles libres (si activées sur le serveur) : « Maintenant », filtres bâtiment / type, détail d’une salle avec sa journée (lecture seule). Désactivées : l’entrée n’apparaît pas.
+13 bis. Adresse du serveur : « Serveur : … » → une mauvaise adresse affiche « Serveur injoignable… » et n’est pas enregistrée ; la bonne adresse « Le serveur répond », puis l’appli repart sur ce serveur (reconnexion demandée). L’adresse reste après redémarrage.
+14. Moi (avatar en haut à droite) : nom, classe, « Compte vérifié », apparence Automatique / Clair / Sombre (gardée après redémarrage), « Se déconnecter » → premier écran.
+
 ## 29. Page d’accueil : section « L’application myFsm »
 
 1. Ouvre /accueil (déconnecté) : sous les fonctionnalités, un bandeau violet clair « L’application myFsm » avec une vraie capture de l’emploi du temps de l’appli (coupée en bas du bandeau).
 2. Sans liens de stores (par défaut) : sur un téléphone Android (Chrome), bouton « Installer l’application » → fenêtre d’installation du navigateur → l’icône « m. » arrive sur l’écran d’accueil ; sur iPhone (Safari), le mode d’emploi « Partager → Sur l’écran d’accueil » ; sur ordinateur sans proposition, une phrase qui invite à ouvrir myFsm sur le téléphone ; appli déjà installée : « myFsm est installée sur cet appareil ».
 3. Avec les liens : dans `.env`, `ANDROID_APP_URL=https://play.google.com/store/apps/details?id=tn.myfsm.app` et/ou `IOS_APP_URL=https://apps.apple.com/…`, puis `docker compose up -d api` → boutons « Disponible sur Google Play » / « Télécharger dans l’App Store » (seulement ceux renseignés), ouverts dans un nouvel onglet. Une adresse en http est ignorée (pas de bouton).
 4. Remets les deux variables vides tant que l’appli n’est pas publiée.
+
+## 30. Application mobile — réseau, publications, ressources, annonces, clubs, cours, recherche, paramètres
+
+0. Images : dans `.env`, `STORAGE_PUBLIC_URL=http://<IP du PC>:9000` puis `docker compose up -d api` (les adresses des images sont signées avec leur hôte). Les photos du fil, des clubs et des profils s’affichent sur le téléphone.
+   Photos de profil, bannières et images des publications (servies par `/media`) : ✅ affichées (l’appli ouvre la session média comme le site). Le téléphone doit être sur le même réseau que le PC.
+   Vidéo YouTube d’une publication : ✅ miniature avec bouton lecture ; un appui ouvre la vidéo dans YouTube.
+   Changer l’adresse du serveur depuis Moi (connecté) : ✅ la fenêtre se ferme, retour à l’accueil déconnecté, pas de plantage.
+   **Publier avec des fichiers, déposer une ressource (appli)**
+   - « + » → Publication sur le réseau → Photos (galerie, plusieurs) puis Appareil photo : ✅ vignettes, croix pour retirer ; « Publier » attend la fin des envois.
+   - Même fenêtre → Vidéo (lien YouTube) → ✅ miniature dans la publication ; Ressource → choisir un de mes dépôts → ✅ la publication affiche la ressource (titre, matière), un appui l’ouvre.
+   - « + » → un club / groupe dont je suis membre → photos et ressource jointes : ✅ comme sur le site.
+   - « + » → Déposer une ressource (ou Ressources → Déposer, ou une matière → Déposer) :
+     1. Choisir un fichier (PDF, Word, PowerPoint) : ✅ envoi avec progression, « PDF · 1 p. », titre proposé ; ou Prendre des photos / Galerie → réordonner (flèches) → « Assembler et envoyer » : ✅ un seul PDF.
+     2. Matière, type (Examen / Corrigé : année et session), titre, description, anonyme, règles cochées → Publier : ✅ page de la ressource. Sans matière, titre ou règles : message clair.
+     Fichier déjà publié : ✅ la ressource existante est proposée. Plus de 20 Mo : ✅ refusé avant l’envoi.
+   - Annonce : le choix n’apparaît que pour les comptes autorisés (enseignant, délégué, administration) et ouvre le site.
+   - Réseau : ✅ Invitations, puis **Mes connexions**, puis (une fois les connexions affichées) Personnes que vous pourriez connaître.
+   - Robustesse : quitter un écran pendant un envoi, un J’aime ou un commentaire (retour arrière immédiat) : ✅ pas de plantage. Jeton expiré pendant un envoi : ✅ le fichier repart (test automatique).
+1. Fil : sous chaque publication du réseau, « J’aime » (le nombre change tout de suite) et « Commenter » (ouvre la publication).
+2. Publication : texte en entier, commentaires (écrire, répondre, supprimer les siens ; commentaire retiré par la modération : mention grise).
+3. Bouton « + » en haut : « Publication sur le réseau » (texte, visibilité Mes connexions / Toute la FSM) → la publication s’ouvre ; club ou groupe dont tu fais partie (équipe / membre) → publication du club ; « Annonce ou ressource » → le site.
+4. Réseau (onglet) : invitations reçues (Accepter / Ignorer), personnes à connaître (Se connecter → « Demande envoyée »), mes connexions ; toucher une personne → son profil.
+5. Profil : bannière, photo, nom, classe, présentation, compétences, bouton selon la relation (Se connecter, Demande envoyée, Accepter l’invitation, Connecté) ; Menu → Mon profil.
+6. Ressources (onglet) : matières de ta filière (celles de ton emploi du temps en premier) → ressources d’une matière, filtre par type → fiche → « Ouvrir » / « Télécharger » (le fichier s’ouvre dans l’appli du téléphone).
+7. Annonce (depuis le fil) : auteur et rôle, catégorie, classes visées, texte mis en forme, pièces jointes qui s’ouvrent, commentaires.
+8. Menu → Clubs (recherche, Suivre / Abonné) ; Menu → Groupes (mes groupes) ; page d’un club ou groupe avec ses publications ; publication de club avec commentaires.
+9. Menu → Cours (si l’espace de cours est activé) : mes cours → onglets Fil (messages + commentaires), Contenus (fichiers et liens qui s’ouvrent), Devoirs → devoir : consigne, pièces jointes, mon rendu et ma note ; dépôt : « Déposer sur le site ».
+10. Recherche (loupe en haut) : personnes, clubs, ressources, annonces, publications, salles ; toucher un résultat ouvre le bon écran.
+11. Menu → Paramètres : activer / couper chaque type de notification, heures calmes ; « Changer mon mot de passe ».
+
+## 31. Application mobile — tous les écrans du site (sauf l'administration)
+
+Téléphone branché en USB : `adb reverse tcp:3000 tcp:3000` et `adb reverse tcp:9000 tcp:9000`, serveur de l'appli `http://localhost:3000`
+(`STORAGE_PUBLIC_URL=http://localhost:9000` dans `.env`). Plus aucune page « Bientôt dans l'appli ».
+
+1. **Compte** : Moi → Modifier mon profil : bannière et photo (choisir, recadrer en glissant et zoomant, ✅ affichées), bio, compétences, liens → Enregistrer.
+   Paramètres : compte, classe (Changer de classe → nouvelle classe, ✅ un changement par mois), notifications, clubs, confidentialité
+   (recherches, demandes de connexion, liste de mes connexions), comptes bloqués (Débloquer), sécurité (mot de passe, déconnecter tous mes appareils).
+   Compte avec mot de passe à changer ou classe à choisir (début d'année) : ✅ l'appli y conduit avant tout le reste.
+2. **Délégué** : Menu → Ma classe → À valider → Valider ✅ ; Menu → Modération : ressources signalées, commentaires des annonces (Retirer, Rétablir, Rejeter).
+3. **Ressources** : Mes dépôts ; une ressource à moi → ⋯ Modifier (informations), Supprimer ; celle d'un autre → ⋯ Signaler (motif) ✅ « Vous avez signalé… ».
+   Modérateur : panneau Modération (motif, explication, Retirer / Remettre en ligne, historique).
+4. **Publications** : ⋯ d'une publication à moi → Modifier (texte, photos, vidéo, ressources), Désactiver les commentaires, Supprimer ;
+   d'un autre → Signaler, Bloquer. Profil d'un membre → ⋯ Supprimer la connexion, Annuler ma demande, Signaler le profil / la photo / la bannière, Bloquer.
+   Commentaire → ⋯ Supprimer (le mien), Signaler ; modérateur : Retirer (motif), Rétablir, Rejeter les signalements. Publication de club → ⋯ Signaler / Supprimer.
+5. **Annonces** (enseignant, délégué, admin) : « + » → Annonce : titre, texte, catégorie, cibles (délégué : ses cibles ; enseignant : portée, filière, niveau,
+   section, TD, classe), pièces jointes, ressources, Important (épinglée jusqu'au…), retrait du fil, commentaires, aperçu → Publier ✅.
+   Menu → Mes annonces, Expirées. Une annonce : ⋯ Modifier, Réactiver/Désactiver les commentaires, Versions précédentes, Supprimer ; lecteur : Signaler.
+6. **Clubs et groupes** : Groupes → Invitations (Accepter, Refuser, Ignorer ce groupe), Mes groupes, Trouver un groupe ; « Créer un groupe » (visible / secret).
+   Clubs → « Demander un club » (catégorie, contact ; ✅ en attente de validation). Un club : Suivre, Je suis membre (poste), onglets Publications,
+   Membres, À propos ; ⋯ Annuler ma demande, Quitter. Un groupe : Demander à rejoindre, Accepter l'invitation.
+   Équipe : Gérer → Demandes (Confirmer, Refuser), Membres et rôles (rôle, Passation, Retirer), Inviter (groupe : recherche par nom),
+   Modération, Paramètres (modifier, historique, supprimer).
+7. **Cours** (classe pilote) : étudiant : « J'ai un code d'accès », À rendre ; un devoir : ajouter des fichiers ou des photos (un PDF) → Rendre ✅
+   accusé de réception (version, heure à la seconde, SHA-256) ; devoir en groupe : créer, inviter, accepter, quitter ; note et commentaire une fois publiés.
+   Enseignant : Nouveau cours (filière, niveau, matière, classes) ; Flux (annonce, modifier, supprimer, commentaires) ; Supports (chapitres :
+   ajouter, renommer, monter, descendre, supprimer ; support fichier, lien, texte) ; Devoirs → Nouveau devoir (énoncé, pièces jointes, date limite,
+   barème, retards, groupe, moyenne) ; un devoir : Rendus (noter en brouillon, publier, rouvrir, archive ZIP), Groupes, Prolongations ;
+   Participants (co-enseignant, demandes par code, retirer, réintégrer) ; Paramètres (code d'accès, modifier, archiver).
+8. **Administration** : Menu → Administration (site) : ✅ « Administration sur le site » avec « Ouvrir sur le site ».
 
 ## 32. Trafic : robots, IA, aspiration, journal des visites
 

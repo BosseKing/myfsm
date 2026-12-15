@@ -9,7 +9,8 @@
 .s-title { display: flex; flex-wrap: wrap; align-items: center; gap: var(--space-1) var(--space-2); font-weight: var(--weight-semibold); overflow-wrap: anywhere; }
 .s-title a { color: var(--color-text); font-weight: var(--weight-semibold); }
 .s-sub { display: flex; flex-wrap: wrap; align-items: center; gap: 0 var(--space-1); color: var(--color-text-secondary); font-size: var(--text-sm); }
-.s-sub > * + *::before { content: "·"; margin-right: var(--space-1); }
+/* Séparateur après chaque élément (et non avant le suivant) : à la coupure de ligne, le point reste en fin de ligne. */
+.s-sub > *:not(:last-child)::after { content: "·"; margin-left: var(--space-1); }
 .s-head .menu { margin-top: -2px; }
 .s-head > .new-badge { margin-top: var(--space-1); }
 

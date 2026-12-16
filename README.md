@@ -27,9 +27,21 @@ Une application web (PWA) et une application mobile Flutter, réservées aux ét
 | ![Emploi du temps](docs/screenshots/03-emploi-du-temps.png) | ![Salles libres](docs/screenshots/04-salles.png) |
 | Emploi du temps de la semaine | Salles libres sur un créneau |
 
+### Application mobile
+
 <p align="center">
-  <img src="docs/screenshots/09-mobile-accueil.png" alt="myFSM sur téléphone" width="280">
+  <img src="docs/screenshots/11-app-accueil.png" alt="Accueil" width="160">
+  <img src="docs/screenshots/12-app-emploi.png" alt="Emploi du temps" width="160">
+  <img src="docs/screenshots/13-app-salles.png" alt="Salles libres" width="160">
+  <img src="docs/screenshots/14-app-cours.png" alt="Cours" width="160">
+  <img src="docs/screenshots/15-app-ressources.png" alt="Ressources" width="160">
 </p>
+<p align="center">Accueil · Emploi du temps · Salles libres · Cours · Ressources</p>
+
+## Perspectives
+
+- Une carte de la faculté dans l'application, pour trouver une salle et y être guidé à pied depuis l'endroit où l'on se trouve.
+- Le suivi de l'occupation d'une salle directement sur cette carte.
 
 ## Technologies
 

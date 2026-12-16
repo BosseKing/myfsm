@@ -1,6 +1,8 @@
 # myFSM
 
-Le réseau des étudiants de la Faculté des Sciences de Monastir : emploi du temps, salles libres, annonces, cours et entraide au même endroit.
+Le réseau des étudiants de la Faculté des Sciences de Monastir, sur le web et sur mobile : emploi du temps, salles libres, annonces, cours et entraide au même endroit.
+
+Projet personnel, conçu et développé seul. Il n'est pas déployé pour la faculté.
 
 ![myFSM](docs/screenshots/02-accueil-connecte.png)
 
@@ -10,7 +12,7 @@ Le réseau des étudiants de la Faculté des Sciences de Monastir : emploi du te
 
 ## La solution
 
-Une application web et mobile réservée aux étudiants vérifiés de la faculté :
+Une application web (PWA) et une application mobile Flutter, réservées aux étudiants vérifiés de la faculté :
 
 - l'emploi du temps de sa classe, synchronisé chaque nuit depuis EduPage ;
 - les salles libres, maintenant ou sur un créneau choisi ;

@@ -54,4 +54,4 @@ Installation et détails techniques : [docs/DEVELOPPEMENT.md](docs/DEVELOPPEMENT
 
 ## Auteur
 
-Hamissou Nomao Anas · [LinkedIn](https://www.linkedin.com/in/hamissou-anas) · [GitHub](https://github.com/BosseKing)
+Hamissou Nomao Anas · [LinkedIn](https://www.linkedin.com/in/hamissou-anas) · [GitHub](https://github.com/NomaoAnas)
